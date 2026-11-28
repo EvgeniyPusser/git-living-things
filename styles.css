@@ -263,3 +263,4 @@ tr:last-child td, tbody tr:last-child th { border-bottom: 0; }
   .search-bar input { flex-basis: 70%; }
 }
 details.panel > summary h2 { display: inline; margin: 0; }
+.password-field { display: grid; gap: .35rem; }
