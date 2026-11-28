@@ -194,6 +194,23 @@ async function authenticate(req, res, path) {
   return login(req, res, { id: account.id, name: account.name, email });
 }
 
+async function changePassword(req, res, user) {
+  const data = await body(req);
+  const password = typeof data.password === 'string' ? data.password : '';
+  requireValue(password.length >= 10 && password.length <= 256, 400, 'credentials');
+  const account = get('SELECT * FROM accounts WHERE id=?', user.id);
+  const [salt, secret] = account.password.split(':');
+  const current = typeof data.current === 'string' ? data.current : '';
+  requireValue(timingSafeEqual(await hashPassword(current, salt, 64), Buffer.from(secret, 'hex')), 401, 'wrongPassword');
+  requireValue(current !== password, 400, 'samePassword');
+  const fresh = randomBytes(16).toString('hex');
+  const hash = (await hashPassword(password, fresh, 64)).toString('hex');
+  run('UPDATE accounts SET password=? WHERE id=?', fresh + ':' + hash, user.id);
+  // Other browsers signed in to this account lose their sessions; this one gets a new one.
+  run('DELETE FROM sessions WHERE account=?', user.id);
+  return login(req, res, { id: user.id, name: user.name, email: user.email });
+}
+
 const publicRecord = row => row.visibility === 'public' && row.status === 'published';
 const readable = (row, user) => row && (row.owner === user?.id || publicRecord(row));
 const record = id => get('SELECT * FROM passports WHERE id=?', id);
@@ -366,6 +383,8 @@ async function api(req, res, url) {
     requireValue(method === 'DELETE' || mime === 'application/json' || binary, 415, 'invalid');
   }
   if (method === 'POST' && ['/api/register', '/api/login'].includes(path)) return authenticate(req, res, path);
+  // The local server has no mail; a forgotten local password is reset by removing var/portal.sqlite.
+  if (method === 'POST' && path === '/api/forgot') requireValue(false, 501, 'resetLocal');
   const user = session(req);
   if (method === 'POST' && path === '/api/logout') {
     const token = sessionToken(req);
@@ -377,6 +396,7 @@ async function api(req, res, url) {
   if (method === 'GET' && path === '/api/research') return json(res, research.available(req));
   if (method === 'GET' && path === '/api/passports') return json(res, catalog(searchParams, user));
   if (method !== 'GET') requireValue(user, 401, 'signIn');
+  if (method === 'POST' && path === '/api/password') return changePassword(req, res, user);
   if (method === 'DELETE' && path === '/api/account') {
     removeAccount(user);
     res.setHeader('Set-Cookie', 'lt_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0' + secure);

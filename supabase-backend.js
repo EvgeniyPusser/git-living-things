@@ -9,7 +9,8 @@ const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 const errors = {
   invalid_credentials: 'loginFailed', user_already_exists: 'registered', email_exists: 'registered',
   email_not_confirmed: 'cloudConfirmEmail', email_address_not_authorized: 'cloudEmailUnavailable',
-  over_request_rate_limit: 'rate', over_email_send_rate_limit: 'rate', validation_failed: 'credentials'
+  over_request_rate_limit: 'rate', over_email_send_rate_limit: 'rate', validation_failed: 'credentials',
+  weak_password: 'credentials', same_password: 'samePassword'
 };
 
 function unwrap({ data, error }) {
@@ -41,6 +42,28 @@ async function authenticate(kind, values) {
     data: { name: clean(values.name, 120) }, emailRedirectTo: redirect.href
   } }));
   return { user: userInfo(data.session?.user), confirmationRequired: !data.session };
+}
+
+// The reset link returns to the portal with a one-time code; supabase-js exchanges it for a
+// session on load (PKCE keeps the verifier in this browser), and lt-next opens the new-password form.
+async function forgotPassword(values) {
+  const redirect = new URL(location.pathname, location.origin);
+  redirect.searchParams.set('lt-next', '#/password');
+  unwrap(await client.auth.resetPasswordForEmail(clean(values.email, 254), { redirectTo: redirect.href }));
+  return { sent: true };
+}
+
+// From the account page the current password is checked first; after a reset link there is none to check.
+async function changePassword(values) {
+  const session = unwrap(await client.auth.getSession()).session;
+  if (!session) throw new Error('signIn');
+  if (values.current !== undefined) {
+    const { error } = await client.auth.signInWithPassword({ email: session.user.email, password: values.current });
+    if (error) throw new Error(error.code === 'invalid_credentials' ? 'wrongPassword' : errors[error.code] || error.message);
+  }
+  unwrap(await client.auth.updateUser({ password: values.password }));
+  await client.auth.signOut({ scope: 'others' });
+  return { user: await account() };
 }
 
 async function listPassports(params, signal) {
@@ -187,6 +210,8 @@ export async function cloudApi(path, method = 'GET', values, signal) {
   if (resource === 'research') return [];
   if (resource === 'session') return { user: await account() };
   if (resource === 'register' || resource === 'login') return authenticate(resource, values);
+  if (resource === 'forgot') return forgotPassword(values);
+  if (resource === 'password') return changePassword(values);
   if (resource === 'logout') {
     unwrap(await client.auth.signOut({ scope: 'local' }));
     return { user: null };

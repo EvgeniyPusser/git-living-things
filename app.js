@@ -576,6 +576,7 @@ function accountView() {
   if (!user) return authPage('login', new URLSearchParams({ next: '#/account' }));
   return layout(crumbs(tr('accountTitle')) + '<section class="panel tight"><h1>' + tr('accountTitle') + '</h1><p>' +
     tr('accountSigned') + ' <strong>' + text(user.name) + '</strong></p><p><a href="#/rules">' + tr('rulesTitle') + '</a></p></section>' +
+    panel('changePassword', passwordForm(true)) +
     panel('removeAccount', '<p class="muted">' + tr('removeAccountHelp') + '</p><div>' +
       removeButton('account', '#/', 'removeAccount') + '</div>'));
 }
@@ -734,7 +735,7 @@ async function openEditor(id, params, routeToken) {
   return editorPage(passport, candidates);
 }
 function nextURL(value) {
-  return /^#\/(?:new|edit\/|passport\/|catalog)(?:[\w/?&=%.,+-]*)$/.test(value || '') ? value : '#/catalog';
+  return /^#\/(?:new|edit\/|passport\/|catalog|password$|account$)(?:[\w/?&=%.,+-]*)$/.test(value || '') ? value : '#/catalog';
 }
 function authPage(route, params) {
   const register = route === 'register';
@@ -749,7 +750,26 @@ function authPage(route, params) {
     '<form class="tight" data-form="' + (register ? 'register' : 'login') + '" data-next="' + attr(next) + '">' + fields +
     '<p id="password-hint" class="muted">' + tr('passwordHint') + '</p>' + formStatus + '<div class="actions">' +
     submit(register ? 'registerSubmit' : 'signIn') + button(register ? 'signIn' : 'register',
-      '#/' + (register ? 'login' : 'register') + query, true) + '</div></form></section>');
+      '#/' + (register ? 'login' : 'register') + query, true) + '</div>' +
+    (register ? '' : '<p><a href="#/forgot">' + tr('forgotLink') + '</a></p>') + '</form></section>');
+}
+const passwordInput = (key, label, autocomplete) =>
+  input(key, tr(label), '', 'type="password" minlength="10" maxlength="256" required autocomplete="' + autocomplete + '"');
+// New password twice; the current one only when changing it from the account page.
+const passwordForm = withCurrent => '<form class="tight" data-form="password"' + (withCurrent ? ' data-current="1"' : '') + '>' +
+  (withCurrent ? passwordInput('current', 'currentPassword', 'current-password') : '') +
+  passwordInput('password', 'newPassword', 'new-password') + passwordInput('repeat', 'repeatPassword', 'new-password') +
+  '<p class="muted">' + tr('passwordHint') + '</p>' + formStatus + '<div class="actions">' + submit('savePassword') + '</div></form>';
+function forgotPage() {
+  return layout(crumbs(tr('forgotTitle')) + '<section class="panel auth stack"><h1>' + tr('forgotTitle') + '</h1><p class="muted">' +
+    tr('forgotHelp') + '</p><form class="tight" data-form="forgot">' +
+    input('email', tr('email'), '', 'type="email" required autocomplete="email" maxlength="254"') + formStatus +
+    '<div class="actions">' + submit('sendResetLink') + button('signIn', '#/login', true) + '</div></form></section>');
+}
+function newPasswordPage() {
+  if (!user) return forgotPage();
+  return layout(crumbs(tr('newPasswordTitle')) + '<section class="panel auth stack"><h1>' + tr('newPasswordTitle') + '</h1><p class="muted">' +
+    tr('newPasswordHelp') + '</p>' + passwordForm(false) + '</section>');
 }
 async function render({ focus = false, keepScroll = false } = {}) {
   const routeToken = ++generation;
@@ -777,6 +797,8 @@ async function render({ focus = false, keepScroll = false } = {}) {
       case 'new': result = await openEditor(id, params, routeToken); break;
       case 'login':
       case 'register': result = authPage(route, params); break;
+      case 'forgot': result = forgotPage(); break;
+      case 'password': result = newPasswordPage(); break;
       case 'account': result = accountView(); break;
       case 'rules': result = rulesView(); break;
       case 'about': result = aboutView(); break;
@@ -877,6 +899,23 @@ document.addEventListener('submit', event => {
         return;
       }
       routeTo(form.dataset.next);
+    });
+  }
+  if (kind === 'forgot') {
+    transact(form, async () => {
+      await api('forgot', 'POST', { email: data.get('email') });
+      flash = 'resetSent';
+      routeTo('#/login');
+    });
+  }
+  if (kind === 'password') {
+    transact(form, async () => {
+      if (data.get('password') !== data.get('repeat')) throw new Error('passwordMismatch');
+      const values = { password: data.get('password') };
+      if (form.dataset.current) values.current = data.get('current');
+      user = (await api('password', 'POST', values)).user || user;
+      flash = 'passwordChanged';
+      routeTo('#/account');
     });
   }
   if (kind === 'passport') {
@@ -1046,7 +1085,9 @@ if (location.protocol !== 'file:') {
   }
   if (useCloud) {
     const next = new URLSearchParams(location.search).get('lt-next');
-    if (next) history.replaceState(null, '', location.pathname + (user ? nextURL(next) : accountURL(nextURL(next))));
+    // A reset link that could not sign the visitor in has expired or was opened in another browser.
+    if (next === '#/password' && !user) flash = 'resetLinkFailed';
+    if (next) history.replaceState(null, '', location.pathname + (user ? nextURL(next) : next === '#/password' ? '#/forgot' : accountURL(nextURL(next))));
   }
   await render();
 }
