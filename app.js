@@ -582,7 +582,12 @@ window.addEventListener('message', async event => {
 function accountView() {
   if (!user) return authPage('login', new URLSearchParams({ next: '#/account' }));
   return layout(crumbs(tr('accountTitle')) + '<section class="panel tight"><h1>' + tr('accountTitle') + '</h1><p>' +
-    tr('accountSigned') + ' <strong>' + text(user.name) + '</strong></p><p><a href="#/rules">' + tr('rulesTitle') + '</a></p></section>' +
+    tr('accountSigned') + ' <strong>' + text(user.name) + '</strong>' + (user.email ? ' · ' + text(user.email) : '') +
+    '</p><p><a href="#/rules">' + tr('rulesTitle') + '</a></p></section>' +
+    '<details class="panel tight"><summary><h2>' + tr('changeEmail') + '</h2></summary><form class="tight" data-form="email">' +
+    input('email', tr('newEmail'), '', 'type="email" required autocomplete="email" maxlength="254"') +
+    passwordInput('current', 'currentPassword', 'current-password') + '<p class="muted">' + tr('changeEmailHelp') + '</p>' +
+    formStatus + '<div class="actions">' + submit('saveEmail') + '</div></form></details>' +
     '<details class="panel tight"><summary><h2>' + tr('changePassword') + '</h2></summary>' + passwordForm(true) + '</details>' +
     panel('removeAccount', '<p class="muted">' + tr('removeAccountHelp') + '</p><div>' +
       removeButton('account', '#/', 'removeAccount') + '</div>'));
@@ -757,7 +762,8 @@ function authPage(route, params) {
     '<p id="password-hint" class="muted">' + tr('passwordHint') + '</p>' + formStatus + '<div class="actions">' +
     submit(register ? 'registerSubmit' : 'signIn') + button(register ? 'signIn' : 'register',
       '#/' + (register ? 'login' : 'register') + query, true) + '</div>' +
-    (register ? '' : '<p><a href="#/forgot">' + tr('forgotLink') + '</a></p>') + '</form></section>');
+    '<p class="auth-links">' + (register ? '' : '<a href="#/forgot">' + tr('forgotLink') + '</a>') +
+    '<a href="#/confirm">' + tr('confirmLink') + '</a></p></form></section>');
 }
 const passwordInput = (key, label, autocomplete) => secretInput(key, tr(label), autocomplete);
 // New password twice; the current one only when changing it from the account page.
@@ -765,17 +771,22 @@ const passwordForm = withCurrent => '<form class="tight" data-form="password"' +
   (withCurrent ? passwordInput('current', 'currentPassword', 'current-password') : '') +
   passwordInput('password', 'newPassword', 'new-password') + passwordInput('repeat', 'repeatPassword', 'new-password') +
   '<p class="muted">' + tr('passwordHint') + '</p>' + formStatus + '<div class="actions">' + submit('savePassword') + '</div></form>';
+// After a link is sent there is nothing to type: only what to do with the email.
+const sentPage = (heading, message, again) => layout(crumbs(tr(heading)) + '<section class="panel auth stack"><h1>' +
+  tr('resetSentTitle') + '</h1><p>' + tr(message) + '</p><p class="muted">' + tr('resetSameBrowser') + '</p><div class="actions">' +
+  button('resendLink', again, true) + button('signIn', '#/login', true) + '</div></section>');
+// Asks only for the address, then sends a reset link (forgot) or the confirmation email again (confirm).
+const emailRequestPage = (kind, heading, help, action) => layout(crumbs(tr(heading)) + '<section class="panel auth stack"><h1>' +
+  tr(heading) + '</h1><p class="muted">' + tr(help) + '</p><form class="tight" data-form="' + kind + '">' +
+  input('email', tr('email'), '', 'type="email" required autocomplete="email" maxlength="254"') + formStatus +
+  '<div class="actions">' + submit(action) + button('signIn', '#/login', true) + '</div></form></section>');
 function forgotPage(params) {
-  // After the link is sent there is nothing to type here: only what to do with the email.
-  if (params?.get('sent') === '1') {
-    return layout(crumbs(tr('forgotTitle')) + '<section class="panel auth stack"><h1>' + tr('resetSentTitle') + '</h1><p>' +
-      tr('resetSent') + '</p><p class="muted">' + tr('resetSameBrowser') + '</p><div class="actions">' +
-      button('resendLink', '#/forgot', true) + '</div></section>');
-  }
-  return layout(crumbs(tr('forgotTitle')) + '<section class="panel auth stack"><h1>' + tr('forgotTitle') + '</h1><p class="muted">' +
-    tr('forgotHelp') + '</p><form class="tight" data-form="forgot">' +
-    input('email', tr('email'), '', 'type="email" required autocomplete="email" maxlength="254"') + formStatus +
-    '<div class="actions">' + submit('sendResetLink') + button('signIn', '#/login', true) + '</div></form></section>');
+  if (params?.get('sent') === '1') return sentPage('forgotTitle', 'resetSent', '#/forgot');
+  return emailRequestPage('forgot', 'forgotTitle', 'forgotHelp', 'sendResetLink');
+}
+function confirmPage(params) {
+  if (params.get('sent') === '1') return sentPage('confirmTitle', 'confirmSent', '#/confirm');
+  return emailRequestPage('confirm', 'confirmTitle', 'confirmHelp', 'sendConfirmLink');
 }
 function newPasswordPage() {
   if (!user) return forgotPage();
@@ -809,6 +820,7 @@ async function render({ focus = false, keepScroll = false } = {}) {
       case 'login':
       case 'register': result = authPage(route, params); break;
       case 'forgot': result = forgotPage(params); break;
+      case 'confirm': result = confirmPage(params); break;
       case 'password': result = newPasswordPage(); break;
       case 'account': result = accountView(); break;
       case 'rules': result = rulesView(); break;
@@ -905,17 +917,24 @@ document.addEventListener('submit', event => {
       const result = await api(kind, 'POST', { ...Object.fromEntries(data), next: form.dataset.next });
       user = result.user;
       if (result.confirmationRequired) {
-        flash = 'cloudCheckInbox';
-        routeTo(accountURL(form.dataset.next));
+        routeTo('#/confirm?sent=1');
         return;
       }
       routeTo(form.dataset.next);
     });
   }
-  if (kind === 'forgot') {
+  if (kind === 'forgot' || kind === 'confirm') {
     transact(form, async () => {
-      await api('forgot', 'POST', { email: data.get('email') });
-      routeTo('#/forgot?sent=1');
+      await api(kind, 'POST', { email: data.get('email') });
+      routeTo('#/' + kind + '?sent=1');
+    });
+  }
+  if (kind === 'email') {
+    transact(form, async () => {
+      const result = await api('email', 'POST', { email: data.get('email'), current: data.get('current') });
+      user = result.user || user;
+      flash = result.pending ? 'emailChangeSent' : 'emailChanged';
+      routeTo('#/account');
     });
   }
   if (kind === 'password') {

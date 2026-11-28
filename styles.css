@@ -264,3 +264,4 @@ tr:last-child td, tbody tr:last-child th { border-bottom: 0; }
 }
 details.panel > summary h2 { display: inline; margin: 0; }
 .password-field { display: grid; gap: .35rem; }
+.auth-links { display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; }

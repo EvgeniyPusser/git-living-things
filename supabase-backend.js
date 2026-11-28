@@ -17,7 +17,13 @@ function unwrap({ data, error }) {
   if (error) throw new Error(errors[error.code] || (error.code === 'PGRST116' ? 'missing' : error.message));
   return data;
 }
-const userInfo = user => user ? { id: user.id, name: user.user_metadata?.name || user.email } : null;
+const userInfo = user => user ? { id: user.id, name: user.user_metadata?.name || user.email, email: user.email } : null;
+// Every email link comes back to the portal; lt-next says which page to open after supabase-js signs the visitor in.
+function returnURL(next) {
+  const url = new URL(location.pathname, location.origin);
+  if (next) url.searchParams.set('lt-next', next);
+  return url.href;
+}
 const clean = (value, max = 4000) => typeof value === 'string' ? value.trim().slice(0, max) : '';
 const fields = (input, schema) => Object.fromEntries(Object.keys(schema).map(key => [key, clean(input?.[key])]));
 const match = (value, by) => !by || value === by;
@@ -36,31 +42,45 @@ async function account() {
 async function authenticate(kind, values) {
   const credentials = { email: clean(values.email, 254), password: values.password };
   if (kind === 'login') return { user: userInfo(unwrap(await client.auth.signInWithPassword(credentials)).user) };
-  const redirect = new URL(location.pathname, location.origin);
-  if (values.next) redirect.searchParams.set('lt-next', values.next);
   const data = unwrap(await client.auth.signUp({ ...credentials, options: {
-    data: { name: clean(values.name, 120) }, emailRedirectTo: redirect.href
+    data: { name: clean(values.name, 120) }, emailRedirectTo: returnURL(values.next)
   } }));
+  // For an address that is already registered Supabase answers as if it worked but sends nothing.
+  if (data.user && !data.user.identities?.length) throw new Error('registered');
   return { user: userInfo(data.session?.user), confirmationRequired: !data.session };
 }
 
 // The reset link returns to the portal with a one-time code; supabase-js exchanges it for a
 // session on load (PKCE keeps the verifier in this browser), and lt-next opens the new-password form.
 async function forgotPassword(values) {
-  const redirect = new URL(location.pathname, location.origin);
-  redirect.searchParams.set('lt-next', '#/password');
-  unwrap(await client.auth.resetPasswordForEmail(clean(values.email, 254), { redirectTo: redirect.href }));
+  unwrap(await client.auth.resetPasswordForEmail(clean(values.email, 254), { redirectTo: returnURL('#/password') }));
   return { sent: true };
+}
+
+async function resendConfirmation(values) {
+  unwrap(await client.auth.resend({ type: 'signup', email: clean(values.email, 254), options: { emailRedirectTo: returnURL('#/catalog') } }));
+  return { sent: true };
+}
+
+async function checkCurrentPassword(password) {
+  const session = unwrap(await client.auth.getSession()).session;
+  if (!session) throw new Error('signIn');
+  const { error } = await client.auth.signInWithPassword({ email: session.user.email, password });
+  if (error) throw new Error(error.code === 'invalid_credentials' ? 'wrongPassword' : errors[error.code] || error.message);
+}
+
+// The address changes only after the visitor opens the confirmation link Supabase sends
+// (with secure email change on, to both the old and the new address).
+async function changeEmail(values) {
+  await checkCurrentPassword(values.current);
+  unwrap(await client.auth.updateUser({ email: clean(values.email, 254) }, { emailRedirectTo: returnURL('#/account') }));
+  return { user: await account(), pending: true };
 }
 
 // From the account page the current password is checked first; after a reset link there is none to check.
 async function changePassword(values) {
-  const session = unwrap(await client.auth.getSession()).session;
-  if (!session) throw new Error('signIn');
-  if (values.current !== undefined) {
-    const { error } = await client.auth.signInWithPassword({ email: session.user.email, password: values.current });
-    if (error) throw new Error(error.code === 'invalid_credentials' ? 'wrongPassword' : errors[error.code] || error.message);
-  }
+  if (values.current !== undefined) await checkCurrentPassword(values.current);
+  else if (!unwrap(await client.auth.getSession()).session) throw new Error('signIn');
   unwrap(await client.auth.updateUser({ password: values.password }));
   await client.auth.signOut({ scope: 'others' });
   return { user: await account() };
@@ -212,6 +232,8 @@ export async function cloudApi(path, method = 'GET', values, signal) {
   if (resource === 'register' || resource === 'login') return authenticate(resource, values);
   if (resource === 'forgot') return forgotPassword(values);
   if (resource === 'password') return changePassword(values);
+  if (resource === 'confirm') return resendConfirmation(values);
+  if (resource === 'email') return changeEmail(values);
   if (resource === 'logout') {
     unwrap(await client.auth.signOut({ scope: 'local' }));
     return { user: null };

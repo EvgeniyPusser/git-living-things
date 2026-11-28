@@ -194,14 +194,28 @@ async function authenticate(req, res, path) {
   return login(req, res, { id: account.id, name: account.name, email });
 }
 
+async function checkCurrentPassword(user, current) {
+  const account = get('SELECT * FROM accounts WHERE id=?', user.id);
+  const [salt, secret] = account.password.split(':');
+  const typed = typeof current === 'string' ? current : '';
+  requireValue(timingSafeEqual(await hashPassword(typed, salt, 64), Buffer.from(secret, 'hex')), 401, 'wrongPassword');
+}
+// Locally there is no mail to confirm the new address, so it changes at once.
+async function changeEmail(req, res, user) {
+  const data = await body(req);
+  const email = clean(data.email, 254).toLowerCase();
+  requireValue(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email), 400, 'credentials');
+  await checkCurrentPassword(user, data.current);
+  requireValue(!get('SELECT id FROM accounts WHERE email=? AND id<>?', email, user.id), 409, 'registered');
+  run('UPDATE accounts SET email=? WHERE id=?', email, user.id);
+  return json(res, { user: { ...user, email } });
+}
 async function changePassword(req, res, user) {
   const data = await body(req);
   const password = typeof data.password === 'string' ? data.password : '';
   requireValue(password.length >= 10 && password.length <= 256, 400, 'credentials');
-  const account = get('SELECT * FROM accounts WHERE id=?', user.id);
-  const [salt, secret] = account.password.split(':');
-  const current = typeof data.current === 'string' ? data.current : '';
-  requireValue(timingSafeEqual(await hashPassword(current, salt, 64), Buffer.from(secret, 'hex')), 401, 'wrongPassword');
+  await checkCurrentPassword(user, data.current);
+  const current = data.current;
   requireValue(current !== password, 400, 'samePassword');
   const fresh = randomBytes(16).toString('hex');
   const hash = (await hashPassword(password, fresh, 64)).toString('hex');
@@ -384,7 +398,7 @@ async function api(req, res, url) {
   }
   if (method === 'POST' && ['/api/register', '/api/login'].includes(path)) return authenticate(req, res, path);
   // The local server has no mail; a forgotten local password is reset by removing var/portal.sqlite.
-  if (method === 'POST' && path === '/api/forgot') requireValue(false, 501, 'resetLocal');
+  if (method === 'POST' && ['/api/forgot', '/api/confirm'].includes(path)) requireValue(false, 501, 'resetLocal');
   const user = session(req);
   if (method === 'POST' && path === '/api/logout') {
     const token = sessionToken(req);
@@ -397,6 +411,7 @@ async function api(req, res, url) {
   if (method === 'GET' && path === '/api/passports') return json(res, catalog(searchParams, user));
   if (method !== 'GET') requireValue(user, 401, 'signIn');
   if (method === 'POST' && path === '/api/password') return changePassword(req, res, user);
+  if (method === 'POST' && path === '/api/email') return changeEmail(req, res, user);
   if (method === 'DELETE' && path === '/api/account') {
     removeAccount(user);
     res.setHeader('Set-Cookie', 'lt_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0' + secure);
