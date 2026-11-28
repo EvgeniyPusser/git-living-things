@@ -262,3 +262,4 @@ tr:last-child td, tbody tr:last-child th { border-bottom: 0; }
   .search-bar { flex-wrap: wrap; }
   .search-bar input { flex-basis: 70%; }
 }
+details.panel > summary h2 { display: inline; margin: 0; }

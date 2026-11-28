@@ -6,6 +6,9 @@ import { concreteStudy, examples, exampleDomain, exampleImagePath, exampleThumbP
 import { validateModel } from './house-model/graph.js';
 import { suggestions, applySuggestion } from './house-model/suggest.js';
 
+// Read before supabase-js loads: it removes the one-time ?code= from the address once it has used it.
+// Supabase adds the code only to a reset link that is still valid; a used or expired one comes back without it.
+const recoveryCode = new URLSearchParams(location.search).has('code');
 const main = document.querySelector('#main');
 const header = document.querySelector('#header');
 const footer = document.querySelector('#footer');
@@ -66,6 +69,8 @@ const passportArea = (passport, key) => area(key, name(passportFields, key), pas
 const notice = (message, error = false) =>
   '<p class="notice' + (error ? ' error' : '') + '" role="' + (error ? 'alert' : 'status') + '">' + text(tr(message)) + '</p>';
 const formStatus = '<div class="form-status" aria-live="polite"></div>';
+// One switch per form shows or hides every password field in it, so both new-password entries can be compared.
+const showPasswords = '<label class="check"><input type="checkbox" data-show-passwords> ' + tr('showPassword') + '</label>';
 const panel = (heading, body, id = '') =>
   '<section class="panel tight"' + (id ? ' id="' + id + '"' : '') + '>' + title(heading) + body + '</section>';
 const table = (head, rows, kind) => '<div class="table-scroll" tabindex="0" role="region" aria-label="' +
@@ -576,7 +581,7 @@ function accountView() {
   if (!user) return authPage('login', new URLSearchParams({ next: '#/account' }));
   return layout(crumbs(tr('accountTitle')) + '<section class="panel tight"><h1>' + tr('accountTitle') + '</h1><p>' +
     tr('accountSigned') + ' <strong>' + text(user.name) + '</strong></p><p><a href="#/rules">' + tr('rulesTitle') + '</a></p></section>' +
-    panel('changePassword', passwordForm(true)) +
+    '<details class="panel tight"><summary><h2>' + tr('changePassword') + '</h2></summary>' + passwordForm(true) + '</details>' +
     panel('removeAccount', '<p class="muted">' + tr('removeAccountHelp') + '</p><div>' +
       removeButton('account', '#/', 'removeAccount') + '</div>'));
 }
@@ -748,7 +753,7 @@ function authPage(route, params) {
   return layout(crumbs(tr(register ? 'register' : 'signIn')) + '<section class="panel auth stack"><h1>' +
     tr(register ? 'register' : 'signIn') + '</h1><p class="muted">' + tr('needAccount') + '</p>' +
     '<form class="tight" data-form="' + (register ? 'register' : 'login') + '" data-next="' + attr(next) + '">' + fields +
-    '<p id="password-hint" class="muted">' + tr('passwordHint') + '</p>' + formStatus + '<div class="actions">' +
+    showPasswords + '<p id="password-hint" class="muted">' + tr('passwordHint') + '</p>' + formStatus + '<div class="actions">' +
     submit(register ? 'registerSubmit' : 'signIn') + button(register ? 'signIn' : 'register',
       '#/' + (register ? 'login' : 'register') + query, true) + '</div>' +
     (register ? '' : '<p><a href="#/forgot">' + tr('forgotLink') + '</a></p>') + '</form></section>');
@@ -759,7 +764,7 @@ const passwordInput = (key, label, autocomplete) =>
 const passwordForm = withCurrent => '<form class="tight" data-form="password"' + (withCurrent ? ' data-current="1"' : '') + '>' +
   (withCurrent ? passwordInput('current', 'currentPassword', 'current-password') : '') +
   passwordInput('password', 'newPassword', 'new-password') + passwordInput('repeat', 'repeatPassword', 'new-password') +
-  '<p class="muted">' + tr('passwordHint') + '</p>' + formStatus + '<div class="actions">' + submit('savePassword') + '</div></form>';
+  showPasswords + '<p class="muted">' + tr('passwordHint') + '</p>' + formStatus + '<div class="actions">' + submit('savePassword') + '</div></form>';
 function forgotPage() {
   return layout(crumbs(tr('forgotTitle')) + '<section class="panel auth stack"><h1>' + tr('forgotTitle') + '</h1><p class="muted">' +
     tr('forgotHelp') + '</p><form class="tight" data-form="forgot">' +
@@ -915,7 +920,8 @@ document.addEventListener('submit', event => {
       if (form.dataset.current) values.current = data.get('current');
       user = (await api('password', 'POST', values)).user || user;
       flash = 'passwordChanged';
-      routeTo('#/account');
+      // After a reset link the visitor came to work, not to manage the account.
+      routeTo(form.dataset.current ? '#/account' : '#/catalog');
     });
   }
   if (kind === 'passport') {
@@ -942,6 +948,13 @@ document.addEventListener('submit', event => {
   }
 });
 document.addEventListener('change', event => {
+  if (event.target.matches('[data-show-passwords]')) {
+    const shown = event.target.checked;
+    for (const field of event.target.form.querySelectorAll('input[name=password],input[name=current],input[name=repeat]')) {
+      field.type = shown ? 'text' : 'password';
+    }
+    return;
+  }
   const field = event.target;
   if (field.name === 'compare') {
     if (field.checked && comparison.size < 4) comparison.add(field.value);
@@ -1085,9 +1098,13 @@ if (location.protocol !== 'file:') {
   }
   if (useCloud) {
     const next = new URLSearchParams(location.search).get('lt-next');
-    // A reset link that could not sign the visitor in has expired or was opened in another browser.
-    if (next === '#/password' && !user) flash = 'resetLinkFailed';
-    if (next) history.replaceState(null, '', location.pathname + (user ? nextURL(next) : next === '#/password' ? '#/forgot' : accountURL(nextURL(next))));
+    if (next === '#/password') {
+      // A reset link opens the new-password form only when it signed the visitor in just now.
+      // Otherwise it was used before, has expired or was opened in another browser.
+      const fresh = user && recoveryCode;
+      if (!fresh) flash = 'resetLinkFailed';
+      history.replaceState(null, '', location.pathname + (fresh ? '#/password' : user ? '#/account' : '#/forgot'));
+    } else if (next) history.replaceState(null, '', location.pathname + (user ? nextURL(next) : accountURL(nextURL(next))));
   }
   await render();
 }
