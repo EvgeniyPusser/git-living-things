@@ -301,6 +301,8 @@ export const strings = {
     'If an account with this email exists, we have sent it a link. Check your spam folder too.'],
   resetLinkFailed: ['Эта ссылка уже использована, устарела или открыта в другом браузере. Если нужно, запросите новую в том браузере, где откроете письмо.',
     'This link has already been used, has expired or was opened in a different browser. If needed, request a new one from the browser where you will open the email.'],
+  emailLinkFailed: ['Ссылка из письма уже использована или устарела. Если нужно, запросите новое письмо и откройте ссылку из самого свежего.',
+    'This email link has already been used or has expired. If needed, request a new email and open the link from the newest one.'],
   resetLocal: ['В локальном режиме письма не отправляются.', 'Emails are not sent in local mode.'],
   newPasswordTitle: ['Новый пароль', 'Set a new password'],
   newPasswordHelp: ['Придумайте новый пароль для входа.', 'Choose a new password for signing in.'],

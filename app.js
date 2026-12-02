@@ -9,6 +9,12 @@ import { suggestions, applySuggestion } from './house-model/suggest.js';
 // Read before supabase-js loads: it removes the one-time ?code= from the address once it has used it.
 // Supabase adds the code only to a reset link that is still valid; a used or expired one comes back without it.
 const recoveryCode = new URLSearchParams(location.search).has('code');
+// The "Send again" confirmation link comes back the old way: the sign-in after # (supabase-js in PKCE mode ignores it),
+// or an error there or in ?error_code= when the link was used or has expired.
+const linkHash = new URLSearchParams(location.hash.startsWith('#/') ? '' : location.hash.slice(1));
+const linkTokens = linkHash.get('access_token') && linkHash.get('refresh_token') ?
+  { access_token: linkHash.get('access_token'), refresh_token: linkHash.get('refresh_token') } : null;
+let linkFailed = linkHash.has('error') || linkHash.has('error_code') || new URLSearchParams(location.search).has('error_code');
 const main = document.querySelector('#main');
 const header = document.querySelector('#header');
 const footer = document.querySelector('#footer');
@@ -1112,6 +1118,13 @@ document.addEventListener('click', async event => {
 window.addEventListener('hashchange', () => render({ focus: true }));
 applyTheme();
 if (location.protocol !== 'file:') {
+  if (useCloud && linkTokens) {
+    try {
+      await api('link-session', 'POST', linkTokens);
+    } catch {
+      linkFailed = true;
+    }
+  }
   try {
     user = (await api('session', 'GET', undefined, AbortSignal.timeout(4500))).user;
   } catch {
@@ -1125,7 +1138,11 @@ if (location.protocol !== 'file:') {
       const fresh = user && recoveryCode;
       if (!fresh) flash = 'resetLinkFailed';
       history.replaceState(null, '', location.pathname + (fresh ? '#/password' : user ? '#/account' : '#/forgot'));
+    } else if (linkFailed) {
+      flash = 'emailLinkFailed';
+      history.replaceState(null, '', location.pathname + (user ? '#/account' : '#/confirm'));
     } else if (next) history.replaceState(null, '', location.pathname + (user ? nextURL(next) : accountURL(nextURL(next))));
+    else if (linkTokens) history.replaceState(null, '', location.pathname + (user ? '#/catalog' : '#/login'));
   }
   await render();
 }

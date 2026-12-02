@@ -229,6 +229,8 @@ export async function cloudApi(path, method = 'GET', values, signal) {
   const [resource, id, section, version] = route.split('/');
   if (resource === 'research') return [];
   if (resource === 'session') return { user: await account() };
+  // Sign-in carried after # by the "Send again" confirmation link (see app.js).
+  if (resource === 'link-session') return { user: userInfo(unwrap(await client.auth.setSession(values)).session?.user) };
   if (resource === 'register' || resource === 'login') return authenticate(resource, values);
   if (resource === 'forgot') return forgotPassword(values);
   if (resource === 'password') return changePassword(values);
