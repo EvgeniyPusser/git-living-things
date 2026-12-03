@@ -23,6 +23,22 @@ export const objects = {
   }
 };
 
+// Страницы генома без паспорта на портале: только копия визуализации по скрытой ссылке, закрыта от поисковиков.
+// A58 — для проф. Schlangen (решение Жени 2026-12-03); паспорт A58 на портале — потом.
+export const standalone = {
+  a58: { source: '../living-things-genome/roads/a58', folder: 'genome/roads/a58/' }
+};
+function copyStandalone(name) {
+  const { source, folder } = standalone[name];
+  mkdirSync(folder, { recursive: true });
+  const page = readFileSync(source + '/index.html', 'utf8').replace('<meta name="viewport" content="width=device-width, initial-scale=1">',
+    '<meta name="viewport" content="width=device-width, initial-scale=1">\n<meta name="robots" content="noindex, nofollow">');
+  if (!page.includes('noindex')) throw new Error('robots meta not added');
+  writeFileSync(folder + 'index.html', page);
+  copyFileSync(source + '/data.js', folder + 'data.js');
+  console.log(name + ': page → ' + folder);
+}
+
 export function buildGenome(name) {
   const object = objects[name];
   const source = JSON.parse(readFileSync(object.data, 'utf8').match(/const D = (\{.*\})/)[1]);
@@ -32,7 +48,8 @@ export function buildGenome(name) {
   };
 }
 
-if (process.argv[1]?.endsWith('genome-import.mjs')) {
+if (process.argv[1]?.endsWith('genome-import.mjs') && Object.hasOwn(standalone, process.argv[2])) copyStandalone(process.argv[2]);
+else if (process.argv[1]?.endsWith('genome-import.mjs')) {
   const name = process.argv[2] || 'h-01';
   const { passport } = objects[name];
   const genome = buildGenome(name);

@@ -47,3 +47,12 @@ test('import H-01: 237 genes, unique addresses, nervous system starts at 2101', 
   const empty = layoutGenome(genome).filter(s => !s.families.length).map(s => s.section);
   assert.deepEqual(empty, ['emergency', 'regeneration', 'failure', 'alphabet', 'evidence']);
 });
+
+import { readFileSync as read } from 'node:fs';
+test('A58 road genome: copied into the portal, hidden from search engines, not linked from the portal', () => {
+  const page = read('genome/roads/a58/index.html', 'utf8');
+  assert.match(page, /<meta name="robots" content="noindex, nofollow">/);
+  assert.ok(existsSync('genome/roads/a58/data.js'));
+  assert.doesNotMatch(read('app.js', 'utf8'), /roads\/a58/);
+  assert.match(read('scripts/dev-server.mjs', 'utf8'), /'\/genome\/roads\/a58\/data\.js'/);
+});
