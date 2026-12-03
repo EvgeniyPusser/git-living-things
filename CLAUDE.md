@@ -69,6 +69,10 @@ LinkedIn — встроенное расписание LinkedIn (Метрико�
 C:\Users\evgen\Documents\LivingThings-FB\fb-post.ps1 -N n: текст в буфер, открыть Facebook, подсказка. №1 сделан 3.12.
 Чистые адреса вместо помеченного Google evgeniypusser.github.io: traffic.living-things.org (traffic-engine),
 assembly.living-things.org (living-building-assembly); старые ссылки в постах LinkedIn заменены.
+2026-12-04: в паспорте H-01 «Files and external links» 4 из 6 ссылок вели на evgeniypusser.github.io — «всё красное».
+Заведены CNAME (ждут коммита Жени): morphogenesis.living-things.org (living-building-morphogenesis-v2/docs/CNAME),
+v3.living-things.org (living-things-v3/CNAME), sim.living-things.org (living-things-sim/CNAME). Дальше: DNS CNAME
+в Hostinger → evgeniypusser.github.io, Enforce HTTPS в GitHub Pages, затем Женя меняет ссылки в паспорте H-01.
 
 ## Про что портал (слова Жени, 2026-12-03)
 
