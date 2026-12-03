@@ -429,5 +429,16 @@ export const strings = {
   cellLate: ['поздно', 'found late'],
   cellRepairs: ['ремонтов', 'repairs'],
   cellPlan: ['План этажей', 'Floor plans'],
-  cellPlanLegend: ['Клетка 1,2 м · цвет — комната · толстая линия — сменная кассета · точка — колонна · квадрат — центр управления · маленькая точка — датчик', '1.2 m cell · colour: room · thick line: replaceable cassette · dot: column · square: control centre · small dot: sensor']
+  cellPlanLegend: ['Клетка 1,2 м · цвет — комната · толстая линия — сменная кассета · точка — колонна · квадрат — центр управления · маленькая точка — датчик', '1.2 m cell · colour: room · thick line: replaceable cassette · dot: column · square: control centre · small dot: sensor'],
+  pathTitleFull: ['Путь объекта: паспорт → геном → морфогенез → облик личности', 'The path of the object: passport → genome → morphogenesis → appearance of the personality'],
+  pathIntro: ['Из таких-то точек паспорта возникают такие-то гены; из генов — детали тела при морфогенезе; из оптимизации генокода и приспособления к условиям складывается облик личности. Пример — Living House H-01.', 'Certain points of the passport give rise to certain genes; the genes give parts of the body in morphogenesis; optimising the genetic code and adapting to conditions shapes the appearance of the personality. Example: Living House H-01.'],
+  pathClickHint: ['Нажмите на любую точку — подсветится вся её цепочка.', 'Click any point to light up its whole chain.'],
+  pathPassport: ['Паспорт', 'Passport'],
+  pathGenomeSet: ['Геном', 'Genome'],
+  pathMorph: ['Морфогенез', 'Morphogenesis'],
+  pathAppearance: ['Облик личности', 'Appearance of the personality'],
+  pathCloud: ['Личность', 'Personality'],
+  pathCloudText: ['Личность больше облика: у неё облачно внедрённая структура — журнал, уроки в Cloud DNA, место в родословной. Пока она в теле объекта, она почти полностью отождествлена с оболочкой; когда тело разрушается, она сохраняется как индивидуальность.', 'The personality is larger than its appearance: it has a cloud-embedded structure — the log, the lessons in Cloud DNA, a place in the lineage. While it is in the body of the object it is almost wholly identified with the shell; when the body is destroyed it persists as an individuality.'],
+  pathRuleNote: ['Связи паспорт → геном — из данных генома (у каждого гена «из паспорта» записано поле). Связи геном → морфогенез (по семействам генов) и морфогенез → облик (по судьбе 12 воплощений за 60 лет) — наше правило. Серые точки генов взяты из норм или придуманы нами.', 'Passport → genome links come from the genome data (each gene taken from the passport names its field). Genome → morphogenesis (by gene families) and morphogenesis → appearance (by the fate of 12 embodiments over 60 years) are our rule. Grey gene dots come from standards or were proposed by us.'],
+  pathFromNorms: ['из норм или придумано нами', 'from standards or proposed by us']
 };

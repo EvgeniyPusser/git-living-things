@@ -376,3 +376,25 @@ details.panel > summary h2 { display: inline; margin: 0; }
 .plan-column { fill: var(--ink); }
 .plan-centre { fill: var(--accent-dark); }
 .plan-sensor { fill: #2b6fd6; }
+
+/* The path of the object: four sets (2026-12-03). */
+.path-scroll { margin: .5rem 0; }
+.path-map { display: block; min-width: 56rem; font-size: 13px; }
+.path-head { font-weight: 700; font-size: 13px; fill: var(--accent-dark); }
+.path-family { font-weight: 650; fill: var(--ink); cursor: pointer; }
+.path-node { cursor: pointer; }
+.path-node circle { fill: var(--accent-dark); stroke: var(--paper); stroke-width: 2; }
+.path-node text { fill: var(--ink); }
+.path-size { fill: var(--muted); }
+.path-gene { fill: var(--muted); opacity: .55; cursor: pointer; }
+.path-gene.gene-passport { fill: #2f8f46; opacity: 1; }
+.path-gene.gene-norm { fill: #2b6fd6; opacity: .8; }
+.path-line { fill: none; stroke: var(--accent-dark); stroke-width: .8; opacity: .25; }
+.path-line.path-rule { stroke-dasharray: 4 3; }
+.path-cloud { fill: var(--accent-dark); opacity: .07; }
+.path-cloud-label { fill: var(--accent-dark); font-weight: 700; font-size: 14px; }
+.path-focus .path-line, .path-focus .path-gene, .path-focus .path-node, .path-focus .path-family { opacity: .08; }
+.path-focus .path-on.path-line { opacity: .9; stroke-width: 1.4; }
+.path-focus .path-on.path-gene, .path-focus .path-on.path-node, .path-focus .path-on.path-family { opacity: 1; }
+.path-traits li.path-on { background: var(--line); border-radius: .3rem; }
+.path-traits { display: grid; gap: .35rem; }

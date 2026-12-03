@@ -46,6 +46,8 @@ export function geneValue(gene, language) {
 export const visuals = { 'h-01': 'genome/houses/h-01/' };
 // Ячейка рождения: варианты возникновения объекта из генома (spec 2026-12-03-birth-cell).
 export const cells = { 'h-01': 'genome/houses/h-01/cell.json' };
+// Путь объекта, четыре множества: паспорт → геном → морфогенез → облик личности (вкладка «Личность»).
+export const paths = { 'h-01': 'genome/houses/h-01/path.json' };
 
 // Кратко для таблицы паспорта: первая фраза, не длиннее 160 знаков; пусто — «—».
 export function shortText(value) {

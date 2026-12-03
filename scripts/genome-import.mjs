@@ -5,7 +5,9 @@
 // Запуск: node scripts/genome-import.mjs h-01
 import { readFileSync, writeFileSync, mkdirSync, copyFileSync } from 'node:fs';
 import { dirname } from 'node:path';
-import { visuals, cells } from '../genome.js';
+import { visuals, cells, paths } from '../genome.js';
+import { passportFields, domains } from '../taxonomy.js';
+import { steps } from '../tutorial.js';
 import { addressGenes } from '../genome.js';
 
 // Где стоят семейства: раздел зародыша и сотня внутри него (одобрено Женей 2026-12-03).
@@ -92,6 +94,84 @@ export function buildCell(name) {
   };
 }
 
+// Путь объекта (вкладка «Личность»): четыре множества и связи между ними.
+// Паспорт → геном — из данных: у гена «из паспорта» записано поле (where). Геном → морфогенез (по семействам)
+// и морфогенез → облик личности (по судьбе за 60 лет) — правило Claude, в интерфейсе так и подписано.
+const morphPoints = [
+  ['site', ['Участок и подключения', 'Site and connections'], ['H1']],
+  ['rooms', ['Комнаты', 'Rooms'], ['H2', 'H3']],
+  ['circulation', ['Холл и лестница', 'Hall and stair'], ['H3']],
+  ['columns', ['Колонны каркаса', 'Frame columns'], ['H4']],
+  ['cassettes', ['Сменные кассеты оболочки', 'Replaceable shell cassettes'], ['H5']],
+  ['networks', ['Сети', 'Networks'], ['H6']],
+  ['sensors', ['Датчики', 'Sensors'], ['H7']],
+  ['centres', ['Центры управления', 'Control centres'], ['H7']],
+  ['routines', ['Действия живого: диагностика, заживление, регуляция', 'Living routines: diagnosis, healing, regulation'], ['H8']],
+  ['rules', ['Правила в контроллере', 'Rules in the controller'], ['H9']],
+  ['registry', ['Реестр модулей и ревизий', 'Register of modules and revisions'], ['H10']],
+  ['schedule', ['Расписание жизни: осмотры, замены', 'Life schedule: inspections, replacements'], ['H11']]
+];
+export function buildPath(name) {
+  const source = JSON.parse(readFileSync(objects[name].data, 'utf8').match(/const D = (\{.*\})/)[1]);
+  const houses = source.houses;
+  const range = values => Math.min(...values) === Math.max(...values) ? String(Math.min(...values)) : Math.min(...values) + '–' + Math.max(...values);
+  const pointOf = gene => {
+    if (gene.status !== 'passport' || !gene.where) return null;
+    const where = gene.where.replace(/^data\./, '');
+    if (where.startsWith('claims')) return 'claims';
+    return where.replace(/^details\.buildings\./, '');
+  };
+  const special = { claims: ['Свойства живого (заявления)', 'Living properties (claims)'], stage: ['Стадия разработки', 'Development stage'] };
+  const labelOf = key => special[key] || passportFields[key] || domains.buildings.fields[key];
+  const order = key => {
+    const field = key === 'claims' ? 'claims' : Object.hasOwn(domains.buildings.fields, key) && !Object.hasOwn(passportFields, key) ? 'domainFields' : key;
+    const index = steps.findIndex(step => step.fields.includes(field));
+    return index < 0 ? 0 : index;
+  };
+  const genes = addressGenes(source.genes, objects[name].place);
+  const keys = [...new Set(genes.map(pointOf).filter(Boolean))];
+  for (const key of keys) if (!labelOf(key)) throw new Error('no label for passport point ' + key);
+  const passport = keys.sort((a, b) => order(a) - order(b))
+    .map(key => ({ key, label: labelOf(key), step: steps[order(key)].key }));
+  const genome = Object.entries(objects[name].place).sort((a, b) => (a[1][0] === b[1][0] ? a[1][1] - b[1][1] : 0))
+    .map(([key]) => ({
+      key, label: source.families[key],
+      morph: morphPoints.filter(point => point[2].includes(key)).map(point => point[0]),
+      genes: genes.filter(gene => gene.family === key).map(gene => ({
+        address: gene.address, alias: gene.alias, label: [gene.ru, gene.en], status: gene.status, passport: pointOf(gene)
+      }))
+    })).sort((a, b) => a.genes[0].address - b.genes[0].address);
+  const sizes = {
+    rooms: range(houses.map(h => h.metrics.rooms)), columns: range(houses.map(h => h.columns.length)),
+    cassettes: range(houses.map(h => h.panels.length)), networks: range(houses.map(h => Math.round(h.metrics.network_length))) + ' m',
+    sensors: range(houses.map(h => h.sensors.length)), centres: range(houses.map(h => h.centres.length))
+  };
+  const morph = morphPoints.map(([key, label]) => ({ key, label, size: sizes[key] || '' }));
+  const mean = (fate, field) => houses.reduce((sum, h) => sum + h.fates[fate].mean[field], 0) / houses.length;
+  const r = value => Math.round(value);
+  const holds = houses.filter(h => h.constitution_ok).length;
+  const adaptations = houses.reduce((sum, h) => sum + h.regulation.length, 0);
+  const traits = [
+    { key: 'early', label: ['Замечает протечки рано', 'Notices leaks early'], morph: ['sensors', 'centres', 'networks'],
+      evidence: [r(mean('S1', 'early')) + ' из ' + r(mean('S1', 'leaks')) + ' протечек — рано; без нервной системы — ' + r(mean('S0', 'early')),
+        r(mean('S1', 'early')) + ' of ' + r(mean('S1', 'leaks')) + ' leaks found early; without a nervous system — ' + r(mean('S0', 'early'))] },
+    { key: 'heal', label: ['Заживает без разборки', 'Heals without taking itself apart'], morph: ['cassettes', 'routines', 'networks'],
+      evidence: [r(mean('S1', 'seals')) + ' уплотнений вместо замен; кассет заменено ' + r(mean('S1', 'cassettes')) + ' (без нервной системы — ' + r(mean('S0', 'cassettes')) + ')',
+        r(mean('S1', 'seals')) + ' seals renewed instead of replacements; cassettes replaced ' + r(mean('S1', 'cassettes')) + ' (without a nervous system — ' + r(mean('S0', 'cassettes')) + ')'] },
+    { key: 'rules', label: ['Держит свои правила', 'Keeps its rules'], morph: ['rules', 'circulation', 'rooms'],
+      evidence: ['Конституцию держат ' + holds + ' из ' + houses.length + ' воплощений', 'The Constitution holds in ' + holds + ' of ' + houses.length + ' embodiments'] },
+    { key: 'memory', label: ['Помнит и передаёт историю', 'Remembers and passes on its history'], morph: ['centres', 'registry'],
+      evidence: ['журнал: ' + r(mean('S1', 'log')) + ' записей за 60 лет; потерь истории при смене владельца — ' + r(mean('S1', 'history_lost')) + ' (без нервной системы — ' + r(mean('S0', 'history_lost')) + ')',
+        'log: ' + r(mean('S1', 'log')) + ' entries in 60 years; history lost on a change of owner — ' + r(mean('S1', 'history_lost')) + ' (without a nervous system — ' + r(mean('S0', 'history_lost')) + ')'] },
+    { key: 'adapt', label: ['Приспосабливается к месту', 'Adapts to its place'], morph: ['site', 'rooms', 'networks'],
+      evidence: [adaptations + ' подстроек генома в ' + houses.length + ' воплощениях; площадь ' + range(houses.map(h => r(h.metrics.gia))) + ' м²',
+        adaptations + ' adjustments of the genome in ' + houses.length + ' embodiments; area ' + range(houses.map(h => r(h.metrics.gia))) + ' m²'] },
+    { key: 'grow', label: ['Растёт и перестраивается', 'Grows and rebuilds'], morph: ['cassettes', 'registry', 'schedule'],
+      evidence: ['модулей роста ' + range(houses.map(h => h.growth)) + ' по воплощениям; оболочка сменная', 'growth modules ' + range(houses.map(h => h.growth)) + ' across embodiments; the shell is replaceable'] }
+  ];
+  return { object: name, passport, genome, morph, traits };
+}
+
 export function buildGenome(name) {
   const object = objects[name];
   const source = JSON.parse(readFileSync(object.data, 'utf8').match(/const D = (\{.*\})/)[1]);
@@ -127,6 +207,7 @@ else if (process.argv[1]?.endsWith('genome-import.mjs')) {
   writeFileSync(folder + 'index.html', page);
   copyFileSync(source + '/data.js', folder + 'data.js');
   if (cells[name]) writeFileSync(cells[name], JSON.stringify(buildCell(name)));
+  if (paths[name]) writeFileSync(paths[name], JSON.stringify(buildPath(name)));
   mkdirSync('var/genomes', { recursive: true });
   writeFileSync('var/genomes/' + passport + '.json', json);
   console.log(name + ': ' + genome.genes.length + ' genes → supabase/genomes/' + name + '.sql, var/genomes/' + passport + '.json');

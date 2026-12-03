@@ -3,7 +3,7 @@ import { domains, levels, types, properties, evidence, stages, relations, passpo
   attachmentCategories, attachmentLimits, houseProjectFields, houseProjectGroups, livingFields } from './taxonomy.js';
 import { domainResearch, foundationalResearch, territoryInterfaces, testRegistry, urbanPrototype } from './research.js';
 import { concreteStudy, examples, exampleDomain, exampleImagePath, guideCases, houseProjectExample } from './examples.js';
-import { layoutGenome, geneValue, visuals, cells, shortText } from './genome.js';
+import { layoutGenome, geneValue, visuals, cells, paths, shortText } from './genome.js';
 import { germ } from './germ.js';
 import { steps as tutorialSteps } from './tutorial.js';
 import { validateModel } from './house-model/graph.js';
@@ -530,7 +530,8 @@ function objectTabs(passport, genome, tab) {
     item('genomeStepPassport', passportURL(id), '✓', tab !== 'genome') +
     item('genomeStepGenome', passportURL(id) + '?tab=genome', state, tab === 'genome') +
     item('genomeStepTrap', genome && cells[genome.data.object] ? passportURL(id) + '?tab=cell' : '', genome && cells[genome.data.object] ? '' : tr('genomeAhead'), tab === 'cell') +
-    item('genomeStepPersona', '', tr('genomeAhead')) + '</ol></nav>';
+    item('genomeStepPersona', genome && paths[genome.data.object] ? passportURL(id) + '?tab=personality' : '', genome && paths[genome.data.object] ? '' : tr('genomeAhead'),
+      tab === 'personality') + '</ol></nav>';
 }
 // Birth cell (spec 2026-12-03-birth-cell): variants of how a real object can emerge from the passport-genome.
 // Here the meaning of the genome and the intent of the passport are tested; our strength is adaptability.
@@ -601,6 +602,108 @@ function birthCellPanel(cell) {
     '<div class="cell-grid"><section class="tight"><h3>' + tr('cellChecks') + (variant.constitutionOk ? '' : ' <span class="fail">✗</span>') + '</h3>' + checks + '</section>' +
     '<section class="tight"><h3>' + tr('cellAdaptation') + '</h3>' + adaptation + '<p>' + tr('cellGrowth') + ': ' + variant.growth + '</p></section></div>' +
     '<h3>' + tr('cellFate') + '</h3><div class="table-scroll" tabindex="0">' + fates + '</div><h3>' + tr('cellPlan') + '</h3>' + cellPlan(variant, variant.grid || cell.grid));
+}
+// The path of the object, four sets: passport points → genome points → morphogenesis points → the appearance of the
+// personality; the personality itself is larger, a cloud-embedded structure that outlives the body (Jenia, 2026-12-03).
+let objectPath = null;
+function personalityPanel(path) {
+  objectPath = path;
+  if (!path) return panel('pathTitleFull', '<p class="muted">' + tr('genomeAhead') + '</p>');
+  const width = 1380;
+  const columns = { p: 330, g: 400, m: 770, t: 1080 };
+  const row = 22;
+  const passportY = Object.fromEntries(path.passport.map((point, index) => [point.key, 46 + index * row]));
+  let y = 40;
+  const geneXY = {};
+  const familyY = {};
+  const familyBlocks = path.genome.map(family => {
+    const top = y;
+    const dots = family.genes.map((gene, index) => {
+      const x = columns.g + 8 + (index % 24) * 11;
+      const dotY = top + 18 + Math.floor(index / 24) * 11;
+      geneXY[gene.address] = [x, dotY];
+      return '<circle class="path-gene gene-' + attr(gene.status) + '" data-action="path-point" data-kind="g" data-key="' + gene.address + '" data-g="' + gene.address +
+        '" data-f="' + attr(family.key) + '" cx="' + x + '" cy="' + dotY + '" r="4"><title>' + gene.address + ' · ' + text(gene.label[language]) + '</title></circle>';
+    }).join('');
+    const height = 26 + Math.ceil(family.genes.length / 24) * 11;
+    familyY[family.key] = top + height / 2;
+    y += height + 6;
+    return '<g><text class="path-family" data-action="path-point" data-kind="f" data-key="' + attr(family.key) + '" data-f="' + attr(family.key) + '" x="' +
+      columns.g + '" y="' + (top + 8) + '">' + text(family.genes[0].address - 1 - ((family.genes[0].address - 1) % 100)) + ' · ' + text(family.label[language]) + '</text>' + dots + '</g>';
+  }).join('');
+  const height = Math.max(y, 46 + path.passport.length * row) + 20;
+  const spread = (list, index) => 50 + index * ((height - 100) / Math.max(1, list.length - 1));
+  const morphY = Object.fromEntries(path.morph.map((point, index) => [point.key, spread(path.morph, index)]));
+  const traitY = Object.fromEntries(path.traits.map((trait, index) => [trait.key, spread(path.traits, index)]));
+  const curve = (x1, y1, x2, y2) => 'M' + x1 + ' ' + y1 + ' C' + (x1 + x2) / 2 + ' ' + y1 + ' ' + (x1 + x2) / 2 + ' ' + y2 + ' ' + x2 + ' ' + y2;
+  const lines = [];
+  for (const family of path.genome) {
+    for (const gene of family.genes) if (gene.passport) lines.push('<path class="path-line" data-p="' + attr(gene.passport) + '" data-g="' + gene.address + '" d="' +
+      curve(columns.p, passportY[gene.passport], ...geneXY[gene.address]) + '"/>');
+    for (const key of family.morph) lines.push('<path class="path-line path-rule" data-f="' + attr(family.key) + '" data-m="' + attr(key) + '" d="' +
+      curve(columns.g + 8 + 24 * 11, familyY[family.key], columns.m, morphY[key]) + '"/>');
+  }
+  for (const trait of path.traits) for (const key of trait.morph) lines.push('<path class="path-line path-rule" data-m="' + attr(key) + '" data-t="' + attr(trait.key) +
+    '" d="' + curve(columns.m, morphY[key], columns.t, traitY[trait.key]) + '"/>');
+  const node = (kind, key, x, yy, label, extra = '', anchor = 'start') => '<g class="path-node" data-action="path-point" data-kind="' + kind + '" data-key="' + attr(key) +
+    '" data-' + kind + '="' + attr(key) + '"><circle cx="' + x + '" cy="' + yy + '" r="6"/><text x="' + (anchor === 'end' ? x - 10 : x + 10) + '" y="' + (yy + 4) +
+    '" text-anchor="' + anchor + '">' + text(label) + (extra ? ' <tspan class="path-size">' + text(extra) + '</tspan>' : '') + '</text></g>';
+  const cut = value => value.length > 46 ? value.slice(0, 45) + '…' : value;
+  const passportNodes = path.passport.map(point => node('p', point.key, columns.p, passportY[point.key], cut(point.label[language]), '', 'end')).join('');
+  const morphNodes = path.morph.map(point => node('m', point.key, columns.m, morphY[point.key], point.label[language], point.size)).join('');
+  const traitNodes = path.traits.map(trait => node('t', trait.key, columns.t, traitY[trait.key], trait.label[language])).join('');
+  const heads = [[tr('pathPassport'), 20], [tr('pathGenomeSet'), columns.g], [tr('pathMorph'), columns.m - 10], [tr('pathAppearance'), columns.t - 10]]
+    .map(([label, x]) => '<text class="path-head" x="' + x + '" y="18">' + label + '</text>').join('');
+  const cloud = '<rect class="path-cloud" x="' + (columns.t - 30) + '" y="28" width="' + (width - columns.t + 24) + '" height="' + (height - 40) + '" rx="40"/>' +
+    '<text class="path-cloud-label" x="' + (width - 16) + '" y="' + (height - 24) + '" text-anchor="end">☁ ' + tr('pathCloud') + '</text>';
+  const svg = '<div class="table-scroll path-scroll" tabindex="0"><svg class="path-map" viewBox="0 0 ' + width + ' ' + height + '" width="100%" preserveAspectRatio="xMinYMin meet"' +
+    ' role="img" aria-label="' + attr(tr('pathTitleFull')) + '">' + cloud + heads + '<g class="path-lines">' + lines.join('') + '</g>' + familyBlocks + passportNodes +
+    morphNodes + traitNodes + '</svg></div>';
+  const traits = '<ul class="path-traits">' + path.traits.map(trait => '<li data-t="' + attr(trait.key) + '"><b>' + text(trait.label[language]) + '</b> — ' +
+    text(trait.evidence[language]) + '</li>').join('') + '</ul>';
+  return panel('pathTitleFull', '<p>' + tr('pathIntro') + '</p><p class="muted">' + tr('pathClickHint') + '</p>' + svg +
+    '<p class="muted">' + tr('pathRuleNote') + '</p><h3>' + tr('pathAppearance') + '</h3>' + traits +
+    '<div class="notice path-cloud-note"><b>☁ ' + tr('pathCloud') + '.</b> ' + tr('pathCloudText') + '</div>');
+}
+// Light up the whole chain of one point: passport ↔ genes ↔ families ↔ morphogenesis ↔ traits.
+function highlightPath(kind, key) {
+  const path = objectPath;
+  const map = main.querySelector('.path-map');
+  if (!path || !map) return;
+  const genes = path.genome.flatMap(family => family.genes.map(gene => ({ ...gene, family: family.key })));
+  const lit = { p: new Set(), g: new Set(), f: new Set(), m: new Set(), t: new Set() };
+  const fromGenes = list => {
+    for (const gene of list) {
+      lit.g.add(String(gene.address));
+      if (gene.passport) lit.p.add(gene.passport);
+      lit.f.add(gene.family);
+    }
+    for (const family of path.genome) if (lit.f.has(family.key)) for (const m of family.morph) lit.m.add(m);
+    for (const trait of path.traits) if (trait.morph.some(m => lit.m.has(m))) lit.t.add(trait.key);
+  };
+  if (kind === 'p') fromGenes(genes.filter(gene => gene.passport === key));
+  if (kind === 'g') fromGenes(genes.filter(gene => String(gene.address) === key));
+  if (kind === 'f') fromGenes(genes.filter(gene => gene.family === key));
+  if (kind === 'm' || kind === 't') {
+    const morph = kind === 'm' ? [key] : path.traits.find(trait => trait.key === key).morph;
+    morph.forEach(m => lit.m.add(m));
+    if (kind === 't') lit.t.add(key);
+    else for (const trait of path.traits) if (trait.morph.includes(key)) lit.t.add(trait.key);
+    const families = path.genome.filter(family => family.morph.some(m => morph.includes(m)));
+    for (const family of families) {
+      lit.f.add(family.key);
+      for (const gene of family.genes) {
+        lit.g.add(String(gene.address));
+        if (gene.passport) lit.p.add(gene.passport);
+      }
+    }
+  }
+  map.classList.add('path-focus');
+  for (const element of map.querySelectorAll('[data-p],[data-g],[data-f],[data-m],[data-t]')) {
+    const on = ['p', 'g', 'f', 'm', 't'].every(k => !element.dataset[k] || lit[k].has(element.dataset[k]));
+    element.classList.toggle('path-on', on);
+  }
+  for (const item of main.querySelectorAll('.path-traits li')) item.classList.toggle('path-on', lit.t.has(item.dataset.t));
 }
 // The passport proper: a dense table by the cells of a living thing; the full texts are Appendix A.
 function passportSheet(passport) {
@@ -673,7 +776,9 @@ async function passportView(id, version, tab) {
   const genome = version ? null : (await api(endpoint + '/genome').catch(() => ({ genome: null }))).genome;
   const cellPath = genome && cells[genome.data.object];
   const cell = tab === 'cell' && cellPath ? await fetch('./' + cellPath).then(response => response.json()).catch(() => null) : null;
-  const content = version ? passportContent(passport) : objectTabs(passport, genome, tab) + (tab === 'cell' ? birthCellPanel(cell) : tab === 'genome' ? genomePanel(passport, genome) :
+  const pathFile = genome && paths[genome.data.object];
+  const objectPathData = tab === 'personality' && pathFile ? await fetch('./' + pathFile).then(response => response.json()).catch(() => null) : null;
+  const content = version ? passportContent(passport) : objectTabs(passport, genome, tab) + (tab === 'personality' ? personalityPanel(objectPathData) : tab === 'cell' ? birthCellPanel(cell) : tab === 'genome' ? genomePanel(passport, genome) :
     passportSheet(passport) + '<h2 class="appendix-heading" id="appendix-a">' + tr('appendixA') + '</h2>' + passportContent(passport));
   const links = passport.links.map(link => '<li>' + safeLink(link.url, link.title || link.url) + '</li>');
   if (version) return layout(location + heading + content + panel('files', links.length ?
@@ -715,7 +820,7 @@ async function passportView(id, version, tab) {
   const discuss = user ? '<form class="tight" data-form="comment" data-id="' + attr(id) + '">' +
     area('message', tr('message'), '', 'required') + formStatus + '<div>' + submit('send', true) + '</div></form>' :
     '<p><a href="' + attr(accountURL(passportURL(id))) + '">' + tr('signIn') + '</a></p>';
-  if (tab === 'genome' || tab === 'cell') return layout(location + heading + content);
+  if (['genome', 'cell', 'personality'].includes(tab)) return layout(location + heading + content);
   return layout(location + heading + cover + content +
     houseModel + panel('related', related.length ? '<ul class="compact-list">' + related.join('') + '</ul>' : '<p class="muted">' + tr('noRelated') + '</p>') +
     panel('files', (files.length ? '<ul class="compact-list">' + files.join('') + '</ul>' : '<p class="muted">' + tr('noFiles') + '</p>') + upload) +
@@ -1305,6 +1410,10 @@ document.addEventListener('click', async event => {
   const control = event.target.closest('[data-action]');
   if (!control) return;
   const action = control.dataset.action;
+  if (action === 'path-point') {
+    highlightPath(control.dataset.kind, control.dataset.key);
+    return;
+  }
   if (action === 'cell-variant') {
     birthCellVariant = Number(control.dataset.index) || 0;
     await render({ keepScroll: true });
