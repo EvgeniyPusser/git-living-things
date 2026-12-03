@@ -2,7 +2,7 @@ import { strings } from './locale.js';
 import { domains, levels, types, properties, evidence, stages, relations, passportFields, claimFields, architectureFields,
   attachmentCategories, attachmentLimits, houseProjectFields, houseProjectGroups } from './taxonomy.js';
 import { domainResearch, foundationalResearch, territoryInterfaces, testRegistry, urbanPrototype } from './research.js';
-import { concreteStudy, examples, exampleDomain, exampleImagePath, exampleThumbPath, guideCases, houseProjectExample } from './examples.js';
+import { concreteStudy, examples, exampleDomain, exampleImagePath, guideCases, houseProjectExample } from './examples.js';
 import { genomeFor } from './genomes.js';
 import { validateModel } from './house-model/graph.js';
 import { suggestions, applySuggestion } from './house-model/suggest.js';
@@ -157,15 +157,6 @@ function exampleCards(keys) {
 }
 const figure = (src, width, height, alt, caption) => '<figure class="page-figure"><img src="./' + attr(src) + '" width="' + width +
   '" height="' + height + '" alt="' + attr(tr(alt)) + '"><figcaption>' + tr(caption) + '</figcaption></figure>';
-// Home page: small thumbnails with titles only. The large pictures and summaries stay in the catalog.
-function exampleStrip(keys) {
-  return '<section class="tight" aria-labelledby="examples-heading"><h2 id="examples-heading">' + tr('exampleGallery') +
-    '</h2><ul class="example-strip">' + keys.map(key => {
-      const example = examples[key];
-      return '<li><a href="#/example/' + attr(key) + '"><img loading="lazy" width="400" height="225" src="./' +
-        attr(exampleThumbPath(example)) + '" alt=""><span>' + text(example.title[language]) + '</span></a></li>';
-    }).join('') + '</ul></section>';
-}
 function exampleGallery(keys, className = '') {
   return '<section class="tight' + (className ? ' ' + className : '') + '" aria-labelledby="examples-heading"><h2 id="examples-heading">' +
     tr('exampleGallery') + '</h2>' + exampleCards(keys) + '</section>';
@@ -177,20 +168,37 @@ function whyRegistry() {
     points.map(([heading, paragraph]) => '<li><h3>' + tr(heading) + '</h3><p class="muted">' + tr(paragraph) + '</p></li>').join('') +
     '</ul><p class="muted">' + tr('openNote') + ' <a href="#/about">' + tr('aboutTitle') + '</a></p></section>';
 }
-function home() {
+// The intro video: lives on About since the landing became a short introduction (spec 2026-12-03-landing-intro).
+function introVideo() {
   const videoLanguage = language ? 'en' : 'ru';
-  const introVideo = '<figure class="intro-video"><figcaption>' + tr('introVideo') + '</figcaption>' +
+  return '<figure class="intro-video"><figcaption>' + tr('introVideo') + '</figcaption>' +
     '<div class="intro-video-player"><video controls playsinline preload="none" width="1280" height="720" poster="./assets/intro/poster.jpg" aria-label="' +
     attr(tr('introVideo')) + '" src="./assets/intro/living-things-' + videoLanguage + '.mp4">' +
     '<track kind="captions" srclang="' + videoLanguage + '" label="' + (language ? 'English' : 'Русский') +
     '" src="./assets/intro/living-things-' + videoLanguage + '.vtt"></video>' +
     '<button class="intro-video-play" type="button" data-action="play-intro">' + tr('playIntro') + '</button></div>' +
     '<p class="intro-video-fallback" hidden>' + safeLink('./assets/intro/living-things-' + videoLanguage + '.mp4', tr('openIntroFile')) + '</p></figure>';
-  return layout('<section class="hero home-hero"><div class="tight"><p class="eyebrow">' + tr('portal') + '</p><h1>Living Things</h1><p>' +
-    tr('tagline') + '</p><p>' + tr('heroRegistry') + '</p>' + platformNote('platformMore') + '<div class="actions">' + button('browseRegistry', '#/catalog') +
-    button('addWork', createURL(), true) + '</div></div>' + introVideo +
-    '</section>' + figure('assets/figures/living-building-stages.jpg', 1600, 634, 'stagesAlt', 'stagesCaption') +
-    whyRegistry() + exampleStrip(homeExamples) + globalSearch() + houseHelperCallout());
+}
+// One step of the path object → genome → birth cell → personality: four separate things, same-size drawn icons.
+function pathStep(icon, key) {
+  const icons = {
+    object: '<path d="M7 23 24 8l17 15M12 19v21h24V19M21 40V29h6v11"/>',
+    genome: '<path d="M16 5c0 13 16 13 16 19s-16 6-16 19M32 5c0 13-16 13-16 19s16 6 16 19M18 12h12M18 36h12M20 24h8"/>',
+    cell: '<ellipse cx="24" cy="25" rx="13" ry="17"/><circle cx="24" cy="21" r="4.5"/>',
+    personality: '<circle cx="24" cy="17" r="8"/><path d="M9 42c2-9 8-13 15-13s13 4 15 13"/>'
+  };
+  return '<li><svg viewBox="0 0 48 48" width="48" height="48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" ' +
+    'stroke-linecap="round" stroke-linejoin="round">' + icons[icon] + '</svg><span>' + tr(key) + '</span></li>';
+}
+// Landing: a short introduction, one picture (temporary until Jenia picks pictures), one main button, the path.
+function home() {
+  return layout('<section class="hero landing"><h1>' + tr('landingTitle') + '</h1>' +
+    '<img class="landing-picture" src="./assets/intro/poster.jpg" width="1280" height="720" alt="">' +
+    '<p>' + tr('landingWorld') + '</p><div class="actions">' + button('landingRegister', createURL()) +
+    button('landingCatalog', '#/catalog', true) + '</div></section>' +
+    '<section class="panel tight" aria-labelledby="path-heading"><h2 id="path-heading">' + tr('pathTitle') + '</h2><ol class="path">' +
+    pathStep('object', 'pathObject') + pathStep('genome', 'pathGenome') + pathStep('cell', 'pathCell') + pathStep('personality', 'pathPersonality') +
+    '</ol><p>' + tr('landingHelp') + '</p>' + platformNote('platformMore') + '</section>');
 }
 async function localResearch() {
   try {
@@ -617,12 +625,13 @@ function aboutView() {
   const links = [['ORCID 0009-0004-7834-1486', 'https://orcid.org/0009-0004-7834-1486'], ['GitHub', 'https://github.com/EvgeniyPusser'],
     ['Zenodo', 'https://zenodo.org/records/23012010'], ['evgenii@living-things.org', 'mailto:evgenii@living-things.org']];
   return layout(crumbs(tr('aboutTitle')) + '<section class="panel stack"><div class="tight"><h1>' + tr('aboutTitle') + '</h1><p>' +
-    tr('aboutLead') + '</p>' + platformNote('platformCycle', 's2') + '</div>' + figure('assets/figures/living-thing-architecture.png', 1800, 1152, 'architectureAlt', 'architectureCaption') +
+    tr('aboutLead') + '</p>' + platformNote('platformCycle', 's2') + '</div>' + '<div class="hero">' + introVideo() + '</div>' +
+    figure('assets/figures/living-building-stages.jpg', 1600, 634, 'stagesAlt', 'stagesCaption') + figure('assets/figures/living-thing-architecture.png', 1800, 1152, 'architectureAlt', 'architectureCaption') +
     '<div class="tight"><h2>' + tr('aboutAimTitle') + '</h2><p>' + tr('aboutAimText') + '</p></div>' +
     '<div class="tight"><h2>' + tr('aboutWhoTitle') + '</h2><p>' + tr('aboutWhoText') + '</p><ul class="compact-list">' +
     links.map(([label, url]) => '<li>' + safeLink(url, label) + '</li>').join('') + '</ul></div>' +
     '<div class="tight"><h2>' + tr('aboutJoinTitle') + '</h2><p>' + tr('aboutJoinText') + '</p></div><div class="actions">' +
-    button('addWork', createURL()) + button('rulesTitle', '#/rules', true) + '</div></section>');
+    button('addWork', createURL()) + button('rulesTitle', '#/rules', true) + '</div></section>' + whyRegistry());
 }
 function rulesView() {
   const sections = [['rulesOwnTitle', 'rulesOwnText'], ['rulesSeeTitle', 'rulesSeeText'], ['rulesRemoveTitle', 'rulesRemoveText'],

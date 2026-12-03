@@ -341,5 +341,17 @@ export const strings = {
   genomeHas: ['есть', 'ready'],
   genomeNone: ['Генома пока нет.', 'No genome yet.'],
   genomeAhead: ['впереди', 'ahead'],
-  genomeGerm: ['Что такое зачаток и цифровая ДНК', 'What the germ and digital DNA are']
+  genomeGerm: ['Что такое зачаток и цифровая ДНК', 'What the germ and digital DNA are'],
+  landingTitle: ['Ты попал в мир будущего — мир живых вещей', 'You have entered the world of the future — the world of living things'],
+  landingWorld: ['Дома и самолёты, фабрики и дороги. Это ноосфера оживших небиологических вещей-роботов: самодостаточных, мыслящих и чувствующих, живущих своей жизнью, но для человека. Они сами себя ремонтируют и пересобирают, общаются со средой и с человеком.',
+    'Houses and aircraft, factories and roads. This is the noosphere of non-biological robot-things come alive: self-sufficient, thinking and feeling, living their own lives, but for people. They repair and rebuild themselves and talk with their surroundings and with people.'],
+  landingRegister: ['Зарегистрировать свой объект', 'Register your object'],
+  landingCatalog: ['Посмотреть, что уже есть', 'See what is already here'],
+  landingHelp: ['Здесь ты можешь зарегистрировать свои объекты, и они станут частью нового мира. Мы поможем тебе не только создать или доделать их, но и превратить в геном, который сможет воплотиться в специально создаваемой ячейке рождения. И как результат твоя вещь обретёт личность.',
+    'Register your objects here and they become part of the new world. We help you not only to create or finish them, but to turn them into a genome that can be embodied in a purpose-built birth cell. As a result, your thing gains a personality.'],
+  pathTitle: ['Путь объекта', 'The path of an object'],
+  pathObject: ['Твой объект', 'Your object'],
+  pathGenome: ['Геном', 'Genome'],
+  pathCell: ['Ячейка рождения', 'Birth cell'],
+  pathPersonality: ['Личность', 'Personality']
 };
