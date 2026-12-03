@@ -3,6 +3,7 @@ import { domains, levels, types, properties, evidence, stages, relations, passpo
   attachmentCategories, attachmentLimits, houseProjectFields, houseProjectGroups } from './taxonomy.js';
 import { domainResearch, foundationalResearch, territoryInterfaces, testRegistry, urbanPrototype } from './research.js';
 import { concreteStudy, examples, exampleDomain, exampleImagePath, exampleThumbPath, guideCases, houseProjectExample } from './examples.js';
+import { genomeFor } from './genomes.js';
 import { validateModel } from './house-model/graph.js';
 import { suggestions, applySuggestion } from './house-model/suggest.js';
 
@@ -451,6 +452,16 @@ async function exampleView(key) {
         encodeURIComponent(example.columns.join(',') + '\r\n') : './examples/' + attr(key) + '.csv') +
         '" download="' + attr(key) + '-data-template.csv">' + tr('exampleTemplate') + '</a>' : '') + '</div>'));
 }
+// The genome is the meaning of the passport: passport → genome → morphogenetic trap → persona.
+function genomePanel(id) {
+  const genome = genomeFor(id);
+  const steps = [['genomeStepPassport', '✓'], ['genomeStepGenome', genome ? '✓ ' + tr('genomeHas') : tr('genomeAhead')],
+    ['genomeStepTrap', tr('genomeAhead')], ['genomeStepPersona', tr('genomeAhead')]];
+  return panel('genomeTitle', '<ol class="genome-chain">' + steps.map(([key, state]) =>
+    '<li><strong>' + tr(key) + '</strong> <span class="muted">' + state + '</span></li>').join('') + '</ol>' +
+    (genome ? '<p>' + safeLink(genome.url, genome.title[language] + ' →') + '</p>' : '<p class="muted">' + tr('genomeNone') + '</p>') +
+    platformNote('genomeGerm', 's4'));
+}
 function passportContent(passport) {
   const identity = [
     [tr('id'), passport.id], [tr('version'), passport.version], [tr('updated'), date(passport.updated)],
@@ -475,6 +486,7 @@ function passportContent(passport) {
       descriptionList(values.map(([key, [field]]) => [field[language], houseFields[key]])) + '</div>' : '';
   }).join('');
   return panel('identity', (passport.description ? '<p class="preline">' + text(passport.description) + '</p>' : '') + descriptionList(identity)) +
+    genomePanel(passport.id) +
     panel('living', claims || '<p class="muted">' + tr('noClaims') + '</p>') +
     (Object.keys(architectureFields).some(key => passport[key]) ? panel('architecture', fieldValues(passport, Object.keys(architectureFields))) : '') +
     panel('engineering', fieldValues(passport, engineeringKeys) + specific) +

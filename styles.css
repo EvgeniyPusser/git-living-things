@@ -269,3 +269,5 @@ details.panel > summary h2 { display: inline; margin: 0; }
 /* Quiet links to the platform page: small grey notes in the margin, not buttons. */
 .aside-link { font-size: .85rem; color: var(--muted); margin: .25rem 0 0; }
 .aside-link a { color: inherit; }
+.genome-chain { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; list-style: none; padding: 0; margin: 0; }
+.genome-chain li + li::before { content: "→"; color: var(--muted); margin-right: 1.25rem; }

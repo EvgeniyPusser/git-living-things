@@ -332,5 +332,14 @@ export const strings = {
   platformMore: ['Подробнее: платформа Living Things', 'More: the Living Things platform'],
   platformCycle: ['Цикл жизни и наследования', 'The cycle of life and inheritance'],
   platformWhyPassport: ['Зачем паспорт: из него растёт зачаток', 'Why a passport: the germ grows from it'],
-  platformEvidence: ['Уровень доказанности в зачатке', 'Evidence level in the germ']
+  platformEvidence: ['Уровень доказанности в зачатке', 'Evidence level in the germ'],
+  genomeTitle: ['Геном', 'Genome'],
+  genomeStepPassport: ['Паспорт', 'Passport'],
+  genomeStepGenome: ['Геном', 'Genome'],
+  genomeStepTrap: ['Морфогенетическая ловушка', 'Morphogenetic trap'],
+  genomeStepPersona: ['Персона', 'Persona'],
+  genomeHas: ['есть', 'ready'],
+  genomeNone: ['Генома пока нет.', 'No genome yet.'],
+  genomeAhead: ['впереди', 'ahead'],
+  genomeGerm: ['Что такое зачаток и цифровая ДНК', 'What the germ and digital DNA are']
 };

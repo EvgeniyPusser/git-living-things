@@ -490,6 +490,7 @@ const staticFiles = {
     ['/house-model/' + name + '.js', ['house-model/' + name + '.js', 'text/javascript']])),
   '/platform/': ['platform/index.html', 'text/html'], '/platform/index.html': ['platform/index.html', 'text/html'],
   '/germ.js': ['germ.js', 'text/javascript'],
+  '/genomes.js': ['genomes.js', 'text/javascript'],
   '/taxonomy.js': ['taxonomy.js', 'text/javascript'], '/locale.js': ['locale.js', 'text/javascript'],
   '/buildings/urban-graph.html': ['buildings/urban-graph.html', 'text/html'],
   '/buildings/urban-graph.css': ['buildings/urban-graph.css', 'text/css'],
