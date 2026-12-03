@@ -265,3 +265,7 @@ tr:last-child td, tbody tr:last-child th { border-bottom: 0; }
 details.panel > summary h2 { display: inline; margin: 0; }
 .password-field { display: grid; gap: .35rem; }
 .auth-links { display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; }
+
+/* Quiet links to the platform page: small grey notes in the margin, not buttons. */
+.aside-link { font-size: .85rem; color: var(--muted); margin: .25rem 0 0; }
+.aside-link a { color: inherit; }

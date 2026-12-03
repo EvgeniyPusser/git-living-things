@@ -488,6 +488,8 @@ const staticFiles = {
   '/house-model/vendor/three.min.js': ['house-model/vendor/three.min.js', 'text/javascript'],
   ...Object.fromEntries(['app', 'bridge', 'check', 'graph', 'house3d', 'i18n', 'suggest', 'view', 'view3d'].map(name =>
     ['/house-model/' + name + '.js', ['house-model/' + name + '.js', 'text/javascript']])),
+  '/platform/': ['platform/index.html', 'text/html'], '/platform/index.html': ['platform/index.html', 'text/html'],
+  '/germ.js': ['germ.js', 'text/javascript'],
   '/taxonomy.js': ['taxonomy.js', 'text/javascript'], '/locale.js': ['locale.js', 'text/javascript'],
   '/buildings/urban-graph.html': ['buildings/urban-graph.html', 'text/html'],
   '/buildings/urban-graph.css': ['buildings/urban-graph.css', 'text/css'],
@@ -535,7 +537,11 @@ async function serveVideo(req, res, file) {
 const server = createServer(async (req, res) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'same-origin');
-  res.setHeader('Content-Security-Policy', "default-src 'self'; frame-src 'self'; base-uri 'none'; frame-ancestors 'self'; form-action 'self'; object-src 'none'");
+  // The platform page keeps its styles and script inside the page (as Jenia made it), so it alone may run inline code.
+  // GitHub Pages sends no such header; this only keeps the local server close to the portal's own rules.
+  const inline = /^\/platform\/(index\.html)?$/.test(new URL(req.url, 'http://localhost').pathname) ? " 'unsafe-inline'" : '';
+  res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self'" + inline + "; style-src 'self'" + inline +
+    "; frame-src 'self'; base-uri 'none'; frame-ancestors 'self'; form-action 'self'; object-src 'none'");
   try {
     const url = new URL(req.url, 'http://localhost');
     if (url.pathname.startsWith('/api/')) return await api(req, res, url);

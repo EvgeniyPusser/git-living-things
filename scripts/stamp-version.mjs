@@ -6,11 +6,11 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
-// Pages and modules of the current portal. buildings/ is the old prototype and is left as is;
+// Pages and modules of the current portal (platform/ is the ideology page, germ.js its shared schema). buildings/ is the old prototype and is left as is;
 // house-model/vendor/three.min.js never changes, so its link stays unversioned.
 export const files = [
-  'index.html', 'house-runtime.html', 'house-model/index.html',
-  'app.js', 'locale.js', 'taxonomy.js', 'research.js', 'examples.js', 'models.js', 'supabase-backend.js',
+  'index.html', 'house-runtime.html', 'house-model/index.html', 'platform/index.html',
+  'app.js', 'locale.js', 'taxonomy.js', 'germ.js', 'research.js', 'examples.js', 'models.js', 'supabase-backend.js',
   'house-model/app.js', 'house-model/bridge.js', 'house-model/check.js', 'house-model/graph.js',
   'house-model/house3d.js', 'house-model/i18n.js', 'house-model/suggest.js', 'house-model/view.js', 'house-model/view3d.js'
 ];
@@ -20,12 +20,16 @@ export function stamp(text, name, version) {
   if (name.endsWith('.html')) {
     // href="./styles.css", src="app.js" — relative links to our own .js / .css only.
     return text.replace(/\b(href|src)="(?![a-z][a-z0-9+.-]*:|\/\/|#)([^"?#]+\.(?:js|css))"/gi,
-      (_, attr, path) => attr + '="' + path + '?v=' + v + '"');
+      (_, attr, path) => attr + '="' + path + '?v=' + v + '"')
+      // inline <script type="module">: import ... from "../germ.js"
+      .replace(/(\bfrom\s+)(['"])(\.\.?\/[^'"?]+\.js)\2/g, (_, lead, quote, path) => lead + quote + path + '?v=' + v + quote);
   }
   let out = text.replace(/(\bfrom\s+|\bimport\s*\(\s*)(['"])(\.\.?\/[^'"?]+\.js)\2/g,
     (_, lead, quote, path) => lead + quote + path + '?v=' + v + quote);
   // The Living House helper page opened from the portal (link and passport iframe).
-  if (name === 'app.js') out = out.replaceAll("'house-model/?'", "'house-model/?v=" + v + "&'");
+  if (name === 'app.js') out = out.replaceAll("'house-model/?'", "'house-model/?v=" + v + "&'")
+    // The platform page (menu, footer and quiet links).
+    .replaceAll("'platform/?'", "'platform/?v=" + v + "&'");
   return out;
 }
 

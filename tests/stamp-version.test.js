@@ -34,3 +34,12 @@ test('every module the portal imports is in the list, so no module loads twice u
     }
   }
 });
+
+test('app.js: the platform link gets the version', () => {
+  assert.equal(stamp("'platform/?' + params", 'app.js', 'abc'), "'platform/?v=abc&' + params");
+});
+
+test('html: an inline module import gets the version (platform imports ../germ.js)', () => {
+  assert.equal(stamp('<script type="module">\nimport { germ } from "../germ.js";\n</script>', 'platform/index.html', 'abc'),
+    '<script type="module">\nimport { germ } from "../germ.js?v=abc";\n</script>');
+});

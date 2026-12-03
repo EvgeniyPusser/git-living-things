@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="en" data-lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Living Things — Platform</title>
+<style>
+  :root {
+    --bg: #101216; --panel: #171a20; --line: #2a2f38; --text: #e4e6ea; --muted: #8f96a3;
+    --living: #58ba6c; --living-dark: #1d5c3d; --shell: #d6b47c; --accent: #7fb2ff; --bad: #e06464; --warn: #e0b45c;
+  }
+  [data-theme="light"] {
+    --bg: #f6f5f1; --panel: #ffffff; --line: #dcd9d1; --text: #1d1f23; --muted: #646a74;
+    --living: #2f8f46; --living-dark: #1d5c3d; --shell: #b08a4a; --accent: #2b6fd6; --bad: #c03b3b; --warn: #a8741a;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  a { color: var(--accent); }
+  header.top {
+    position: sticky; top: 0; z-index: 10; background: var(--bg); border-bottom: 1px solid var(--line);
+    display: flex; align-items: center; gap: 16px; padding: 10px 24px; flex-wrap: wrap;
+  }
+  header.top b { font-size: 17px; }
+  header.top .back { color: var(--muted); text-decoration: none; font-size: 14px; }
+  header.top nav { display: flex; gap: 12px; flex-wrap: wrap; font-size: 14px; flex: 1; }
+  header.top nav a { color: var(--muted); text-decoration: none; }
+  header.top nav a:hover { color: var(--text); }
+  .toggles { display: flex; gap: 8px; }
+  button {
+    background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 4px;
+    padding: 5px 11px; font: inherit; font-size: 14px; cursor: pointer;
+  }
+  button:hover { border-color: var(--muted); }
+  button.primary { background: var(--living-dark); color: #fff; border-color: var(--living); }
+  main { max-width: 1040px; margin: 0 auto; padding: 24px; }
+  .hero { padding: 24px 0 8px; }
+  .hero h1 { font-size: 34px; line-height: 1.2; margin: 0 0 12px; }
+  .hero p { color: var(--muted); max-width: 760px; margin: 0 0 8px; }
+  section { border-top: 1px solid var(--line); padding: 32px 0; scroll-margin-top: 56px; }
+  section h2 { font-size: 24px; margin: 0 0 6px; }
+  section h2 .n { color: var(--muted); font-weight: 400; margin-right: 8px; }
+  .status { font-size: 13px; color: var(--muted); margin: 0 0 14px; }
+  .status b { color: var(--warn); font-weight: 600; }
+  .status b.measured { color: var(--living); }
+  p { max-width: 780px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
+  @media (max-width: 820px) { .grid2 { grid-template-columns: 1fr; } }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 16px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  svg { width: 100%; height: auto; display: block; }
+  svg text { fill: var(--text); font: 13px system-ui, sans-serif; }
+  svg .muted { fill: var(--muted); }
+  svg .box { fill: var(--panel); stroke: var(--line); }
+  svg .box-live { fill: color-mix(in srgb, var(--living) 18%, var(--panel)); stroke: var(--living); }
+  svg .box-shell { fill: color-mix(in srgb, var(--shell) 18%, var(--panel)); stroke: var(--shell); }
+  svg .box-cloud { fill: color-mix(in srgb, var(--accent) 15%, var(--panel)); stroke: var(--accent); }
+  svg .arrow { stroke: var(--muted); stroke-width: 1.5; fill: none; marker-end: url(#arr); }
+  svg .lost { fill: var(--bad); }
+  canvas { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
+  canvas.grid { image-rendering: pixelated; cursor: crosshair; max-width: 420px; aspect-ratio: 1; touch-action: none; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 8px 0; font-size: 14px; }
+  .row label { min-width: 170px; color: var(--muted); }
+  .row input[type=range] { flex: 1; min-width: 160px; }
+  .mono { font: 13px/1.5 ui-monospace, Consolas, monospace; }
+  .big { font-size: 26px; font-weight: 600; }
+  .bar { height: 14px; border-radius: 3px; background: var(--living); }
+  .bar.bad { background: var(--bad); }
+  .log { max-height: 150px; overflow: auto; font: 12px/1.5 ui-monospace, Consolas, monospace; color: var(--muted); border-top: 1px solid var(--line); margin-top: 10px; padding-top: 8px; }
+  .note { font-size: 13px; color: var(--muted); }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
+  .sw { display: inline-block; width: 11px; height: 11px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+  footer { border-top: 1px solid var(--line); padding: 24px; text-align: center; color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <a href="/" class="back" data-en="← Portal" data-ru="← Портал"></a>
+  <b>Living Things</b>
+  <nav>
+    <a href="#s1" data-en="Thing vs machine" data-ru="Вещь и машина"></a>
+    <a href="#s2" data-en="Cycle" data-ru="Цикл"></a>
+    <a href="#s3" data-en="Two layers" data-ru="Два слоя"></a>
+    <a href="#s4" data-en="Germ" data-ru="Зачаток"></a>
+    <a href="#s5" data-en="Digital DNA" data-ru="Цифровая ДНК"></a>
+    <a href="#s8" data-en="Clear Sight" data-ru="Ясный Взгляд"></a>
+    <a href="#s9" data-en="Hierarchy" data-ru="Иерархия"></a>
+    <a href="#s11" data-en="Example A58" data-ru="Пример A58"></a>
+  </nav>
+  <div class="toggles">
+    <button id="langBtn"></button>
+    <button id="themeBtn"></button>
+  </div>
+</header>
+
+<main>
+  <div class="hero">
+    <h1 data-en="Living Things: the platform" data-ru="Living Things: платформа"></h1>
+    <p data-en="Houses, roads, machines and factories that keep their own integrity, heal damage and pass experience on to the next generation. This page sets out the principles of the project — each one as text, a diagram, a table or a working model." data-ru="Дома, дороги, машины и фабрики, которые сохраняют свою целостность, заживляют повреждения и передают опыт следующему поколению. Эта страница излагает принципы проекта — каждый как текст, схема, таблица или работающая модель."></p>
+    <p data-en="Every section is marked: <b>proposed</b> — a principle or hypothesis; <b>measured</b> — a computed or observed result; <b>illustration</b> — a toy model with chosen numbers." data-ru="Каждый раздел помечен: <b>предложено</b> — принцип или гипотеза; <b>измерено</b> — посчитанный или наблюдённый результат; <b>иллюстрация</b> — игрушечная модель с выбранными числами."></p>
+  </div>
+
+  <!-- 1 ============================================================ -->
+  <section id="s1">
+    <h2><span class="n">1</span><span data-en="What separates a living thing from a machine" data-ru="Чем живая вещь отличается от машины"></span></h2>
+    <p class="status"><b data-en="proposed" data-ru="предложено"></b></p>
+    <p data-en="Not feedback: a pendulum also returns to balance. The first threshold is that what the thing holds exists <b>separately from its body</b>, as a text that can be written down and handed over. The second threshold is that this text <b>changes from lived experience</b>." data-ru="Не обратная связь: маятник тоже возвращается в равновесие. Первый порог — то, что вещь держит, существует <b>отдельно от её тела</b>, как текст, который можно записать и передать. Второй порог — этот текст <b>меняется от прожитого</b>."></p>
+    <div class="card">
+      <table>
+        <thead><tr><th></th><th data-en="Goal exists" data-ru="Цель есть"></th><th data-en="Goal can be separated and passed on" data-ru="Цель отделима и передаётся"></th><th data-en="Goal changes from experience" data-ru="Цель меняется от опыта"></th></tr></thead>
+        <tbody>
+          <tr><td data-en="Pendulum" data-ru="Маятник"></td><td>—</td><td>—</td><td>—</td></tr>
+          <tr><td data-en="Thermostat" data-ru="Термостат"></td><td>✓</td><td data-en="✓ inheritance possible" data-ru="✓ наследование возможно"></td><td>—</td></tr>
+          <tr><td><b data-en="Living thing" data-ru="Живая вещь"></b></td><td>✓</td><td>✓</td><td><b>✓</b></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 2 ============================================================ -->
+  <section id="s2">
+    <h2><span class="n">2</span><span data-en="The cycle of life and inheritance" data-ru="Цикл жизни и наследования"></span></h2>
+    <p class="status"><b data-en="proposed" data-ru="предложено"></b></p>
+    <p data-en="Living Things does not try to digitise the life of a thing. Cloud DNA builds a <b>digital hereditary layer above the physical life</b> of the thing. The body grows physically; sensors leave a digital trace; the trace becomes records; the records that prove useful become genes." data-ru="Living Things не пытается оцифровать жизнь вещи. Cloud DNA создаёт <b>цифровой наследственный слой над физической жизнью</b> вещи. Тело растёт физически; датчики оставляют цифровой след; след становится записями; записи, доказавшие пользу, становятся генами."></p>
+    <div class="card">
+      <svg viewBox="0 0 860 300" role="img" aria-label="cycle">
+        <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor" style="color:var(--muted)"/></marker></defs>
+        <text x="20" y="140" text-anchor="start" class="muted" data-en="DIGITAL ↑" data-ru="ЦИФРОВОЕ ↑"></text>
+        <text x="20" y="168" text-anchor="start" class="muted" data-en="PHYSICAL ↓" data-ru="ФИЗИЧЕСКОЕ ↓"></text>
+        <line x1="20" y1="150" x2="840" y2="150" stroke="var(--line)" stroke-dasharray="4 4"/>
+        <rect class="box-cloud" x="40" y="40" width="170" height="60" rx="6"/>
+        <text x="125" y="66" text-anchor="middle" data-en="Cloud DNA" data-ru="Cloud DNA"></text>
+        <text x="125" y="86" text-anchor="middle" class="muted" data-en="library of genes" data-ru="библиотека генов"></text>
+        <rect class="box-cloud" x="345" y="40" width="170" height="60" rx="6"/>
+        <text x="430" y="66" text-anchor="middle" data-en="Germ" data-ru="Зачаток"></text>
+        <text x="430" y="86" text-anchor="middle" class="muted" data-en="runnable program" data-ru="исполняемая программа"></text>
+        <rect class="box-live" x="345" y="200" width="170" height="60" rx="6"/>
+        <text x="430" y="226" text-anchor="middle" data-en="Body develops" data-ru="Тело развивается"></text>
+        <text x="430" y="246" text-anchor="middle" class="muted" data-en="site, climate, people" data-ru="участок, климат, люди"></text>
+        <rect class="box" x="650" y="200" width="170" height="60" rx="6"/>
+        <text x="735" y="226" text-anchor="middle" data-en="Sensors" data-ru="Датчики"></text>
+        <text x="735" y="246" text-anchor="middle" class="muted" data-en="chosen points" data-ru="выбранные точки"></text>
+        <rect class="box-cloud" x="650" y="40" width="170" height="60" rx="6"/>
+        <text x="735" y="66" text-anchor="middle" data-en="Records" data-ru="Записи"></text>
+        <text x="735" y="86" text-anchor="middle" class="muted" data-en="what happened" data-ru="что случилось"></text>
+        <path class="arrow" d="M210,70 L340,70"/>
+        <path class="arrow" d="M430,100 L430,195"/>
+        <path class="arrow" d="M515,230 L645,230"/>
+        <path class="arrow" d="M735,200 L735,105"/>
+        <path class="arrow" d="M650,50 C560,6 300,6 212,50"/>
+        <text x="430" y="132" text-anchor="middle" class="muted" data-en="development = rewriting the graph" data-ru="развитие = переписывание графа"></text>
+        <text x="430" y="18" text-anchor="middle" class="muted" data-en="useful rules → genes" data-ru="полезные правила → гены"></text>
+      </svg>
+    </div>
+  </section>
+
+  <!-- 3 ============================================================ -->
+  <section id="s3">
+    <h2><span class="n">3</span><span data-en="Two layers: living structure and non-living shell" data-ru="Два слоя: живая структура и неживая роговица"></span></h2>
+    <p class="status"><b data-en="illustration" data-ru="иллюстрация"></b></p>
+    <div class="grid2">
+      <div>
+        <p data-en="A house is a living inner structure that grows a non-living horny shell — walls, roof, cladding. The shell does not live; the inner structure is not equal to it. Growth and healing are one mechanism." data-ru="Дом — это живая внутренняя структура, которая обрастает неживой роговицей: стенами, крышей, облицовкой. Роговица не живёт; внутренняя структура ей не равна. Рост и заживление — один механизм."></p>
+        <p data-en="<b>Try it:</b> click the object to wound it and watch the living structure fill the wound and the shell close over it. The dark-green stripes are a reaction–diffusion pattern (Gray–Scott) inside the living tissue." data-ru="<b>Попробуйте:</b> кликните по объекту, чтобы нанести рану, и смотрите, как живая структура заполняет её, а роговица затягивает сверху. Тёмно-зелёные полосы — узор реакции–диффузии (Gray–Scott) внутри живой ткани."></p>
+        <div class="legend">
+          <span><span class="sw" style="background:#58ba6c"></span><span data-en="living structure" data-ru="живая структура"></span></span>
+          <span><span class="sw" style="background:#165c3c"></span><span data-en="pattern" data-ru="узор"></span></span>
+          <span><span class="sw" style="background:#d6b47c"></span><span data-en="shell" data-ru="роговица"></span></span>
+        </div>
+        <div class="row"><button id="simRestart" data-en="Restart" data-ru="Заново"></button><span class="mono" id="simStatus"></span></div>
+      </div>
+      <canvas id="simCanvas" class="grid" width="80" height="80"></canvas>
+    </div>
+  </section>
+
+  <!-- 4 ============================================================ -->
+  <section id="s4">
+    <h2><span class="n">4</span><span data-en="The germ: a runnable program, not a project folder" data-ru="Зачаток: исполняемая программа, а не папка проекта"></span></h2>
+    <p class="status"><b data-en="proposed" data-ru="предложено"></b></p>
+    <p data-en="The germ (egg cell) of a future thing is created in Cloud DNA before the body. It holds not a finished form but the mechanism that forms it. A project folder cannot be run; the germ can: give it a site and a weather record and it returns a predicted phenotype before the first brick. On the portal, the germ is built from the object passport:" data-ru="Зачаток («яйцеклетка») будущей вещи создаётся в Cloud DNA до тела. В нём не готовая форма, а механизм её формирования. Папку проекта нельзя запустить, зачаток можно: дайте ему участок и запись погоды — он выдаст предсказанный фенотип до первого кирпича. На портале зачаток строится из паспорта объекта:"></p>
+    <div class="card">
+      <table>
+        <thead><tr><th data-en="Germ section" data-ru="Раздел зачатка"></th><th data-en="Passport fields it is built from" data-ru="Поля паспорта, из которых он строится"></th></tr></thead>
+        <tbody id="germRows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 5 ============================================================ -->
+  <section id="s5">
+    <h2><span class="n">5</span><span data-en="The digital DNA of an object" data-ru="Цифровая ДНК объекта"></span></h2>
+    <p class="status"><b data-en="proposed" data-ru="предложено"></b></p>
+    <p data-en="The digital DNA is both a graph and numbers: the graph says which functions and parts the object has and how they connect — to each other and to higher levels; the numbers inside the nodes are norms, thresholds, rates and tendencies. An embedded vector receives a fate: before embodiment it has none; after it, it accumulates all experience without selection. Fate changes the regulation, never the core." data-ru="Цифровая ДНК — это и граф, и числа: граф говорит, из каких функций и частей состоит объект и как они связаны — между собой и с уровнями выше; числа внутри узлов — нормы, пороги, скорости, склонности. Внедрённый вектор получает судьбу: до воплощения её нет, после — копится весь опыт без отбора. Судьба меняет регуляцию, но никогда не core."></p>
+    <div class="card">
+      <svg viewBox="0 0 860 330" role="img" aria-label="digital DNA">
+        <rect class="box-cloud" x="300" y="125" width="260" height="80" rx="8"/>
+        <text x="430" y="158" text-anchor="middle" style="font-weight:600" data-en="Digital DNA of the object" data-ru="Цифровая ДНК объекта"></text>
+        <text x="430" y="180" text-anchor="middle" class="muted" data-en="graph + numbers in its nodes" data-ru="граф + числа в узлах"></text>
+        <g id="dnaParts"></g>
+      </svg>
+    </div>
+  </section>
+
+  <!-- 6 ============================================================ -->
+  <section id="s6">
+    <h2><span class="n">6</span><span data-en="What is not digitised is never inherited" data-ru="Что не оцифровано — не наследуется никогда"></span></h2>
+    <p class="status"><b data-en="proposed" data-ru="предложено"></b></p>
+    <div class="grid2">
+      <div>
+        <p data-en="Between the analogue process and the text stand the sensors. Digitisation is deliberately incomplete. Two hard consequences: the sensor set is the <b>alphabet of heredity</b>; the sampling rate sets the <b>fastest inheritable process</b>." data-ru="Между аналоговым процессом и текстом стоят датчики. Оцифровка намеренно неполна. Два жёстких следствия: набор датчиков — <b>алфавит наследственности</b>; частота записи задаёт <b>самый быстрый наследуемый процесс</b>."></p>
+        <p data-en="A thing is always richer than its graph. Proposal: pass each rule on together with the list of what was <b>not</b> measured when it was derived — not its conditions, its blindness." data-ru="Вещь всегда богаче своего графа. Предложение: передавать правило вместе со списком того, что при его выведении <b>не</b> измерялось. Не с условиями — со слепотой."></p>
+      </div>
+      <div class="card">
+        <svg viewBox="0 0 440 260" role="img" aria-label="digitisation">
+          <text x="10" y="22" data-en="Physical processes" data-ru="Физические процессы"></text>
+          <g id="funnel"></g>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7 ============================================================ -->
+  <section id="s7">
+    <h2><span class="n">7</span><span data-en="Where behaviour lives" data-ru="Где живёт поведение"></span></h2>
+    <p class="status"><b data-en="proposed" data-ru="предложено"></b></p>
+    <div class="grid2">
+      <div>
+        <p data-en="A thing can detect more finely than it can repair: the graph sees a 0.1 mm crack, but no intervention is that small. Between the detection threshold and the action threshold lies a band where damage is known but left alone. <b>All regulation lives in this band.</b> If the two thresholds coincided, the thing would repair everything at once — an ideal machine. Life starts where the thing has to decide what to live with." data-ru="Различать вещь умеет тоньше, чем чинить: граф видит трещину 0,1 мм, но такого малого вмешательства нет. Между порогом обнаружения и порогом действия — полоса, где повреждение известно, но его не трогают. <b>Вся регуляция живёт в этой полосе.</b> Если бы пороги совпадали, вещь чинила бы всё сразу — идеальная машина. Жизнь начинается там, где приходится решать, с чем жить."></p>
+        <p data-en="Under stress the answer is a <b>ladder</b>, not one measure: cheap before expensive, each step with its own threshold and price." data-ru="В беде ответ — <b>лестница</b>, а не одна мера: дёшево прежде дорогого, у каждой ступени свой порог и своя цена."></p>
+      </div>
+      <div class="card">
+        <svg viewBox="0 0 420 230" role="img" aria-label="band">
+          <line x1="40" y1="190" x2="400" y2="190" stroke="var(--muted)"/>
+          <text x="220" y="220" text-anchor="middle" class="muted" data-en="damage size →" data-ru="размер повреждения →"></text>
+          <rect x="40" y="40" width="70" height="150" fill="var(--line)" opacity=".5"/>
+          <rect x="110" y="40" width="160" height="150" fill="var(--warn)" opacity=".18"/>
+          <rect x="270" y="40" width="130" height="150" fill="var(--bad)" opacity=".15"/>
+          <line x1="110" y1="30" x2="110" y2="190" stroke="var(--warn)" stroke-width="2"/>
+          <line x1="270" y1="30" x2="270" y2="190" stroke="var(--bad)" stroke-width="2"/>
+          <text x="75" y="115" text-anchor="middle" class="muted" data-en="unseen" data-ru="не видно"></text>
+          <text x="190" y="108" text-anchor="middle" data-en="known, left alone" data-ru="известно, не трогаем"></text>
+          <text x="190" y="128" text-anchor="middle" class="muted" data-en="regulation lives here" data-ru="здесь живёт регуляция"></text>
+          <text x="335" y="115" text-anchor="middle" data-en="act" data-ru="действовать"></text>
+          <text x="110" y="24" text-anchor="middle" class="muted" data-en="detection" data-ru="обнаружение"></text>
+          <text x="270" y="24" text-anchor="middle" class="muted" data-en="action" data-ru="действие"></text>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8 ============================================================ -->
+  <section id="s8">
+    <h2><span class="n">8</span><span data-en="The Clear Sight Principle" data-ru="Принцип Ясного Взгляда"></span></h2>
+    <p class="status"><b data-en="proposed" data-ru="предложено"></b> · <span data-en="the model below is an illustration with chosen numbers" data-ru="модель ниже — иллюстрация с выбранными числами"></span></p>
+    <p data-en="No significant decision may be made secretly or by default — neither by the human nor by the system. We are not judges of conflicts; we set the form in which a conflict becomes visible. Whenever human wishes, the integrity of the environment, the individual object and the memory of the species conflict, the system must show the conflict and the real consequences, require an explicit confirmation, and record the decision openly." data-ru="Ни одно значимое решение не принимается скрыто или по умолчанию — ни человеком, ни системой. Мы не судьи конфликтов; мы задаём форму, в которой конфликт становится видимым. Когда желания человека, целостность среды, отдельный объект и память вида расходятся, система обязана показать конфликт и реальные последствия, потребовать явного подтверждения и открыто записать решение."></p>
+    <div class="grid2">
+      <div class="card">
+        <div class="row"><label data-en="Indoor setpoint, °C" data-ru="Уставка в доме, °C"></label><input type="range" id="csTemp" min="18" max="30" step="0.5" value="22"><span class="mono" id="csTempOut"></span></div>
+        <table id="csTable"></table>
+        <p id="csMessage" style="margin:12px 0 8px"></p>
+        <button class="primary" id="csConfirm" data-en="I understand the consequences — confirm" data-ru="Я понимаю последствия — подтверждаю"></button>
+        <div class="log" id="csLog"></div>
+      </div>
+      <div class="card">
+        <table>
+          <thead><tr><th data-en="Vector" data-ru="Вектор"></th><th data-en="Priority" data-ru="Приоритет"></th><th data-en="Example" data-ru="Пример"></th></tr></thead>
+          <tbody>
+            <tr><td data-en="Human" data-ru="Человек"></td><td>1</td><td data-en="I want warmth" data-ru="хочу тепла"></td></tr>
+            <tr><td data-en="Environment integrity" data-ru="Целостность среды"></td><td>2</td><td data-en="plants of the house" data-ru="растения дома"></td></tr>
+            <tr><td data-en="Individual (from parent)" data-ru="Индивидуальный (от родителя)"></td><td>—</td><td data-en="this house's history" data-ru="история этого дома"></td></tr>
+            <tr><td data-en="Lineage / species" data-ru="Родовой / вид"></td><td>—</td><td data-en="experience of all houses" data-ru="опыт всех домов"></td></tr>
+          </tbody>
+        </table>
+        <p class="note" data-en="Unresolved conflicts move one level up: house → street → district → city. Accumulated cases become shared consensus models." data-ru="Неразрешённый конфликт поднимается на уровень выше: дом → улица → район → город. Накопленные случаи становятся общими моделями согласия."></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9 ============================================================ -->
+  <section id="s9">
+    <h2><span class="n">9</span><span data-en="Hierarchy: every vector knows the levels above it" data-ru="Иерархия: каждый вектор знает уровни выше"></span></h2>
+    <p class="status"><b data-en="proposed" data-ru="предложено"></b></p>
+    <p data-en="A bacterium knows nothing of the body it lives in, nor of the climate. In Living Things it is the other way round: even a wall panel carries indicators of its house, street, city, country and the planet. Shared environments — a power feeder, a water main — are not nodes but common media with two different maps: <b>contribution</b> and <b>exposure</b>. The house at the end of the feeder takes little and suffers the deepest voltage dip." data-ru="Бактерия ничего не знает о теле, в котором живёт, и о климате. В Living Things наоборот: даже панель стены несёт индикаторы своего дома, улицы, города, страны и планеты. Общие среды — фидер, водопровод — не узлы, а общие среды с двумя разными картами: <b>вклад</b> и <b>подверженность</b>. Дом в конце фидера берёт мало, а просадку получает наибольшую."></p>
+    <div class="card">
+      <svg viewBox="0 0 860 260" role="img" aria-label="hierarchy"><g id="hier"></g></svg>
+    </div>
+  </section>
+
+  <!-- 10 =========================================================== -->
+  <section id="s10">
+    <h2><span class="n">10</span><span data-en="What is optimal for one is dangerous for the group" data-ru="Что оптимально для особи, опасно для группы"></span></h2>
+    <p class="status"><b class="measured" data-en="measured: ρ = 0.94 between sources" data-ru="измерено: ρ = 0,94 между источниками"></b> · <span data-en="the arithmetic below is elementary statistics" data-ru="арифметика ниже — элементарная статистика"></span></p>
+    <p data-en="When all houses inherit almost the same rule, the population behaves in sync. The spread of the total load of N houses grows with the correlation ρ between them:" data-ru="Если все дома наследуют почти одно правило, население ведёт себя синхронно. Размах суммарной нагрузки N домов растёт с корреляцией ρ между ними:"></p>
+    <p class="mono">σ(sum) = σ · √( N + N(N−1)·ρ )</p>
+    <div class="grid2">
+      <div class="card">
+        <div class="row"><label data-en="Number of houses N" data-ru="Число домов N"></label><input type="range" id="rhoN" min="10" max="2000" step="10" value="1000"><span class="mono" id="rhoNOut"></span></div>
+        <div class="row"><label data-en="Correlation ρ" data-ru="Корреляция ρ"></label><input type="range" id="rhoR" min="0" max="0.99" step="0.01" value="0.94"><span class="mono" id="rhoROut"></span></div>
+        <div class="row"><span data-en="Independent houses:" data-ru="Независимые дома:"></span><span class="big mono" id="rhoInd"></span></div>
+        <div class="bar" id="rhoBarInd"></div>
+        <div class="row"><span data-en="Houses with correlation ρ:" data-ru="Дома с корреляцией ρ:"></span><span class="big mono" id="rhoCor"></span></div>
+        <div class="bar bad" id="rhoBarCor"></div>
+      </div>
+      <div>
+        <canvas id="rhoCanvas" width="460" height="230"></canvas>
+        <p class="note" data-en="Total deviation of the group over 200 time steps: grey — independent houses, red — correlated houses (same random draws)." data-ru="Суммарное отклонение группы за 200 шагов: серым — независимые дома, красным — связанные (те же случайные числа)."></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 11 =========================================================== -->
+  <section id="s11">
+    <h2><span class="n">11</span><span data-en="Worked example: self-healing asphalt, motorway A58 (Netherlands)" data-ru="Разобранный пример: самозаживляющийся асфальт, шоссе A58 (Нидерланды)"></span></h2>
+    <p class="status"><b class="measured" data-en="published facts" data-ru="опубликованные факты"></b> · <b data-en="the curves are an illustration fitted to two published numbers" data-ru="кривые — иллюстрация, подогнанная к двум опубликованным числам"></b></p>
+    <p data-en="Object created by TU Delft (group of E. Schlangen). Compiled from open publications; the authors have not reviewed it." data-ru="Объект создан TU Delft (группа Э. Схлангена). Составлено по открытым публикациям; авторы не проверяли."></p>
+    <div class="grid2">
+      <div class="card">
+        <table>
+          <tbody>
+            <tr><td data-en="Laid" data-ru="Уложен"></td><td data-en="December 2010, near Vlissingen" data-ru="декабрь 2010, у Флиссингена"></td></tr>
+            <tr><td data-en="Material gene" data-ru="Ген материала"></td><td data-en="porous asphalt + steel wool 00, 8 % by volume of bitumen" data-ru="пористый асфальт + стальная вата 00, 8 % от объёма битума"></td></tr>
+            <tr><td data-en="Healing gene" data-ru="Ген заживления"></td><td data-en="induction heating ≈ 85 °C (another source: 60–70 °C); bitumen flows into micro-cracks" data-ru="индукционный прогрев ≈ 85 °C (другой источник: 60–70 °C); битум затекает в микротрещины"></td></tr>
+            <tr><td data-en="Rhythm gene" data-ru="Ген ритма"></td><td data-en="about once a year (projection)" data-ru="примерно раз в год (прогноз)"></td></tr>
+            <tr><td data-en="Observed" data-ru="Наблюдение"></td><td data-en="five winters, in perfect shape (one report)" data-ru="пять зим, в отличном состоянии (один отчёт)"></td></tr>
+            <tr><td data-en="Open question" data-ru="Открытый вопрос"></td><td data-en="first on-site heating: June 2014 or June 2015 — sources disagree" data-ru="первый прогрев на месте: июнь 2014 или июнь 2015 — источники расходятся"></td></tr>
+            <tr><td data-en="Alphabet of heredity" data-ru="Алфавит наследственности"></td><td data-en="no permanent sensors found — the road's own experience is barely inheritable" data-ru="постоянных датчиков не найдено — собственный опыт дороги почти не наследуется"></td></tr>
+            <tr><td data-en="Hierarchy" data-ru="Иерархия"></td><td data-en="section → A58 → Dutch motorway network → Zeeland ports and logistics → planet (bitumen, avoided resurfacing CO₂)" data-ru="участок → A58 → сеть автострад Нидерландов → порты Зеландии и логистика → планета (битум, CO₂ несделанных перекладок)"></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div>
+        <canvas id="a58Canvas" width="460" height="260"></canvas>
+        <div class="legend" style="margin-top:8px">
+          <span><span class="sw" style="background:#8f96a3"></span><span data-en="never heated" data-ru="без прогрева"></span></span>
+          <span><span class="sw" style="background:#e0b45c"></span><span data-en="heated every 2 years" data-ru="прогрев раз в 2 года"></span></span>
+          <span><span class="sw" style="background:#58ba6c"></span><span data-en="heated every year" data-ru="прогрев каждый год"></span></span>
+        </div>
+        <p class="note" id="a58Note"></p>
+      </div>
+    </div>
+    <p class="note">
+      <span data-en="Sources:" data-ru="Источники:"></span>
+      <a href="https://repository.tudelft.nl/record/uuid:5ef90508-27bc-4687-b64a-42387b7b378e">TU Delft — The first engineered self-healing asphalt road</a> ·
+      <a href="https://www.bristol.ac.uk/composites/media/icshm/ICSHM_2011/Abstracts_-_S_files/E%20SCHLANGEN%20-%20HIGHWAY%20A58-%20THE%20FIRST%20ENGINEERED%20SELF%20HEALING%20ASPHALT%20ROAD.pdf">Schlangen, ICSHM 2011</a> ·
+      <a href="https://repository.tudelft.nl/record/uuid:dea292f3-15ee-490a-a59c-5365df63bc16">Induction healing of porous asphalt concrete</a> ·
+      <a href="https://delta.tudelft.nl/?p=106326">Delta, TU Delft</a> ·
+      <a href="https://collaborate.asce.org/ascegrandchallenge/self-healing-asphalt">ASCE</a>
+    </p>
+  </section>
+</main>
+
+<footer data-en="Living Things · Evgenii Bogomazov-Pusser · draft platform page" data-ru="Living Things · Евгений Богомазов-Пуссер · черновик страницы платформы"></footer>
+
+<script type="module">
+import { germ } from "../germ.js";
+const $ = (id) => document.getElementById(id);
+const root = document.documentElement;
+const SVGNS = "http://www.w3.org/2000/svg";
+
+// =====================================================================
+// Language and theme
+// =====================================================================
+let lang = new URLSearchParams(location.search).get("lang") || localStorage.getItem("lt-lang") || "en";
+let theme = localStorage.getItem("lt-theme") || "light";
+const T = (en, ru) => (lang === "ru" ? ru : en);
+
+function applyLanguage() {
+  root.lang = lang; root.dataset.lang = lang;
+  document.querySelectorAll("[data-en]").forEach((el) => {
+    const text = el.getAttribute("data-" + lang);
+    if (el instanceof SVGElement) el.textContent = text; else el.innerHTML = text;
+  });
+  $("langBtn").textContent = lang === "en" ? "Русский" : "English";
+  $("themeBtn").textContent = theme === "dark" ? T("Light", "Светлая") : T("Dark", "Тёмная");
+  rerender.forEach((fn) => fn());
+}
+function applyTheme() { root.dataset.theme = theme; applyLanguage(); }
+$("langBtn").onclick = () => { lang = lang === "en" ? "ru" : "en"; localStorage.setItem("lt-lang", lang); applyLanguage(); };
+$("themeBtn").onclick = () => { theme = theme === "dark" ? "light" : "dark"; localStorage.setItem("lt-theme", theme); applyTheme(); };
+const rerender = [];
+
+// §4: the germ table is drawn from the portal's shared schema (germ.js)
+rerender.push(() => {
+  $("germRows").innerHTML = germ.map((g) => {
+    const name = T(g.label[1], g.label[0]);
+    return "<tr><td>" + (g.kind === "alphabet" ? "<b>" + name + "</b>" : name) + "</td><td>" + T(g.text[1], g.text[0]) + "</td></tr>";
+  }).join("");
+});
+const css = (name) => getComputedStyle(root).getPropertyValue(name).trim();
+
+function svgText(parent, x, y, text, cls, anchor = "middle") {
+  const t = document.createElementNS(SVGNS, "text");
+  t.setAttribute("x", x); t.setAttribute("y", y); t.setAttribute("text-anchor", anchor);
+  if (cls) t.setAttribute("class", cls);
+  t.textContent = text; parent.appendChild(t); return t;
+}
+function svgRect(parent, x, y, w, h, cls) {
+  const r = document.createElementNS(SVGNS, "rect");
+  Object.entries({ x, y, width: w, height: h, rx: 6, class: cls }).forEach(([k, v]) => r.setAttribute(k, v));
+  parent.appendChild(r); return r;
+}
+function svgLine(parent, x1, y1, x2, y2, stroke = "var(--line)", dash) {
+  const l = document.createElementNS(SVGNS, "line");
+  Object.entries({ x1, y1, x2, y2, stroke }).forEach(([k, v]) => l.setAttribute(k, v));
+  if (dash) l.setAttribute("stroke-dasharray", dash);
+  parent.appendChild(l); return l;
+}
+
+// =====================================================================
+// §5 Digital DNA diagram (8 parts around the centre)
+// =====================================================================
+rerender.push(() => {
+  const g = $("dnaParts"); g.innerHTML = "";
+  const parts = [
+    [T("Germ", "Зачаток"), T("graph + 7 sections", "граф + 7 разделов"), "box-cloud"],
+    [T("Regulation", "Регуляция"), T("changes with fate", "меняется от судьбы"), "box"],
+    [T("Adapter", "Адаптер"), T("small learning net", "маленькая обучаемая сеть"), "box"],
+    [T("Inner chaos", "Внутренний хаос"), T("seed + strength", "зерно + сила"), "box"],
+    [T("Mutation", "Мутация"), T("change for offspring", "изменение для потомка"), "box"],
+    [T("Hierarchy", "Иерархия"), T("street → city → planet", "улица → город → планета"), "box"],
+    [T("Cloud replica", "Облачная копия"), T("≠ embodied individual", "≠ воплощённая особь"), "box-cloud"],
+    [T("Capsule", "Капсула"), T("local core, seed of recovery", "местное ядро, семя восстановления"), "box-shell"],
+  ];
+  const pos = [[40, 20], [300, 20], [580, 20], [40, 125], [580, 125], [40, 235], [300, 235], [580, 235]];
+  parts.forEach(([title, sub, cls], i) => {
+    const [x, y] = pos[i];
+    svgRect(g, x, y, 240, 70, cls);
+    svgText(g, x + 120, y + 30, title).style.fontWeight = "600";
+    svgText(g, x + 120, y + 52, sub, "muted");
+    svgLine(g, x + 120, i < 3 ? y + 70 : i > 4 ? y : y + 35, 430, i < 3 ? 125 : i > 4 ? 205 : 165, "var(--line)", "3 3");
+  });
+});
+
+// =====================================================================
+// §6 Digitisation funnel
+// =====================================================================
+rerender.push(() => {
+  const g = $("funnel"); g.innerHTML = "";
+  const processes = [T("heat", "тепло"), T("moisture", "влага"), T("load", "нагрузка"), T("vibration", "вибрация"), T("ageing", "старение"), T("cracks", "трещины")];
+  const sensed = [true, true, false, false, false, true];
+  processes.forEach((p, i) => {
+    const x = 40 + i * 68;
+    svgText(g, x, i % 2 ? 62 : 46, p, sensed[i] ? "" : "lost");
+    if (sensed[i]) {
+      svgLine(g, x, 70, x, 120, "var(--living)");
+      svgRect(g, x - 26, 120, 52, 28, "box-live");
+      svgText(g, x, 139, T("sensor", "датчик"), "muted");
+      svgLine(g, x, 148, 210, 200, "var(--accent)");
+    } else {
+      svgText(g, x, 92, "✕", "lost");
+    }
+  });
+  svgRect(g, 130, 200, 160, 40, "box-cloud");
+  svgText(g, 210, 225, T("graph in Cloud DNA", "граф в Cloud DNA"));
+  svgText(g, 10, 180, T("✕ never inherited", "✕ не наследуется"), "lost", "start");
+});
+
+// =====================================================================
+// §9 Hierarchy diagram
+// =====================================================================
+rerender.push(() => {
+  const g = $("hier"); g.innerHTML = "";
+  const levels = [T("Element", "Элемент"), T("Object", "Объект"), T("Street", "Улица"), T("City", "Город"), T("Country", "Страна"), T("Planet", "Планета")];
+  levels.forEach((name, i) => {
+    const x = 20 + i * 140;
+    svgRect(g, x, 30, 120, 44, i === 1 ? "box-live" : "box");
+    svgText(g, x + 60, 57, name);
+    if (i < levels.length - 1) svgLine(g, x + 120, 52, x + 140, 52, "var(--muted)");
+  });
+  svgText(g, 430, 100, T("each vector carries indicators of every level above it", "каждый вектор несёт индикаторы всех уровней выше"), "muted");
+  svgRect(g, 20, 130, 820, 110, "box-cloud");
+  svgText(g, 470, 152, T("Shared environment: power feeder", "Общая среда: фидер электросети"));
+  const houses = 8;
+  for (let i = 0; i < houses; i++) {
+    const x = 70 + i * 95;
+    const contribution = 0.9 - i * 0.07, exposure = 0.25 + i * 0.1;
+    const c = svgRect(g, x, 225 - contribution * 60, 18, contribution * 60, ""); c.setAttribute("fill", "var(--living)"); c.setAttribute("rx", 2);
+    const e = svgRect(g, x + 22, 225 - exposure * 60, 18, exposure * 60, ""); e.setAttribute("fill", "var(--bad)"); e.setAttribute("rx", 2);
+  }
+  svgText(g, 40, 152, T("■ contribution", "■ вклад"), "", "start").style.fill = "var(--living)";
+  svgText(g, 150, 152, T("■ exposure", "■ подверженность"), "", "start").style.fill = "var(--bad)";
+  svgText(g, 820, 152, T("end of feeder →", "конец фидера →"), "muted", "end");
+});
+
+// =====================================================================
+// §3 Two-layer simulator (same rules as the Python core, compact)
+// =====================================================================
+const N = 80, EMPTY = 0, LIVING = 1, SHELL = 2;
+function rng32(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+function erode(m, k) { let c = m; for (let t = 0; t < k; t++) { const n = new Uint8Array(N * N); for (let y = 1; y < N - 1; y++) for (let x = 1; x < N - 1; x++) { const i = y * N + x; n[i] = c[i] && c[i - N] && c[i + N] && c[i - 1] && c[i + 1] ? 1 : 0; } c = n; } return c; }
+function dilate(m, k) { let c = m; for (let t = 0; t < k; t++) { const n = new Uint8Array(N * N); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { let v = 0; for (let dy = -1; dy <= 1 && !v; dy++) for (let dx = -1; dx <= 1; dx++) { const yy = y + dy, xx = x + dx; if (yy >= 0 && yy < N && xx >= 0 && xx < N && c[yy * N + xx]) { v = 1; break; } } n[y * N + x] = v; } c = n; } return c; }
+const P = { growth: 0.3, repair: 0.4, radius: 0.62, aniso: 0.18, orient: 1.1, shell: 2, keratin: 0.35, feed: 0.03, kill: 0.0575 };
+const target = new Uint8Array(N * N);
+(() => { const c = (N - 1) / 2; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const dy = y - c, dx = x - c, th = Math.atan2(dy, dx); target[y * N + x] = Math.hypot(dy, dx) <= P.radius * N / 2 * (1 + P.aniso * Math.cos(2 * (th - P.orient))) ? 1 : 0; } })();
+let sim;
+function simReset() {
+  const t = new Uint8Array(N * N), c = (N - 1) / 2;
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if ((y - c) ** 2 + (x - c) ** 2 <= 4) t[y * N + x] = LIVING;
+  sim = { t, U: new Float64Array(N * N).fill(1), V: new Float64Array(N * N), U2: new Float64Array(N * N), V2: new Float64Array(N * N), rng: rng32(7), step: 0, wounds: 0 };
+}
+function simStep() {
+  const { t, rng } = sim, size = N * N;
+  const body = new Uint8Array(size), living = new Uint8Array(size);
+  for (let i = 0; i < size; i++) { body[i] = t[i] !== EMPTY; living[i] = t[i] === LIVING; }
+  const near = dilate(living, P.shell + 1);
+  const out = t.slice();
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const i = y * N + x; if (body[i] || !target[i] || !near[i]) continue;
+    let nb = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { if (!dy && !dx) continue; const yy = y + dy, xx = x + dx; if (yy >= 0 && yy < N && xx >= 0 && xx < N && body[yy * N + xx]) nb++; }
+    if (!nb) continue;
+    let p = P.growth * nb / 8; if (nb >= 4) p = Math.max(p, P.repair);
+    if (rng() < p) out[i] = LIVING;
+  }
+  const b2 = new Uint8Array(size); for (let i = 0; i < size; i++) b2[i] = out[i] !== EMPTY;
+  const interior = erode(b2, P.shell), covers = dilate(interior, P.shell);
+  for (let i = 0; i < size; i++) {
+    const outer = b2[i] && !interior[i];
+    if (out[i] === LIVING && outer && covers[i] && rng() < P.keratin) out[i] = SHELL;
+    if (out[i] === SHELL && !outer) out[i] = LIVING;
+  }
+  sim.t = out;
+  // Gray–Scott chemistry only inside living tissue.
+  const L = new Uint8Array(size); let any = false, maxV = 0;
+  for (let i = 0; i < size; i++) { L[i] = out[i] === LIVING; if (L[i]) { any = true; maxV = Math.max(maxV, sim.V[i]); } }
+  if (any && maxV < 0.05) { const deep = erode(L, 4); for (let i = 0; i < size; i++) if (deep[i] && rng() < 0.5) { sim.U[i] = 0.5; sim.V[i] = 0.25; } }
+  for (let s = 0; s < 16; s++) {
+    const { U, V, U2, V2 } = sim;
+    for (let y = 0; y < N; y++) { const ym = y ? y - 1 : 0, yp = y < N - 1 ? y + 1 : N - 1;
+      for (let x = 0; x < N; x++) { const i = y * N + x; if (!L[i]) { U2[i] = 1; V2[i] = 0; continue; }
+        const xm = x ? x - 1 : 0, xp = x < N - 1 ? x + 1 : N - 1, a = ym * N, b = y * N, c = yp * N;
+        const lu = 0.2 * (U[a + x] + U[c + x] + U[b + xm] + U[b + xp]) + 0.05 * (U[a + xm] + U[a + xp] + U[c + xm] + U[c + xp]) - U[i];
+        const lv = 0.2 * (V[a + x] + V[c + x] + V[b + xm] + V[b + xp]) + 0.05 * (V[a + xm] + V[a + xp] + V[c + xm] + V[c + xp]) - V[i];
+        const uvv = U[i] * V[i] * V[i];
+        U2[i] = Math.min(1, Math.max(0, U[i] + 0.6 * lu - uvv + P.feed * (1 - U[i])));
+        V2[i] = Math.min(1, Math.max(0, V[i] + 0.3 * lv + uvv - (P.feed + P.kill) * V[i])); } }
+    sim.U = U2; sim.V = V2; sim.U2 = U; sim.V2 = V;
+  }
+  sim.step++;
+}
+const simCtx = $("simCanvas").getContext("2d"), simImg = simCtx.createImageData(N, N);
+function simDraw() {
+  const d = simImg.data, cols = [[18, 20, 26], [88, 186, 108], [214, 180, 124]], pat = [22, 92, 60];
+  const bg = theme === "light" ? [255, 255, 255] : [23, 26, 32];
+  let living = 0, shell = 0;
+  for (let i = 0; i < N * N; i++) {
+    let c = sim.t[i] === EMPTY ? bg : cols[sim.t[i]];
+    if (sim.t[i] === LIVING) { living++; const s = Math.min(1, sim.V[i] / 0.35); c = c.map((v, k) => v * (1 - s) + pat[k] * s); }
+    if (sim.t[i] === SHELL) shell++;
+    d[i * 4] = c[0]; d[i * 4 + 1] = c[1]; d[i * 4 + 2] = c[2]; d[i * 4 + 3] = 255;
+  }
+  simCtx.putImageData(simImg, 0, 0);
+  $("simStatus").textContent = T(`step ${sim.step} · living ${living} · shell ${shell} · wounds ${sim.wounds}`,
+    `шаг ${sim.step} · живая ${living} · роговица ${shell} · ран ${sim.wounds}`);
+}
+$("simCanvas").addEventListener("pointerdown", (e) => {
+  const r = e.target.getBoundingClientRect();
+  const cx = Math.floor((e.clientX - r.left) / r.width * N), cy = Math.floor((e.clientY - r.top) / r.height * N);
+  let hit = 0;
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = y * N + x; if (sim.t[i] && (y - cy) ** 2 + (x - cx) ** 2 <= 49) { sim.t[i] = EMPTY; sim.U[i] = 1; sim.V[i] = 0; hit++; } }
+  if (hit) sim.wounds++;
+  simDraw();
+});
+$("simRestart").onclick = () => { simReset(); simDraw(); };
+simReset();
+function simLoop() { if (sim.step < 4000) simStep(); simDraw(); requestAnimationFrame(simLoop); }
+rerender.push(() => sim && simDraw());
+
+// =====================================================================
+// §8 Clear Sight — illustration with chosen numbers
+// =====================================================================
+const csLog = [];
+function csCompute(T0) {
+  // Chosen numbers (illustration): the plants of the house need 24–28 °C;
+  // every degree outside that band kills 15 % of them per season (capped at 90 %).
+  const plantGap = T0 < 24 ? 24 - T0 : T0 > 28 ? T0 - 28 : 0;
+  return { plantsLost: Math.min(90, plantGap * 15) };
+}
+function csRender() {
+  const T0 = +$("csTemp").value; $("csTempOut").textContent = T0.toFixed(1) + " °C";
+  const r = csCompute(T0);
+  $("csTable").innerHTML =
+    `<tr><td>${T("Your choice (human vector)", "Ваш выбор (вектор человека)")}</td><td colspan="2" class="mono">${T0.toFixed(1)} °C</td></tr>` +
+    `<tr><td>${T("Plants lost per season", "Гибель растений за сезон")}</td><td><div class="bar bad" style="width:${r.plantsLost}%"></div></td><td class="mono">${r.plantsLost.toFixed(0)}%</td></tr>`;
+  $("csMessage").innerHTML = r.plantsLost > 0
+    ? T(`<b>Conflict.</b> At ${T0.toFixed(1)} °C about ${r.plantsLost.toFixed(0)}% of the house's plants will die each season. The system will not decide this for you.`,
+        `<b>Конфликт.</b> При ${T0.toFixed(1)} °C около ${r.plantsLost.toFixed(0)}% растений дома будут погибать каждый сезон. Система не решит это за вас.`)
+    : T("No conflict at this setpoint.", "При этой уставке конфликта нет.");
+  $("csLog").innerHTML = csLog.length ? csLog.map((e) => T(e.en, e.ru)).join("<br>") : T("Decision log is empty.", "Журнал решений пуст.");
+}
+$("csTemp").addEventListener("input", csRender);
+$("csConfirm").onclick = () => {
+  const T0 = +$("csTemp").value, r = csCompute(T0), time = new Date().toLocaleTimeString();
+  csLog.unshift({ en: `${time} · confirmed ${T0.toFixed(1)} °C · plants lost ${r.plantsLost.toFixed(0)}% · visible to all residents`,
+                  ru: `${time} · подтверждено ${T0.toFixed(1)} °C · гибель растений ${r.plantsLost.toFixed(0)}% · видно всем жильцам` });
+  csRender();
+};
+rerender.push(csRender);
+
+// =====================================================================
+// §10 Correlation and synchrony
+// =====================================================================
+const rhoCtx = $("rhoCanvas").getContext("2d");
+function gauss(r) { let u = 0, v = 0; while (!u) u = r(); while (!v) v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+function rhoRender() {
+  const n = +$("rhoN").value, rho = +$("rhoR").value;
+  $("rhoNOut").textContent = n; $("rhoROut").textContent = rho.toFixed(2);
+  const ind = Math.sqrt(n), cor = Math.sqrt(n + n * (n - 1) * rho);
+  $("rhoInd").textContent = ind.toFixed(0) + " σ"; $("rhoCor").textContent = cor.toFixed(0) + " σ";
+  const max = Math.sqrt(2000 + 2000 * 1999 * 0.99);
+  $("rhoBarInd").style.width = Math.max(1, ind / max * 100) + "%"; $("rhoBarCor").style.width = Math.max(1, cor / max * 100) + "%";
+  // Time series: common factor c and independent part z share the same random draws.
+  const r = rng32(11), steps = 200, a = [], b = [];
+  for (let t = 0; t < steps; t++) { const c = gauss(r), z = gauss(r); a.push(Math.sqrt(n) * z); b.push(n * Math.sqrt(rho) * c + Math.sqrt(n * (1 - rho)) * z); }
+  const W = 460, H = 230, lim = Math.max(...b.map(Math.abs), ...a.map(Math.abs)) * 1.05;
+  rhoCtx.clearRect(0, 0, W, H);
+  rhoCtx.strokeStyle = css("--line"); rhoCtx.beginPath(); rhoCtx.moveTo(0, H / 2); rhoCtx.lineTo(W, H / 2); rhoCtx.stroke();
+  [[a, css("--muted")], [b, css("--bad")]].forEach(([s, col]) => {
+    rhoCtx.strokeStyle = col; rhoCtx.lineWidth = 1.5; rhoCtx.beginPath();
+    s.forEach((v, t) => { const x = t / (steps - 1) * W, y = H / 2 - v / lim * (H / 2 - 6); t ? rhoCtx.lineTo(x, y) : rhoCtx.moveTo(x, y); });
+    rhoCtx.stroke();
+  });
+}
+["rhoN", "rhoR"].forEach((id) => $(id).addEventListener("input", rhoRender));
+rerender.push(rhoRender);
+
+// =====================================================================
+// §11 A58 fates — illustration fitted to two published numbers
+// =====================================================================
+// Damage grows linearly and reaches failure (1.0) after 6 years without healing.
+// Each heating removes a fraction f of accumulated damage. f is chosen so that
+// yearly heating gives failure after about 12 years (the published projection).
+function a58Life(interval, f) {
+  let R = 0;
+  for (let m = 1; m <= 600; m++) { R += 1 / 72; if (R >= 1) return m / 12; if (m % (interval * 12) === 0) R *= 1 - f; }
+  return 50;
+}
+function fitF() { let lo = 0, hi = 1; for (let k = 0; k < 50; k++) { const mid = (lo + hi) / 2; a58Life(1, mid) < 12 ? (lo = mid) : (hi = mid); } return (lo + hi) / 2; }
+const A58F = fitF();
+function a58Curve(interval) {
+  const pts = []; let R = 0;
+  for (let m = 0; m <= 168; m++) { if (m) { R += 1 / 72; if (interval && m % (interval * 12) === 0) R *= 1 - A58F; } pts.push([m / 12, Math.min(R, 1.05)]); if (R >= 1) break; }
+  return pts;
+}
+const a58Ctx = $("a58Canvas").getContext("2d");
+function a58Render() {
+  const W = 460, H = 260, L = 40, B = 30, Tm = 10;
+  a58Ctx.clearRect(0, 0, W, H);
+  const X = (y) => L + y / 14 * (W - L - 10), Y = (v) => H - B - v * (H - B - Tm);
+  a58Ctx.strokeStyle = css("--line"); a58Ctx.fillStyle = css("--muted"); a58Ctx.font = "12px system-ui";
+  a58Ctx.beginPath(); a58Ctx.moveTo(L, Tm); a58Ctx.lineTo(L, H - B); a58Ctx.lineTo(W - 10, H - B); a58Ctx.stroke();
+  for (let y = 0; y <= 14; y += 2) a58Ctx.fillText(String(y), X(y) - 4, H - 12);
+  a58Ctx.fillText(T("years", "годы"), W - 50, H - 12);
+  a58Ctx.setLineDash([4, 4]); a58Ctx.strokeStyle = css("--bad"); a58Ctx.beginPath(); a58Ctx.moveTo(L, Y(1)); a58Ctx.lineTo(W - 10, Y(1)); a58Ctx.stroke(); a58Ctx.setLineDash([]);
+  a58Ctx.fillStyle = css("--bad"); a58Ctx.fillText(T("replace layer", "замена слоя"), L + 6, Y(1) - 6);
+  [[0, "#8f96a3"], [2, "#e0b45c"], [1, "#58ba6c"]].forEach(([iv, col]) => {
+    const pts = a58Curve(iv); a58Ctx.strokeStyle = col; a58Ctx.lineWidth = 2; a58Ctx.beginPath();
+    pts.forEach(([x, v], k) => (k ? a58Ctx.lineTo(X(x), Y(v)) : a58Ctx.moveTo(X(x), Y(v)))); a58Ctx.stroke();
+  });
+  const two = a58Life(2, A58F);
+  $("a58Note").innerHTML = T(
+    `Illustration. Damage grows evenly and reaches “replace” after ≈6 years without heating (implied by the published “service life doubled to about 12 years”). Each heating removes ${(A58F * 100).toFixed(0)}% of accumulated damage — chosen so that yearly heating gives ≈12 years. With that same gene, heating every 2 years gives ≈${two.toFixed(1)} years. These are projections, not measurements.`,
+    `Иллюстрация. Повреждение растёт равномерно и доходит до «замены» за ≈6 лет без прогрева (следует из опубликованного «срок службы удвоится, примерно до 12 лет»). Каждый прогрев снимает ${(A58F * 100).toFixed(0)}% накопленного повреждения — подобрано так, чтобы прогрев раз в год давал ≈12 лет. С тем же геном прогрев раз в 2 года даёт ≈${two.toFixed(1)} года. Это прогнозы, а не измерения.`);
+}
+rerender.push(a58Render);
+
+applyTheme();
+// a link to a section (platform/#s4) scrolls there once the page is drawn
+if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+requestAnimationFrame(simLoop);
+</script>
+</body>
+</html>

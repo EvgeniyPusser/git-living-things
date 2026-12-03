@@ -55,6 +55,9 @@ const passportURL = id => '#/passport/' + encodeURIComponent(id);
 const button = (label, href, secondary = false) =>
   '<a class="button' + (secondary ? ' secondary' : '') + '" href="' + attr(href) + '">' + tr(label) + '</a>';
 // The Living House helper opened on its own (no passport): saves to a file on the computer.
+// The platform (platform/, the project's ideology): the last menu item and quiet grey notes where "why?" comes up.
+const platformURL = (anchor = '') => 'platform/?' + new URLSearchParams({ lang: language ? 'en' : 'ru' }) + (anchor ? '#' + anchor : '');
+const platformNote = (key, anchor) => '<p class="aside-link"><a href="' + attr(platformURL(anchor)) + '">' + tr(key) + '</a></p>';
 const houseHelperLink = () => '<a class="button secondary" href="' + attr('house-model/?' + new URLSearchParams({ lang: language ? 'en' : 'ru' })) +
   '" target="_blank" rel="noopener">' + tr('houseHelperOpen') + '</a>';
 const houseHelperCallout = () => panel('houseHelperTitle', '<p class="muted">' + tr('houseHelperText') + '</p><div class="actions">' + houseHelperLink() + '</div>');
@@ -126,7 +129,7 @@ function frame(route) {
     '<nav class="primary-nav" aria-label="' + tr('portal') + '"><a href="#/"' + current('') + '>' + tr('home') +
     '</a><a href="#/guide"' + current('guide') + '>' + tr('guide') + '</a><a href="#/catalog"' + current('catalog') + '>' + tr('catalog') +
     '</a><a href="#/tests"' + current('tests') + '>' + tr('testRegistry') + '</a><a href="#/about"' + current('about') + '>' +
-    tr('aboutTitle') + '</a></nav>' +
+    tr('aboutTitle') + '</a><a href="' + attr(platformURL()) + '">' + tr('platformTitle') + '</a></nav>' +
     '<nav class="nav-end" aria-label="' + tr('accountSettings') + '">' +
     (user ? '<a class="account-name" href="#/account"' + current('account') + '>' + text(user.name) + '</a><button type="button" data-action="logout">' + tr('signOut') + '</button>'
       : '<a href="#/login"' + current('login') + '>' + tr('signIn') + '</a>') +
@@ -134,7 +137,7 @@ function frame(route) {
     (language ? 'Русский' : 'English') + '</button><button type="button" data-action="theme">' +
     tr(dark ? 'lightTheme' : 'darkTheme') + '</button></nav></div></header>';
   footer.innerHTML = '<footer class="foot"><div class="wrap"><span>Living Things · ' + tr('portal') + '</span><a href="#/about">' + tr('aboutTitle') + '</a><a href="#/guide">' + tr('guide') +
-    '</a><a href="#/rules">' + tr('rulesTitle') + '</a></div></footer>';
+    '</a><a href="#/rules">' + tr('rulesTitle') + '</a><a href="' + attr(platformURL()) + '">' + tr('platformTitle') + '</a></div></footer>';
 }
 const homeExamples = ['house', 'transport', 'factory', 'ship', 'aviation', 'grid',
   'facade', 'buildings', 'infrastructure', 'robotics', 'other'];
@@ -183,7 +186,7 @@ function home() {
     '<button class="intro-video-play" type="button" data-action="play-intro">' + tr('playIntro') + '</button></div>' +
     '<p class="intro-video-fallback" hidden>' + safeLink('./assets/intro/living-things-' + videoLanguage + '.mp4', tr('openIntroFile')) + '</p></figure>';
   return layout('<section class="hero home-hero"><div class="tight"><p class="eyebrow">' + tr('portal') + '</p><h1>Living Things</h1><p>' +
-    tr('tagline') + '</p><p>' + tr('heroRegistry') + '</p><div class="actions">' + button('browseRegistry', '#/catalog') +
+    tr('tagline') + '</p><p>' + tr('heroRegistry') + '</p>' + platformNote('platformMore') + '<div class="actions">' + button('browseRegistry', '#/catalog') +
     button('addWork', createURL(), true) + '</div></div>' + introVideo +
     '</section>' + figure('assets/figures/living-building-stages.jpg', 1600, 634, 'stagesAlt', 'stagesCaption') +
     whyRegistry() + exampleStrip(homeExamples) + globalSearch() + houseHelperCallout());
@@ -284,7 +287,7 @@ async function guide(params) {
     ['meaning', ['meaningText']], ['included', ['includedText', 'scopeText']],
     ['passportPurpose', ['passportText', 'evidenceText']], ['related', ['relationText']], ['findTitle', ['findText']]
   ];
-  return layout(crumbs(tr('guide')) + '<div class="tight"><h1>' + tr('guideHeading') + '</h1><p class="muted">' + tr('guideIntro') + '</p></div>' +
+  return layout(crumbs(tr('guide')) + '<div class="tight"><h1>' + tr('guideHeading') + '</h1><p class="muted">' + tr('guideIntro') + '</p>' + platformNote('platformWhyPassport', 's4') + '</div>' +
     chooser + (['house', 'buildings'].includes(key) ? houseHelperCallout() : '') + sampleView + (key === 'house' ? houseProjectSample() : '') + territoryContext(key === 'grid' ? 'neighbourhood' : key) +
     panel('guideSteps', '<ol class="guide-steps">' + steps + '</ol>') + sourceList +
     panel('guideFilesMissing', paragraph(route.missing ? words(route.missing) : tr('guideDataNote'))) +
@@ -327,7 +330,7 @@ async function testRegistryView(params) {
       sources.map(([label, url]) => safeLink(url, tr(label))).join('') + '</div></section>';
   }).join('');
   return layout(crumbs(tr('testRegistry')) + '<div class="tight"><h1>' + tr('testRegistry') + '</h1><p class="muted">' +
-    tr('testRegistryIntro') + '</p></div>' + filter + registry);
+    tr('testRegistryIntro') + '</p>' + platformNote('platformEvidence', 's4') + '</div>' + filter + registry);
 }
 async function showCatalog(params) {
   const domainKey = params.get('domain');
@@ -602,7 +605,7 @@ function aboutView() {
   const links = [['ORCID 0009-0004-7834-1486', 'https://orcid.org/0009-0004-7834-1486'], ['GitHub', 'https://github.com/EvgeniyPusser'],
     ['Zenodo', 'https://zenodo.org/records/23012010'], ['evgenii@living-things.org', 'mailto:evgenii@living-things.org']];
   return layout(crumbs(tr('aboutTitle')) + '<section class="panel stack"><div class="tight"><h1>' + tr('aboutTitle') + '</h1><p>' +
-    tr('aboutLead') + '</p></div>' + figure('assets/figures/living-thing-architecture.png', 1800, 1152, 'architectureAlt', 'architectureCaption') +
+    tr('aboutLead') + '</p>' + platformNote('platformCycle', 's2') + '</div>' + figure('assets/figures/living-thing-architecture.png', 1800, 1152, 'architectureAlt', 'architectureCaption') +
     '<div class="tight"><h2>' + tr('aboutAimTitle') + '</h2><p>' + tr('aboutAimText') + '</p></div>' +
     '<div class="tight"><h2>' + tr('aboutWhoTitle') + '</h2><p>' + tr('aboutWhoText') + '</p><ul class="compact-list">' +
     links.map(([label, url]) => '<li>' + safeLink(url, label) + '</li>').join('') + '</ul></div>' +

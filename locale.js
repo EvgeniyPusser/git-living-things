@@ -327,5 +327,10 @@ export const strings = {
   fileQuota: ['Этот файл превышает общий лимит вложений паспорта.', 'This file exceeds the passport’s total attachment limit.'],
   large: ['Превышен максимальный размер запроса.', 'The request exceeds the maximum size.'],
   removeEntry: ['Удалить строку', 'Remove row'],
-  scrollTable: ['Таблица с горизонтальной прокруткой', 'Horizontally scrollable table']
+  scrollTable: ['Таблица с горизонтальной прокруткой', 'Horizontally scrollable table'],
+  platformTitle: ['Платформа', 'Platform'],
+  platformMore: ['Подробнее: платформа Living Things', 'More: the Living Things platform'],
+  platformCycle: ['Цикл жизни и наследования', 'The cycle of life and inheritance'],
+  platformWhyPassport: ['Зачем паспорт: из него растёт зачаток', 'Why a passport: the germ grows from it'],
+  platformEvidence: ['Уровень доказанности в зачатке', 'Evidence level in the germ']
 };
