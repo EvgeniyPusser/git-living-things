@@ -66,3 +66,8 @@ test('draft genome: a written range becomes a gene area (min … max)', () => {
     assert.equal(gene.unit, unit, phrase);
   }
 });
+test('draft genome is shown to everyone for a public passport, to the owner otherwise', () => {
+  const app = readFileSync('app.js', 'utf8');
+  assert.match(app, /const openPassport = passport\.status === 'published' && passport\.visibility === 'public';/);
+  assert.match(app, /passport\.editable \|\| openPassport/);
+});

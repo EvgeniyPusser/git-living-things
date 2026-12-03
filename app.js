@@ -514,7 +514,7 @@ function genomePanel(passport, genome) {
   const opened = genome.state === 'draft' || notes.some(note => note.address !== null);
   return panel('genomeTitle', '<p>' + tr('genomeState') + ': <b>' + state + '</b> · ' + data.genes.length + ' · ' + totals + '</p>' +
     (genome.state === 'draft' ? '<p class="notice">' + tr('genomeDraftNote') + '</p>' : '') +
-    (genome.state !== 'accepted' || !genome.public ? '<p class="muted">' + tr('genomePrivate') + '</p>' : '') +
+    (!genome.public ? '<p class="muted">' + tr('genomePrivate') + '</p>' : '') +
     (visual ? '<iframe class="genome-visual" title="' + attr(tr('genomeTitle')) + '" src="./' + attr(visual) + '?lang=' + (language ? 'en' : 'ru') +
       '" loading="lazy"></iframe>' : '') +
     '<details class="genome-list"' + (opened ? ' open' : '') + '><summary>' + tr(genome.state === 'draft' ? 'genomeListDraft' : 'genomeListForNotes') + '</summary><div class="genome-sections">' +
@@ -777,8 +777,11 @@ async function passportView(id, version, tab) {
     (version ? button('current', passportURL(id), true) : passport.editable ? button('edit', '#/edit/' + encodeURIComponent(id)) : '') + '</div>';
   // The genome is read only for the current passport, never for an old version.
   const stored = version ? null : (await api(endpoint + '/genome').catch(() => ({ genome: null }))).genome;
-  // No genome yet: the owner sees a draft genome built from the passport (any type of object).
-  const genome = stored || (!version && passport.editable ? { state: 'draft', data: draftGenome(passport), notes: [], canDiscuss: false, owner: false } : null);
+  // No genome yet: a draft genome built from the passport (any type of object). Everyone sees it when the passport is
+  // public — it shows nothing the passport does not, and it shows people the path (Jenia, 2026-12-03); else only the owner.
+  const openPassport = passport.status === 'published' && passport.visibility === 'public';
+  const genome = stored || (!version && (passport.editable || openPassport) ?
+    { state: 'draft', public: openPassport, data: draftGenome(passport), notes: [], canDiscuss: false, owner: false } : null);
   const cellPath = genome && cells[genome.data.object];
   const cell = tab === 'cell' && cellPath ? await fetch('./' + cellPath).then(response => response.json()).catch(() => null) : null;
   const pathFile = genome && paths[genome.data.object];
