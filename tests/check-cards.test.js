@@ -52,3 +52,8 @@ test('object codes like F-01 and H-01 are not numbers', () => {
   const md = valid.replace(headings[3], headings[3] + '\nLesson for F-01 and H-01: feed the wall.');
   assert.deepEqual(checkCard(md), []);
 });
+
+test('open questions marked [OPEN] are accepted', () => {
+  const md = valid.replace(headings[5], headings[5] + '\nCan the wall lift 200 litres per day? [OPEN]');
+  assert.deepEqual(checkCard(md), []);
+});

@@ -1,5 +1,5 @@
 // Checks living-thing function cards (docs/atlas/...): six sections in order,
-// and every number in sections 1, 2, 4, 5, 6 has a source link or the mark [INVENTED].
+// and every number in sections 1, 2, 4, 5, 6 has a source link, the mark [INVENTED] or, for an open question, [OPEN].
 // Section 3 (gene → cell → persona) is exempt: gene addresses are numbers by design.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -32,7 +32,7 @@ export function checkCard(markdown) {
     if (!CHECKED.has(section) || line.startsWith('#')) continue;
     const text = line.replace(/^(\d+\.|[-*>|])\s*/, '').replace(/\b[A-Z]{1,3}-\d+\b/g, '');
     if (!/\d/.test(text)) continue;
-    if (/https?:\/\//.test(line) || line.includes('[INVENTED')) continue;
+    if (/https?:\/\//.test(line) || line.includes('[INVENTED') || line.includes('[OPEN')) continue;
     problems.push(`unsourced number: ${line}`);
   }
   return problems;
