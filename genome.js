@@ -40,3 +40,15 @@ export function geneValue(gene, language) {
   if (typeof value === 'object' && 'min' in value) return withUnit(value.min + ' … ' + value.max);
   return withUnit(String(value));
 }
+
+// Визуализации геномов внутри портала (карта генома, воплощение, судьба): объект → путь к странице.
+// Страница копируется из living-things-genome скриптом scripts/genome-import.mjs.
+export const visuals = { 'h-01': 'genome/houses/h-01/' };
+
+// Кратко для таблицы паспорта: первая фраза, не длиннее 160 знаков; пусто — «—».
+export function shortText(value) {
+  const textValue = String(value ?? '').trim();
+  if (!textValue) return '—';
+  const sentence = textValue.split(/(?<=[.!?;])\s|\n/)[0];
+  return sentence.length > 160 ? sentence.slice(0, 159).trimEnd() + '…' : sentence;
+}

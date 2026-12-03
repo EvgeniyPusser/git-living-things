@@ -3,7 +3,9 @@
 //   supabase/genomes/<name>.sql   — вставка в lt_genomes (Женя выполняет в Supabase → SQL Editor);
 //   var/genomes/<passport>.json   — то же для локального сервера.
 // Запуск: node scripts/genome-import.mjs h-01
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, copyFileSync } from 'node:fs';
+import { dirname } from 'node:path';
+import { visuals } from '../genome.js';
 import { addressGenes } from '../genome.js';
 
 // Где стоят семейства: раздел зародыша и сотня внутри него (одобрено Женей 2026-12-03).
@@ -41,6 +43,19 @@ if (process.argv[1]?.endsWith('genome-import.mjs')) {
     '-- Повторный запуск обновляет гены и не трогает состояние и замечания.\n' +
     "insert into public.lt_genomes (passport, state, data) values ('" + passport + "', 'discussion', $genome$" + json + '$genome$::jsonb)\n' +
     'on conflict (passport) do update set data = excluded.data, updated = now();\n');
+  // The visualisation page goes into the portal: language from ?lang or the portal's own setting, light theme by default,
+  // no link to the road genome (it is not in the portal).
+  const folder = visuals[name];
+  mkdirSync(folder, { recursive: true });
+  const source = dirname(objects[name].data);
+  const page = readFileSync(source + '/index.html', 'utf8')
+    .replace('let RU = localStorage.getItem("lt-lang") === "ru";',
+      'let RU = (new URLSearchParams(location.search).get("lang") || localStorage.getItem("lt-language") || localStorage.getItem("lt-lang")) === "ru";')
+    .replace('let THEME = localStorage.getItem("lt-theme") || "dark";', 'let THEME = localStorage.getItem("lt-theme") || "light";')
+    .replace(/\n\s*<a href="\.\.\/\.\.\/roads\/a58\/"[^\n]*<\/a>/, '');
+  if (/roads\/a58/.test(page) || !page.includes('get("lang")')) throw new Error('visualisation page did not patch');
+  writeFileSync(folder + 'index.html', page);
+  copyFileSync(source + '/data.js', folder + 'data.js');
   mkdirSync('var/genomes', { recursive: true });
   writeFileSync('var/genomes/' + passport + '.json', json);
   console.log(name + ': ' + genome.genes.length + ' genes → supabase/genomes/' + name + '.sql, var/genomes/' + passport + '.json');

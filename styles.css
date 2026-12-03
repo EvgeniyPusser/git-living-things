@@ -322,3 +322,19 @@ details.panel > summary h2 { display: inline; margin: 0; }
 .genome-genes th { white-space: nowrap; }
 .genome-genes button.link, .genome-discussion button.link { padding: 0; border: 0; background: none; color: var(--accent-dark);
   font: inherit; font-size: .82rem; text-decoration: underline; cursor: pointer; }
+
+/* The object page: tabs of the path, the passport sheet, the genome visualisation (2026-12-03). */
+.object-tabs ol { display: flex; flex-wrap: wrap; gap: .4rem; margin: 0 0 1rem; padding: 0; list-style: none; }
+.object-tabs li > a, .object-tabs li > span { display: block; padding: .5rem .8rem; border: 1px solid var(--line); border-radius: .45rem; color: var(--ink); text-decoration: none; }
+.object-tabs li > span { opacity: .6; }
+.object-tabs a[aria-current] { border-color: var(--accent-dark); box-shadow: inset 0 -3px 0 var(--accent-dark); }
+.object-tabs li:not(:last-child)::after { content: '→'; margin-inline-start: .4rem; color: var(--muted); }
+.object-tabs li { display: flex; align-items: center; }
+.passport-sheet table { width: 100%; border-collapse: collapse; font-size: .93rem; }
+.passport-sheet th, .passport-sheet td { padding: .35rem .5rem; border-bottom: 1px solid var(--line); text-align: start; vertical-align: top; }
+.passport-sheet tbody th { width: 9rem; color: var(--accent-dark); }
+.passport-sheet td:nth-child(2), .passport-sheet tbody tr:not(:has(th)) td:first-child { width: 14rem; color: var(--muted); }
+.passport-sheet button.link { padding: 0; border: 0; background: none; color: var(--accent-dark); font: inherit; font-size: .82rem; text-decoration: underline; cursor: pointer; }
+.appendix-heading { margin-top: 2rem; }
+.genome-visual { display: block; width: 100%; height: 80vh; min-height: 30rem; overflow: hidden; border: 1px solid var(--line); border-radius: .5rem; background: var(--paper); }
+.genome-list > summary { cursor: pointer; font-weight: 650; margin: .5rem 0; }

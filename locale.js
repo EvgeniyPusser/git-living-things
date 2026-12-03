@@ -388,5 +388,14 @@ export const strings = {
   genomeAddress: ['Адрес', 'Address'],
   genomeGene: ['Ген', 'Gene'],
   genomeValue: ['Значение', 'Value'],
-  genomeStatus: ['Откуда', 'Source']
+  genomeStatus: ['Откуда', 'Source'],
+  tabPassport: ['Паспорт', 'Passport'],
+  sheetTitle: ['Паспорт объекта', 'Object passport'],
+  sheetCell: ['Ячейка', 'Cell'],
+  sheetParameter: ['Параметр', 'Parameter'],
+  sheetValue: ['Значение (кратко)', 'Value (in brief)'],
+  sheetMore: ['полностью ↓', 'in full ↓'],
+  appendixA: ['Приложение А. Полные тексты паспорта', 'Appendix A. Full texts of the passport'],
+  genomeListForNotes: ['Все гены списком — для замечаний', 'All genes as a list — for remarks'],
+  genomeState: ['Состояние генома', 'Genome state']
 };

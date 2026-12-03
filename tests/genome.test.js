@@ -25,7 +25,7 @@ test('genome block: the genome itself inside the passport, not a link to another
   assert.ok(!files.includes('genomes.js'));
   assert.ok(files.includes('genome.js'));
   assert.doesNotMatch(app, /genomeFor/);
-  assert.match(app, /panel\('identity', [^\n]*\) \+\r?\n\s*genomePanel\(passport, genome\) \+/);
+  assert.match(body('passportView'), /tab === 'genome' \? genomePanel\(passport, genome\)/);
   assert.match(body('genomePanel'), /layoutGenome\(/);
   assert.match(body('genomePanel'), /platformNote\('genomeGerm', 's4'\)/);
 });
