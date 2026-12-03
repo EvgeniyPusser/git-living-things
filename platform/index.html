@@ -163,13 +163,14 @@
     <div class="grid2">
       <div>
         <p data-en="A house is a living inner structure that grows a non-living horny shell — walls, roof, cladding. The shell does not live; the inner structure is not equal to it. Growth and healing are one mechanism." data-ru="Дом — это живая внутренняя структура, которая обрастает неживой роговицей: стенами, крышей, облицовкой. Роговица не живёт; внутренняя структура ей не равна. Рост и заживление — один механизм."></p>
-        <p data-en="<b>Try it:</b> click the object to wound it and watch the living structure fill the wound and the shell close over it. The dark-green stripes are a reaction–diffusion pattern (Gray–Scott) inside the living tissue." data-ru="<b>Попробуйте:</b> кликните по объекту, чтобы нанести рану, и смотрите, как живая структура заполняет её, а роговица затягивает сверху. Тёмно-зелёные полосы — узор реакции–диффузии (Gray–Scott) внутри живой ткани."></p>
+        <p data-en="<b>Try it:</b> click the object to wound it and watch the living structure fill the wound and the shell close over it. The dark-green stripes are a reaction–diffusion pattern (Gray–Scott) inside the living tissue. Repair spends a finite reserve; a wound to the core or the loss of most living tissue destroys the body — but the personality is kept in the cloud." data-ru="<b>Попробуйте:</b> кликните по объекту, чтобы нанести рану, и смотрите, как живая структура заполняет её, а роговица затягивает сверху. Тёмно-зелёные полосы — узор реакции–диффузии (Gray–Scott) внутри живой ткани. Ремонт тратит конечный запас; рана в ядро или потеря большей части живой ткани разрушает тело — но личность сохраняется в облаке."></p>
         <div class="legend">
           <span><span class="sw" style="background:#58ba6c"></span><span data-en="living structure" data-ru="живая структура"></span></span>
           <span><span class="sw" style="background:#165c3c"></span><span data-en="pattern" data-ru="узор"></span></span>
           <span><span class="sw" style="background:#d6b47c"></span><span data-en="shell" data-ru="роговица"></span></span>
         </div>
         <div class="row"><button id="simRestart" data-en="Restart" data-ru="Заново"></button><span class="mono" id="simStatus"></span></div>
+        <p class="note" id="simCloud" hidden></p>
       </div>
       <canvas id="simCanvas" class="grid" width="80" height="80"></canvas>
     </div>
@@ -487,7 +488,11 @@ rerender.push(() => {
 // =====================================================================
 // §3 Two-layer simulator (same rules as the Python core, compact)
 // =====================================================================
-const N = 80, EMPTY = 0, LIVING = 1, SHELL = 2;
+// The living structure is not eternal (Jenia, 2026-12-03): repair spends a finite reserve; a wound to the core or
+// losing most of the living tissue destroys the body — the shell stays, the personality is kept in the cloud.
+// When nothing changes any more the model rests and the step counter stops.
+const N = 80, EMPTY = 0, LIVING = 1, SHELL = 2, DEAD = 3;
+const RESERVE = 600, CORE = 5, MIN_LIVING = 1 / 3;
 function rng32(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 function erode(m, k) { let c = m; for (let t = 0; t < k; t++) { const n = new Uint8Array(N * N); for (let y = 1; y < N - 1; y++) for (let x = 1; x < N - 1; x++) { const i = y * N + x; n[i] = c[i] && c[i - N] && c[i + N] && c[i - 1] && c[i + 1] ? 1 : 0; } c = n; } return c; }
 function dilate(m, k) { let c = m; for (let t = 0; t < k; t++) { const n = new Uint8Array(N * N); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { let v = 0; for (let dy = -1; dy <= 1 && !v; dy++) for (let dx = -1; dx <= 1; dx++) { const yy = y + dy, xx = x + dx; if (yy >= 0 && yy < N && xx >= 0 && xx < N && c[yy * N + xx]) { v = 1; break; } } n[y * N + x] = v; } c = n; } return c; }
@@ -498,8 +503,12 @@ let sim;
 function simReset() {
   const t = new Uint8Array(N * N), c = (N - 1) / 2;
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if ((y - c) ** 2 + (x - c) ** 2 <= 4) t[y * N + x] = LIVING;
-  sim = { t, U: new Float64Array(N * N).fill(1), V: new Float64Array(N * N), U2: new Float64Array(N * N), V2: new Float64Array(N * N), rng: rng32(7), step: 0, wounds: 0 };
+  sim = { t, U: new Float64Array(N * N).fill(1), V: new Float64Array(N * N), U2: new Float64Array(N * N), V2: new Float64Array(N * N), rng: rng32(7), step: 0, wounds: 0,
+    reserve: RESERVE, healed: 0, mature: false, still: 0, dead: false };
 }
+const targetSize = target.reduce((sum, v) => sum + v, 0);
+// The core: a small disc in the centre; a wound into it destroys the body.
+const coreCells = (() => { const c = (N - 1) / 2, list = []; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if ((y - c) ** 2 + (x - c) ** 2 <= CORE * CORE) list.push(y * N + x); return list; })();
 function simStep() {
   const { t, rng } = sim, size = N * N;
   const body = new Uint8Array(size), living = new Uint8Array(size);
@@ -511,8 +520,12 @@ function simStep() {
     let nb = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { if (!dy && !dx) continue; const yy = y + dy, xx = x + dx; if (yy >= 0 && yy < N && xx >= 0 && xx < N && body[yy * N + xx]) nb++; }
     if (!nb) continue;
     let p = P.growth * nb / 8; if (nb >= 4) p = Math.max(p, P.repair);
-    if (rng() < p) out[i] = LIVING;
+    // Growth to the first full body is free; after that every regrown cell is repair and spends the reserve.
+    if (sim.mature && sim.reserve <= 0) continue;
+    if (rng() < p) { out[i] = LIVING; if (sim.mature) { sim.reserve--; sim.healed++; } }
   }
+  let changed = 0;
+  for (let i = 0; i < size; i++) if (out[i] !== t[i]) changed++;
   const b2 = new Uint8Array(size); for (let i = 0; i < size; i++) b2[i] = out[i] !== EMPTY;
   const interior = erode(b2, P.shell), covers = dilate(interior, P.shell);
   for (let i = 0; i < size; i++) {
@@ -538,10 +551,22 @@ function simStep() {
     sim.U = U2; sim.V = V2; sim.U2 = U; sim.V2 = V;
   }
   sim.step++;
+  sim.still = changed ? 0 : sim.still + 1;
+  // The body is grown when growth has stopped by itself; from then on regrowth is repair.
+  if (!sim.mature && sim.still >= 10) sim.mature = true;
+}
+// Wound: the core hit or too little living tissue left after a mature body → the body is destroyed.
+function simCheckDeath() {
+  if (!sim.mature || sim.dead) return;
+  let living = 0; for (let i = 0; i < N * N; i++) if (sim.t[i] === LIVING) living++;
+  if (coreCells.some(i => sim.t[i] === EMPTY) || living < MIN_LIVING * targetSize) {
+    sim.dead = true;
+    for (let i = 0; i < N * N; i++) if (sim.t[i] === LIVING) { sim.t[i] = DEAD; sim.V[i] = 0; }
+  }
 }
 const simCtx = $("simCanvas").getContext("2d"), simImg = simCtx.createImageData(N, N);
 function simDraw() {
-  const d = simImg.data, cols = [[18, 20, 26], [88, 186, 108], [214, 180, 124]], pat = [22, 92, 60];
+  const d = simImg.data, cols = [[18, 20, 26], [88, 186, 108], [214, 180, 124], [140, 140, 140]], pat = [22, 92, 60];
   const bg = theme === "light" ? [255, 255, 255] : [23, 26, 32];
   let living = 0, shell = 0;
   for (let i = 0; i < N * N; i++) {
@@ -551,20 +576,27 @@ function simDraw() {
     d[i * 4] = c[0]; d[i * 4 + 1] = c[1]; d[i * 4 + 2] = c[2]; d[i * 4 + 3] = 255;
   }
   simCtx.putImageData(simImg, 0, 0);
-  $("simStatus").textContent = T(`step ${sim.step} · living ${living} · shell ${shell} · wounds ${sim.wounds}`,
-    `шаг ${sim.step} · живая ${living} · роговица ${shell} · ран ${sim.wounds}`);
+  const reserve = Math.max(0, Math.round(100 * sim.reserve / RESERVE));
+  const state = sim.dead ? T("destroyed", "разрушен") : !sim.mature ? T("growing", "растёт") : sim.still > 30 ? T("healthy, at rest", "здоров, покой")
+    : sim.reserve <= 0 ? T("no repair reserve left", "запас ремонта кончился") : T("healing", "заживает");
+  $("simStatus").textContent = T(`${state} · step ${sim.step} · living ${living} · shell ${shell} · wounds ${sim.wounds} · repair reserve ${reserve}%`,
+    `${state} · шаг ${sim.step} · живая ${living} · роговица ${shell} · ран ${sim.wounds} · запас ремонта ${reserve}%`);
+  $("simCloud").hidden = !sim.dead;
+  $("simCloud").textContent = T(`The body is destroyed: the living structure died, the shell remains. The personality is kept in the cloud as an individuality — with its experience: ${sim.wounds} wounds, ${sim.healed} cells healed.`,
+    `Тело разрушено: живая структура погибла, осталась оболочка. Личность сохранена в облаке как индивидуальность — с опытом: ран ${sim.wounds}, заживлено клеток ${sim.healed}.`);
 }
 $("simCanvas").addEventListener("pointerdown", (e) => {
   const r = e.target.getBoundingClientRect();
   const cx = Math.floor((e.clientX - r.left) / r.width * N), cy = Math.floor((e.clientY - r.top) / r.height * N);
   let hit = 0;
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = y * N + x; if (sim.t[i] && (y - cy) ** 2 + (x - cx) ** 2 <= 49) { sim.t[i] = EMPTY; sim.U[i] = 1; sim.V[i] = 0; hit++; } }
-  if (hit) sim.wounds++;
+  if (hit) { sim.wounds++; sim.still = 0; simCheckDeath(); }
   simDraw();
 });
 $("simRestart").onclick = () => { simReset(); simDraw(); };
 simReset();
-function simLoop() { if (sim.step < 4000) simStep(); simDraw(); requestAnimationFrame(simLoop); }
+// The model computes only while something can change: growing or healing; a destroyed or resting body stops the count.
+function simLoop() { if (!sim.dead && sim.still <= 30) simStep(); simDraw(); requestAnimationFrame(simLoop); }
 rerender.push(() => sim && simDraw());
 
 // =====================================================================

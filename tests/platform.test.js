@@ -36,3 +36,10 @@ test('portal: menu ends with the platform link; it uses platformURL', () => {
   assert.match(app, /tr\('aboutTitle'\) \+ '<\/a><a href="' \+ attr\(platformURL\(\)\) \+ '">' \+ tr\('platformTitle'\) \+ '<\/a><\/nav>'/);
   assert.equal((app.match(/platformNote\('/g) || []).length, 6, 'home, guide, test registry, About, passport genome (with and without a genome)');
 });
+test('platform §3: the living structure is not eternal — finite repair reserve, destruction, personality kept, the count stops', () => {
+  const page = readFileSync('platform/index.html', 'utf8');
+  assert.match(page, /const RESERVE = \d+, CORE = \d+, MIN_LIVING = /);
+  assert.match(page, /function simCheckDeath\(\)/);
+  assert.match(page, /if \(!sim\.dead && sim\.still <= 30\) simStep\(\)/);
+  assert.match(page, /id="simCloud" hidden/);
+});
