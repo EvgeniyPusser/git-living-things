@@ -71,8 +71,13 @@ C:\Users\evgen\Documents\LivingThings-FB\fb-post.ps1 -N n: текст в буф�
 assembly.living-things.org (living-building-assembly); старые ссылки в постах LinkedIn заменены.
 2026-12-04: в паспорте H-01 «Files and external links» 4 из 6 ссылок вели на evgeniypusser.github.io — «всё красное».
 Заведены CNAME (ждут коммита Жени): morphogenesis.living-things.org (living-building-morphogenesis-v2/docs/CNAME),
-v3.living-things.org (living-things-v3/CNAME), sim.living-things.org (living-things-sim/CNAME). Дальше: DNS CNAME
+recovery.living-things.org (living-things-v3/CNAME; имя v3 Hostinger не принял), sim.living-things.org (living-things-sim/CNAME). Дальше: DNS CNAME
 в Hostinger → evgeniypusser.github.io, Enforce HTTPS в GitHub Pages, затем Женя меняет ссылки в паспорте H-01.
+Сделано 2026-12-04: CNAME запушены, DNS (morphogenesis, recovery, sim) Женя внёс. Claude через Chrome пересохранил
+паспорт H-01 (Save passport): morphogenesis и assembly — на новых адресах. recovery и sim ждут сертификата https
+(GitHub выдаёт сам) — потом заменить: https://recovery.living-things.org/results.html,
+https://sim.living-things.org/calc/bench.html. Внимание: H-01 пересохранён — ответы ячеек могли переехать наверх
+(см. genes_db.py выше) — проверить перед следующим fetch_passport.
 
 ## Про что портал (слова Жени, 2026-12-03)
 
