@@ -69,6 +69,13 @@
 - Женя: проверить DKIM в панели Hostinger (2026-11-29 под обычными именами hostingermail1-3 не найден) — без него письма чаще в спаме.
 - Supabase на бесплатном тарифе (FREE, видно 2026-11-29) — засыпает через неделю без посетителей и не делает
   резервных копий. Решить до прихода школ / приглашённых учёных.
+- 2026-12-03: Google Safe Browsing пометил genome.living-things.org как «Deceptive pages» — из-за мгновенной
+  переадресации корня (meta refresh + location.replace), убрана в living-things-genome e46e1f6.
+  Домен living-things.org подтверждён в Google Search Console (TXT-запись в Hostinger DNS); запрос на проверку
+  Женя отправил 2026-12-03. Проверить через 1–3 дня: Search Console → Security issues или
+  https://transparencyreport.google.com/safe-browsing/search?url=genome.living-things.org
+  Урок: никаких мгновенных переадресаций на сайтах living-things.org. В форме Request review поле текста
+  работает только после галочки «All issues were fixed».
 - Пройти регистрацию и паспорт на телефоне.
 - Общий проход по дизайну.
 
