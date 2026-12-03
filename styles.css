@@ -338,3 +338,41 @@ details.panel > summary h2 { display: inline; margin: 0; }
 .appendix-heading { margin-top: 2rem; }
 .genome-visual { display: block; width: 100%; height: 80vh; min-height: 30rem; overflow: hidden; border: 1px solid var(--line); border-radius: .5rem; background: var(--paper); }
 .genome-list > summary { cursor: pointer; font-weight: 650; margin: .5rem 0; }
+
+/* Birth cell (spec 2026-12-03-birth-cell). */
+.cell-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: 1rem; }
+.cell-variability { border: 1px solid var(--line); border-radius: .5rem; padding: .6rem .8rem; }
+.cell-strip { display: flex; flex-wrap: wrap; gap: .3rem; margin: .3rem 0 0; padding: 0; list-style: none; }
+.cell-strip button { min-width: 2.2rem; padding: .25rem .4rem; border-radius: .35rem; border: 2px solid var(--line); background: var(--paper); color: var(--ink); cursor: pointer; }
+.cell-strip button.holds { border-color: var(--accent-dark); }
+.cell-strip button.breaks { border-color: #c03b3b; }
+.cell-strip button[aria-current] { background: var(--accent-dark); color: #fff; }
+.cell-checks { list-style: none; padding: 0; margin: 0; display: grid; gap: .15rem; }
+.cell-checks .fail, h3 .fail { color: #c03b3b; font-weight: 600; }
+.cell-checks .ok { color: var(--ink); }
+.cell-chips { font-size: 1.15rem; font-weight: 650; }
+.cell-fates { border-collapse: collapse; font-size: .92rem; }
+.cell-fates th, .cell-fates td { padding: .3rem .5rem; border-bottom: 1px solid var(--line); text-align: end; }
+.cell-fates th[scope=row] { text-align: start; font-weight: 500; }
+.cell-plan { display: flex; flex-wrap: wrap; gap: 1rem; }
+.plan-floor { margin: 0; flex: 1 1 16rem; max-width: 24rem; }
+.plan-floor figcaption { text-align: center; color: var(--muted); }
+.plan-room { stroke: var(--paper); stroke-width: .6; }
+.plan-room-0 { fill: hsl(150 35% 80%); }
+:root[data-theme="dark"] .plan-room-0 { fill: hsl(150 25% 32%); }
+.plan-room-1 { fill: hsl(205 35% 80%); }
+:root[data-theme="dark"] .plan-room-1 { fill: hsl(205 25% 32%); }
+.plan-room-2 { fill: hsl(260 35% 80%); }
+:root[data-theme="dark"] .plan-room-2 { fill: hsl(260 25% 32%); }
+.plan-room-3 { fill: hsl(315 35% 80%); }
+:root[data-theme="dark"] .plan-room-3 { fill: hsl(315 25% 32%); }
+.plan-room-4 { fill: hsl(370 35% 80%); }
+:root[data-theme="dark"] .plan-room-4 { fill: hsl(370 25% 32%); }
+.plan-room-5 { fill: hsl(425 35% 80%); }
+:root[data-theme="dark"] .plan-room-5 { fill: hsl(425 25% 32%); }
+.plan-hall { fill: var(--line); }
+.plan-stair { fill: var(--muted); opacity: .45; }
+.plan-panel { stroke: #a8741a; stroke-width: 4; stroke-linecap: round; }
+.plan-column { fill: var(--ink); }
+.plan-centre { fill: var(--accent-dark); }
+.plan-sensor { fill: #2b6fd6; }

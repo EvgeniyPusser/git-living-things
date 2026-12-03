@@ -3,7 +3,7 @@ import { domains, levels, types, properties, evidence, stages, relations, passpo
   attachmentCategories, attachmentLimits, houseProjectFields, houseProjectGroups, livingFields } from './taxonomy.js';
 import { domainResearch, foundationalResearch, territoryInterfaces, testRegistry, urbanPrototype } from './research.js';
 import { concreteStudy, examples, exampleDomain, exampleImagePath, guideCases, houseProjectExample } from './examples.js';
-import { layoutGenome, geneValue, visuals, shortText } from './genome.js';
+import { layoutGenome, geneValue, visuals, cells, shortText } from './genome.js';
 import { germ } from './germ.js';
 import { steps as tutorialSteps } from './tutorial.js';
 import { validateModel } from './house-model/graph.js';
@@ -529,7 +529,78 @@ function objectTabs(passport, genome, tab) {
   return '<nav class="object-tabs" aria-label="' + attr(tr('genomeStepPassport') + ' → ' + tr('genomeStepPersona')) + '"><ol>' +
     item('genomeStepPassport', passportURL(id), '✓', tab !== 'genome') +
     item('genomeStepGenome', passportURL(id) + '?tab=genome', state, tab === 'genome') +
-    item('genomeStepTrap', '', tr('genomeAhead')) + item('genomeStepPersona', '', tr('genomeAhead')) + '</ol></nav>';
+    item('genomeStepTrap', genome && cells[genome.data.object] ? passportURL(id) + '?tab=cell' : '', genome && cells[genome.data.object] ? '' : tr('genomeAhead'), tab === 'cell') +
+    item('genomeStepPersona', '', tr('genomeAhead')) + '</ol></nav>';
+}
+// Birth cell (spec 2026-12-03-birth-cell): variants of how a real object can emerge from the passport-genome.
+// Here the meaning of the genome and the intent of the passport are tested; our strength is adaptability.
+let birthCellVariant = 0;
+function cellPlan(variant, grid) {
+  const size = 22;
+  const floors = variant.plan.floors.map((floor, index) => {
+    const at = ([x, y]) => [x * size, y * size];
+    const rooms = floor.rooms.map((room, number) => room.cells.map(cell => {
+      const [x, y] = at(cell);
+      return '<rect x="' + x + '" y="' + y + '" width="' + size + '" height="' + size + '" class="plan-room plan-room-' + (number % 6) + '"><title>' + text(room.label[language]) + '</title></rect>';
+    }).join('')).join('');
+    const edge = ([x, y, side]) => {
+      const [left, top] = at([x, y]);
+      const line = { N: [left, top, left + size, top], S: [left, top + size, left + size, top + size], W: [left, top, left, top + size], E: [left + size, top, left + size, top + size] }[side];
+      return '<line class="plan-panel" x1="' + line[0] + '" y1="' + line[1] + '" x2="' + line[2] + '" y2="' + line[3] + '"/>';
+    };
+    const square = kind => ([x, y]) => '<rect x="' + x * size + '" y="' + y * size + '" width="' + size + '" height="' + size + '" class="' + kind + '"/>';
+    const circulation = floor.hall.map(square('plan-hall')).join('') + floor.stair.map(square('plan-stair')).join('');
+    const panels = floor.panels.map(panel => panel.edges.map(edge).join('')).join('');
+    const columns = index === 0 ? variant.plan.columns.map(([x, y]) => '<circle class="plan-column" cx="' + x * size + '" cy="' + y * size + '" r="3"/>').join('') : '';
+    const centres = variant.plan.centres.filter(centre => centre.floor === index).map(centre => {
+      const [x, y] = at(centre.cell);
+      return '<rect class="plan-centre" x="' + (x + 6) + '" y="' + (y + 6) + '" width="10" height="10"/>';
+    }).join('');
+    const sensors = variant.plan.sensors.filter(sensor => sensor.floor === index).map(sensor => {
+      const [x, y] = at(sensor.cell);
+      return '<circle class="plan-sensor" cx="' + (x + size / 2) + '" cy="' + (y + size / 2) + '" r="2.2"/>';
+    }).join('');
+    return '<figure class="plan-floor"><svg viewBox="-4 -4 ' + (grid.w * size + 8) + ' ' + (grid.d * size + 8) + '" role="img" aria-label="' +
+      attr(tr('cellPlan') + ' ' + (index + 1)) + '">' + circulation + rooms + panels + columns + centres + sensors + '</svg><figcaption>' + (index + 1) + '</figcaption></figure>';
+  }).join('');
+  return '<div class="cell-plan">' + floors + '</div><p class="muted cell-legend">' + tr('cellPlanLegend') + '</p>';
+}
+function birthCellPanel(cell) {
+  if (!cell) return panel('cellTitle', '<p class="muted">' + tr('genomeAhead') + '</p>');
+  const all = cell.variants;
+  const index = Math.min(birthCellVariant, all.length - 1);
+  const variant = all[index];
+  const range = values => Math.min(...values) === Math.max(...values) ? String(Math.min(...values)) : Math.min(...values) + '–' + Math.max(...values);
+  const variability = '<div class="cell-variability"><h3>' + tr('cellVariability') + '</h3><p>' +
+    tr('cellArea') + ' ' + range(all.map(v => Math.round(v.metrics.area))) + ' m² · ' + tr('cellRooms') + ' ' + range(all.map(v => v.metrics.rooms)) +
+    ' · ' + tr('cellSensors') + ' ' + range(all.map(v => v.core.sensors)) + ' · ' + tr('cellNetworks') + ' ' + range(all.map(v => v.core.networkLength)) + ' m · ' +
+    tr('cellCentres') + ' ' + range(all.map(v => v.core.centres.length)) + ' · ' + tr('cellAdaptation') + ' ' + all.reduce((n, v) => n + v.adaptations.length, 0) +
+    '</p><p><b>' + tr('cellHolds') + ': ' + all.filter(v => v.constitutionOk).length + ' / ' + all.length + '</b></p><ol class="cell-strip">' +
+    all.map((v, number) => '<li><button type="button" data-action="cell-variant" data-index="' + number + '" class="' + (v.constitutionOk ? 'holds' : 'breaks') +
+      '"' + (number === index ? ' aria-current="true"' : '') + '>' + (number + 1) + '</button></li>').join('') + '</ol></div>';
+  const conditions = descriptionList(variant.conditions.map(item => [item.label[language], item.value[language]]));
+  const core = descriptionList([[tr('cellColumns'), variant.core.columns], [tr('cellNetworks'), variant.core.networks.map(n => n.label[language]).join(', ') +
+    ' · ' + variant.core.networkLength + ' m'], [tr('cellSensors'), variant.core.sensors], [tr('cellCentres'), variant.core.centres.map(c => c.id + ' · ' + c.label[language]).join('; ')]]);
+  const shell = descriptionList([[tr('cellPanels'), variant.shell.panels]]);
+  const chips = '<p class="cell-chips">' + variant.chips.assembly + ' → ' + tr('cellChipsShed') + ' ' + variant.chips.shed + ' → ' + tr('cellChipsLife') + ' ' +
+    variant.chips.life + '</p><p class="muted">' + tr('cellChipsRule') + '</p>';
+  const adaptation = variant.adaptations.length ? '<ul>' + variant.adaptations.map(item => '<li>' + text(item.label[language]) +
+    ' <span class="muted">(' + item.gene + ')</span></li>').join('') + '</ul>' : '<p class="muted">' + tr('cellNoAdaptation') + '</p>';
+  const checks = '<ul class="cell-checks">' + variant.checks.map(check => '<li class="' + (check.ok ? 'ok' : 'fail') + '">' + (check.ok ? '✓ ' : '✗ ') +
+    text(check.label[language]) + '</li>').join('') + '</ul>';
+  const fates = '<table class="cell-fates"><thead><tr><th></th><th>' + tr('cellLeaks') + '</th><th>' + tr('cellEarly') + '</th><th>' + tr('cellLate') +
+    '</th><th>' + tr('cellRepairs') + '</th></tr></thead><tbody>' + Object.values(variant.fates).map(fate => '<tr><th scope="row">' + text(fate.label[language]) +
+    '</th><td>' + Math.round(fate.leaks) + '</td><td>' + Math.round(fate.early) + '</td><td>' + Math.round(fate.late) + '</td><td>' + Math.round(fate.repairs) +
+    '</td></tr>').join('') + '</tbody></table>';
+  const nav = '<div class="actions"><button type="button" class="secondary" data-action="cell-variant" data-index="' + ((index + all.length - 1) % all.length) + '">' +
+    tr('cellPrev') + '</button><b>' + tr('cellVariant') + ' ' + (index + 1) + ' / ' + all.length + '</b><button type="button" class="secondary" data-action="cell-variant" data-index="' +
+    ((index + 1) % all.length) + '">' + tr('cellNext') + '</button></div>';
+  return panel('cellTitle', '<p>' + tr('cellIntro') + '</p>' + variability + nav +
+    '<div class="cell-grid"><section class="tight"><h3>' + tr('cellConditions') + '</h3>' + conditions + '</section>' +
+    '<section class="tight"><h3>' + tr('cellCore') + '</h3>' + core + '<h3>' + tr('cellShell') + '</h3>' + shell + '<h3>' + tr('cellChips') + '</h3>' + chips + '</section></div>' +
+    '<div class="cell-grid"><section class="tight"><h3>' + tr('cellChecks') + (variant.constitutionOk ? '' : ' <span class="fail">✗</span>') + '</h3>' + checks + '</section>' +
+    '<section class="tight"><h3>' + tr('cellAdaptation') + '</h3>' + adaptation + '<p>' + tr('cellGrowth') + ': ' + variant.growth + '</p></section></div>' +
+    '<h3>' + tr('cellFate') + '</h3><div class="table-scroll" tabindex="0">' + fates + '</div><h3>' + tr('cellPlan') + '</h3>' + cellPlan(variant, variant.grid || cell.grid));
 }
 // The passport proper: a dense table by the cells of a living thing; the full texts are Appendix A.
 function passportSheet(passport) {
@@ -600,7 +671,9 @@ async function passportView(id, version, tab) {
     (version ? button('current', passportURL(id), true) : passport.editable ? button('edit', '#/edit/' + encodeURIComponent(id)) : '') + '</div>';
   // The genome is read only for the current passport, never for an old version.
   const genome = version ? null : (await api(endpoint + '/genome').catch(() => ({ genome: null }))).genome;
-  const content = version ? passportContent(passport) : objectTabs(passport, genome, tab) + (tab === 'genome' ? genomePanel(passport, genome) :
+  const cellPath = genome && cells[genome.data.object];
+  const cell = tab === 'cell' && cellPath ? await fetch('./' + cellPath).then(response => response.json()).catch(() => null) : null;
+  const content = version ? passportContent(passport) : objectTabs(passport, genome, tab) + (tab === 'cell' ? birthCellPanel(cell) : tab === 'genome' ? genomePanel(passport, genome) :
     passportSheet(passport) + '<h2 class="appendix-heading" id="appendix-a">' + tr('appendixA') + '</h2>' + passportContent(passport));
   const links = passport.links.map(link => '<li>' + safeLink(link.url, link.title || link.url) + '</li>');
   if (version) return layout(location + heading + content + panel('files', links.length ?
@@ -642,7 +715,7 @@ async function passportView(id, version, tab) {
   const discuss = user ? '<form class="tight" data-form="comment" data-id="' + attr(id) + '">' +
     area('message', tr('message'), '', 'required') + formStatus + '<div>' + submit('send', true) + '</div></form>' :
     '<p><a href="' + attr(accountURL(passportURL(id))) + '">' + tr('signIn') + '</a></p>';
-  if (tab === 'genome') return layout(location + heading + content);
+  if (tab === 'genome' || tab === 'cell') return layout(location + heading + content);
   return layout(location + heading + cover + content +
     houseModel + panel('related', related.length ? '<ul class="compact-list">' + related.join('') + '</ul>' : '<p class="muted">' + tr('noRelated') + '</p>') +
     panel('files', (files.length ? '<ul class="compact-list">' + files.join('') + '</ul>' : '<p class="muted">' + tr('noFiles') + '</p>') + upload) +
@@ -1232,6 +1305,11 @@ document.addEventListener('click', async event => {
   const control = event.target.closest('[data-action]');
   if (!control) return;
   const action = control.dataset.action;
+  if (action === 'cell-variant') {
+    birthCellVariant = Number(control.dataset.index) || 0;
+    await render({ keepScroll: true });
+    return;
+  }
   if (action === 'appendix') {
     main.querySelector('#appendix-a')?.scrollIntoView({ block: 'start' });
     return;

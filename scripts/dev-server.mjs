@@ -541,6 +541,7 @@ const staticFiles = {
   '/genome/houses/h-01/': ['genome/houses/h-01/index.html', 'text/html'],
   '/genome/houses/h-01/index.html': ['genome/houses/h-01/index.html', 'text/html'],
   '/genome/houses/h-01/data.js': ['genome/houses/h-01/data.js', 'text/javascript'],
+  '/genome/houses/h-01/cell.json': ['genome/houses/h-01/cell.json', 'application/json'],
   '/genome/roads/a58/': ['genome/roads/a58/index.html', 'text/html'],
   '/genome/roads/a58/index.html': ['genome/roads/a58/index.html', 'text/html'],
   '/genome/roads/a58/data.js': ['genome/roads/a58/data.js', 'text/javascript'],

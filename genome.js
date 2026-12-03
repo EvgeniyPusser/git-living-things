@@ -44,6 +44,8 @@ export function geneValue(gene, language) {
 // Визуализации геномов внутри портала (карта генома, воплощение, судьба): объект → путь к странице.
 // Страница копируется из living-things-genome скриптом scripts/genome-import.mjs.
 export const visuals = { 'h-01': 'genome/houses/h-01/' };
+// Ячейка рождения: варианты возникновения объекта из генома (spec 2026-12-03-birth-cell).
+export const cells = { 'h-01': 'genome/houses/h-01/cell.json' };
 
 // Кратко для таблицы паспорта: первая фраза, не длиннее 160 знаков; пусто — «—».
 export function shortText(value) {

@@ -5,7 +5,7 @@
 // Запуск: node scripts/genome-import.mjs h-01
 import { readFileSync, writeFileSync, mkdirSync, copyFileSync } from 'node:fs';
 import { dirname } from 'node:path';
-import { visuals } from '../genome.js';
+import { visuals, cells } from '../genome.js';
 import { addressGenes } from '../genome.js';
 
 // Где стоят семейства: раздел зародыша и сотня внутри него (одобрено Женей 2026-12-03).
@@ -37,6 +37,59 @@ function copyStandalone(name) {
   writeFileSync(folder + 'index.html', page);
   copyFileSync(source + '/data.js', folder + 'data.js');
   console.log(name + ': page → ' + folder);
+}
+
+// Ячейка рождения: компактные варианты возникновения из уже посчитанных воплощений (embody.py, fate.py).
+// Чипы — правило Claude (предположение): чип на каждую деталь (колонна, кассета, датчик, центр, участок сети);
+// после крепления отпадают чипы крепления кассет оболочки; остальные держат связи при жизни объекта.
+export function buildCell(name) {
+  const source = JSON.parse(readFileSync(objects[name].data, 'utf8').match(/const D = (\{.*\})/)[1]);
+  const genes = Object.fromEntries(source.genes.map(gene => [gene.id, gene]));
+  const valueOf = (gene, value) => {
+    const option = gene.value?.options?.find(item => item[0] === value);
+    if (option) return [option[1], option[2]];
+    const text = value + (gene.unit ? ' ' + gene.unit : '');
+    return [text, text];
+  };
+  return {
+    object: name, grid: source.houses[0].grid,
+    variants: source.houses.map(house => {
+      const segments = house.networks.reduce((sum, network) => sum + network.segments.reduce((n, segment) => n + segment.paths.length, 0), 0);
+      const core = {
+        columns: house.columns.length, sensors: house.sensors.length,
+        centres: house.centres.map(centre => ({ id: centre.id, label: [centre.ru, centre.en] })),
+        networks: house.networks.map(network => ({ key: network.key, label: [network.ru, network.en] })),
+        networkLength: house.metrics.network_length
+      };
+      const shell = { panels: house.panels.length };
+      const assembly = core.columns + shell.panels + core.sensors + core.centres.length + segments;
+      return {
+        seed: house.seed, grid: house.grid,
+        conditions: Object.entries(house.choices).filter(([id]) => genes[id]?.family === 'H1')
+          .map(([id, value]) => ({ id, label: [genes[id].ru, genes[id].en], value: valueOf(genes[id], value) })),
+        core, shell,
+        chips: { assembly, shed: shell.panels, life: assembly - shell.panels },
+        adaptations: house.regulation.map(item => ({ gene: item.gene, label: [item.ru, item.en] })),
+        growth: house.growth,
+        metrics: { area: house.metrics.gia, rooms: house.metrics.rooms },
+        checks: house.checks.map(check => ({ id: check.id, group: check.group, ok: check.ok, label: [check.ru, check.en] })),
+        constitutionOk: house.constitution_ok,
+        fates: Object.fromEntries(Object.entries(house.fates).map(([key, fate]) => [key, {
+          label: [fate.ru, fate.en], leaks: fate.mean.leaks, early: fate.mean.early, late: fate.mean.late, repairs: fate.mean.repairs
+        }])),
+        plan: {
+          floors: house.floors.map(floor => ({
+            mask: floor.mask, hall: floor.hall || [], stair: floor.stair || [],
+            rooms: floor.rooms.map(room => ({ cells: room.cells, label: [room.ru, room.en] })),
+            panels: floor.panels.map(panel => ({ id: panel.id, edges: panel.edges }))
+          })),
+          columns: house.columns,
+          centres: house.centres.map(centre => ({ floor: centre.floor, cell: centre.cell })),
+          sensors: house.sensors.filter(sensor => sensor.cell).map(sensor => ({ floor: sensor.floor, cell: sensor.cell }))
+        }
+      };
+    })
+  };
 }
 
 export function buildGenome(name) {
@@ -73,6 +126,7 @@ else if (process.argv[1]?.endsWith('genome-import.mjs')) {
   if (/roads\/a58/.test(page) || !page.includes('get("lang")')) throw new Error('visualisation page did not patch');
   writeFileSync(folder + 'index.html', page);
   copyFileSync(source + '/data.js', folder + 'data.js');
+  if (cells[name]) writeFileSync(cells[name], JSON.stringify(buildCell(name)));
   mkdirSync('var/genomes', { recursive: true });
   writeFileSync('var/genomes/' + passport + '.json', json);
   console.log(name + ': ' + genome.genes.length + ' genes → supabase/genomes/' + name + '.sql, var/genomes/' + passport + '.json');
