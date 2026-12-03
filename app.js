@@ -3,7 +3,7 @@ import { domains, levels, types, properties, evidence, stages, relations, passpo
   attachmentCategories, attachmentLimits, houseProjectFields, houseProjectGroups, livingFields } from './taxonomy.js';
 import { domainResearch, foundationalResearch, territoryInterfaces, testRegistry, urbanPrototype } from './research.js';
 import { concreteStudy, examples, exampleDomain, exampleImagePath, guideCases, houseProjectExample } from './examples.js';
-import { layoutGenome, geneValue, visuals, cells, paths, shortText } from './genome.js';
+import { layoutGenome, geneValue, visuals, cells, paths, shortText, draftGenome, draftPath } from './genome.js';
 import { germ } from './germ.js';
 import { steps as tutorialSteps } from './tutorial.js';
 import { validateModel } from './house-model/graph.js';
@@ -511,12 +511,13 @@ function genomePanel(passport, genome) {
     (genome.public ? '' : '1') + '">' + tr(genome.public ? 'genomeHide' : 'genomeShow') + '</button></div>' : '') : '';
   const totals = genomeStatuses.map(status => tr('genomeStatus_' + status) + ' ' + data.genes.filter(gene => gene.status === status).length).join(' · ');
   const visual = visuals[data.object];
-  const opened = notes.some(note => note.address !== null);
+  const opened = genome.state === 'draft' || notes.some(note => note.address !== null);
   return panel('genomeTitle', '<p>' + tr('genomeState') + ': <b>' + state + '</b> · ' + data.genes.length + ' · ' + totals + '</p>' +
+    (genome.state === 'draft' ? '<p class="notice">' + tr('genomeDraftNote') + '</p>' : '') +
     (genome.state !== 'accepted' || !genome.public ? '<p class="muted">' + tr('genomePrivate') + '</p>' : '') +
     (visual ? '<iframe class="genome-visual" title="' + attr(tr('genomeTitle')) + '" src="./' + attr(visual) + '?lang=' + (language ? 'en' : 'ru') +
       '" loading="lazy"></iframe>' : '') +
-    '<details class="genome-list"' + (opened ? ' open' : '') + '><summary>' + tr('genomeListForNotes') + '</summary><div class="genome-sections">' +
+    '<details class="genome-list"' + (opened ? ' open' : '') + '><summary>' + tr(genome.state === 'draft' ? 'genomeListDraft' : 'genomeListForNotes') + '</summary><div class="genome-sections">' +
     sections + '</div></details>' + discussion + ownerActions +
     platformNote('genomeGerm', 's4'));
 }
@@ -530,7 +531,8 @@ function objectTabs(passport, genome, tab) {
     item('genomeStepPassport', passportURL(id), '✓', tab !== 'genome') +
     item('genomeStepGenome', passportURL(id) + '?tab=genome', state, tab === 'genome') +
     item('genomeStepTrap', genome && cells[genome.data.object] ? passportURL(id) + '?tab=cell' : '', genome && cells[genome.data.object] ? '' : tr('genomeAhead'), tab === 'cell') +
-    item('genomeStepPersona', genome && paths[genome.data.object] ? passportURL(id) + '?tab=personality' : '', genome && paths[genome.data.object] ? '' : tr('genomeAhead'),
+    item('genomeStepPersona', genome && (paths[genome.data.object] || genome.state === 'draft') ? passportURL(id) + '?tab=personality' : '',
+      genome && (paths[genome.data.object] || genome.state === 'draft') ? '' : tr('genomeAhead'),
       tab === 'personality') + '</ol></nav>';
 }
 // Birth cell (spec 2026-12-03-birth-cell): variants of how a real object can emerge from the passport-genome.
@@ -661,7 +663,8 @@ function personalityPanel(path) {
     morphNodes + traitNodes + '</svg></div>';
   const traits = '<ul class="path-traits">' + path.traits.map(trait => '<li data-t="' + attr(trait.key) + '"><b>' + text(trait.label[language]) + '</b> — ' +
     text(trait.evidence[language]) + '</li>').join('') + '</ul>';
-  return panel('pathTitleFull', '<p>' + tr('pathIntro') + '</p><p class="muted">' + tr('pathClickHint') + '</p>' + svg +
+  return panel('pathTitleFull', (path.object === 'draft' ? '<p class="notice">' + tr('pathDraftNote') + '</p>' : '<p>' + tr('pathIntro') + '</p>') +
+    '<p class="muted">' + tr('pathClickHint') + '</p>' + svg +
     '<p class="muted">' + tr('pathRuleNote') + '</p><h3>' + tr('pathAppearance') + '</h3>' + traits +
     '<div class="notice path-cloud-note"><b>☁ ' + tr('pathCloud') + '.</b> ' + tr('pathCloudText') + '</div>');
 }
@@ -773,11 +776,14 @@ async function passportView(id, version, tab) {
     '<h1>' + text(passport.title) + '</h1><p class="muted">' + (version ? tr('versionView') + ' · ' + passport.version : recordLabel(passport)) + '</p></div>' +
     (version ? button('current', passportURL(id), true) : passport.editable ? button('edit', '#/edit/' + encodeURIComponent(id)) : '') + '</div>';
   // The genome is read only for the current passport, never for an old version.
-  const genome = version ? null : (await api(endpoint + '/genome').catch(() => ({ genome: null }))).genome;
+  const stored = version ? null : (await api(endpoint + '/genome').catch(() => ({ genome: null }))).genome;
+  // No genome yet: the owner sees a draft genome built from the passport (any type of object).
+  const genome = stored || (!version && passport.editable ? { state: 'draft', data: draftGenome(passport), notes: [], canDiscuss: false, owner: false } : null);
   const cellPath = genome && cells[genome.data.object];
   const cell = tab === 'cell' && cellPath ? await fetch('./' + cellPath).then(response => response.json()).catch(() => null) : null;
   const pathFile = genome && paths[genome.data.object];
-  const objectPathData = tab === 'personality' && pathFile ? await fetch('./' + pathFile).then(response => response.json()).catch(() => null) : null;
+  const objectPathData = tab !== 'personality' ? null : pathFile ? await fetch('./' + pathFile).then(response => response.json()).catch(() => null) :
+    genome?.state === 'draft' ? draftPath(passport) : null;
   const content = version ? passportContent(passport) : objectTabs(passport, genome, tab) + (tab === 'personality' ? personalityPanel(objectPathData) : tab === 'cell' ? birthCellPanel(cell) : tab === 'genome' ? genomePanel(passport, genome) :
     passportSheet(passport) + '<h2 class="appendix-heading" id="appendix-a">' + tr('appendixA') + '</h2>' + passportContent(passport));
   const links = passport.links.map(link => '<li>' + safeLink(link.url, link.title || link.url) + '</li>');
