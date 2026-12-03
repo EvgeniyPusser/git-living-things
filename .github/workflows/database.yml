@@ -1,0 +1,73 @@
+# Looks after the Supabase database (shared by the portal and the kids' site) every night.
+#
+# 1) keep-awake: a free Supabase project falls asleep after a week without visitors.
+#    One small request a day keeps it awake. Needs nothing: the key below is the public
+#    browser key that is already in supabase-backend.js.
+# 2) backup: dumps the database, encrypts it (AES-256, gpg) and keeps it as a run artifact
+#    for 30 days. Only the encrypted file leaves the runner.
+#    One-time setup: Settings → Secrets and variables → Actions → New repository secret:
+#      SUPABASE_DB_URL   — Supabase → Connect → "Session pooler" connection string, with the password
+#      BACKUP_PASSPHRASE — long passphrase; keep a copy outside GitHub, without it a backup cannot be opened
+#    How to open and restore a backup: docs/database-backup.md
+#    Attached files (Supabase Storage) are NOT in this backup — only the database.
+#
+# Run by hand: Actions → "Database: keep awake and back up" → Run workflow.
+# GitHub pauses scheduled runs after 60 days without commits; then press "Enable workflow".
+name: "Database: keep awake and back up"
+
+on:
+  schedule:
+    - cron: '17 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  keep-awake:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ask the database one small question
+        run: |
+          code=$(curl -s -o answer.json -w '%{http_code}' -X POST \
+            -H 'apikey: sb_publishable_49T1pFfTmlCXRwZIi5cyKw_tk12WK6k' \
+            -H 'Content-Type: application/json' \
+            -d '{"p_token":"keep-awake"}' \
+            https://ojrkjqzgusanpmxnjuxa.supabase.co/rest/v1/rpc/kids_session)
+          cat answer.json; echo
+          test "$code" = 200 || { echo "Database answered $code: open Supabase and press Restore if it is paused"; exit 1; }
+
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the secrets are set
+        env:
+          DB: ${{ secrets.SUPABASE_DB_URL }}
+          PASS: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          test -n "$DB" || { echo "Secret SUPABASE_DB_URL is missing (see the top of this file)"; exit 1; }
+          test ${#PASS} -ge 20 || { echo "Secret BACKUP_PASSPHRASE is missing or shorter than 20 characters"; exit 1; }
+      - name: Install pg_dump 17
+        run: |
+          sudo apt-get install -y postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y postgresql-client-17
+      - name: Dump and encrypt
+        env:
+          DB: ${{ secrets.SUPABASE_DB_URL }}
+          PASS: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -o pipefail
+          name=living-things-db-$(date -u +%Y-%m-%d).dump.gpg
+          /usr/lib/postgresql/17/bin/pg_dump "$DB" --format=custom --no-owner --no-privileges \
+              --schema=public --schema=auth --schema=storage \
+            | gpg --batch --yes --symmetric --cipher-algo AES256 --passphrase-fd 3 -o "$name" 3<<<"$PASS"
+          test "$(stat -c %s "$name")" -gt 1000 || { echo "Backup is suspiciously small"; exit 1; }
+          ls -l "$name"
+          echo "NAME=$name" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.NAME }}
+          path: ${{ env.NAME }}
+          retention-days: 30
+          if-no-files-found: error
