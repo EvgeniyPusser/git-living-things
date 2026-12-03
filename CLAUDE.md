@@ -64,7 +64,9 @@
 ПРОДВИЖЕНИЕ (2026-12-03): серия из 6 постов о портале — docs/social/2026-12-portal-series.md (даты и что сделано там).
 LinkedIn — встроенное расписание LinkedIn (Метрикол для LinkedIn платный). В Метриколе подключена страница Holy Move —
 серию туда НЕ ставим; потом завести бизнес-страницу портала в Facebook вместо Holy Move и подключить в Метрикол.
-Личная страница Facebook — отложенные посты запрещены Facebook'ом, публикуем вручную в те же дни.
+Личная страница Facebook — отложенные посты запрещены Facebook'ом, публикуем вручную в те же дни. Напоминалки:
+Планировщик заданий Windows, задачи «LivingThings FB post 2…6» (8:55 в дни постов) запускают
+C:\Users\evgen\Documents\LivingThings-FB\fb-post.ps1 -N n: текст в буфер, открыть Facebook, подсказка. №1 сделан 3.12.
 Чистые адреса вместо помеченного Google evgeniypusser.github.io: traffic.living-things.org (traffic-engine),
 assembly.living-things.org (living-building-assembly); старые ссылки в постах LinkedIn заменены.
 
