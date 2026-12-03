@@ -3,7 +3,7 @@ import { domains, levels, types, properties, evidence, stages, relations, passpo
   attachmentCategories, attachmentLimits, houseProjectFields, houseProjectGroups, livingFields } from './taxonomy.js';
 import { domainResearch, foundationalResearch, territoryInterfaces, testRegistry, urbanPrototype } from './research.js';
 import { concreteStudy, examples, exampleDomain, exampleImagePath, guideCases, houseProjectExample } from './examples.js';
-import { genomeFor } from './genomes.js';
+import { layoutGenome, geneValue } from './genome.js';
 import { germ } from './germ.js';
 import { steps as tutorialSteps } from './tutorial.js';
 import { validateModel } from './house-model/graph.js';
@@ -465,16 +465,61 @@ async function exampleView(key) {
         '" download="' + attr(key) + '-data-template.csv">' + tr('exampleTemplate') + '</a>' : '') + '</div>'));
 }
 // The genome is the meaning of the passport: passport → genome → morphogenetic trap → persona.
-function genomePanel(id) {
-  const genome = genomeFor(id);
-  const steps = [['genomeStepPassport', '✓'], ['genomeStepGenome', genome ? '✓ ' + tr('genomeHas') : tr('genomeAhead')],
-    ['genomeStepTrap', tr('genomeAhead')], ['genomeStepPersona', tr('genomeAhead')]];
-  return panel('genomeTitle', '<ol class="genome-chain">' + steps.map(([key, state]) =>
-    '<li><strong>' + tr(key) + '</strong> <span class="muted">' + state + '</span></li>').join('') + '</ol>' +
-    (genome ? '<p>' + safeLink(genome.url, genome.title[language] + ' →') + '</p>' : '<p class="muted">' + tr('genomeNone') + '</p>') +
-    platformNote('genomeGerm', 's4'));
+// The genome of the passport (spec 2026-12-03-genome-on-portal): one formula for every object — nine germ sections,
+// a thousand addresses each — detailed inside by families and genes. Owner and admin discuss it until the owner accepts.
+const genomeStatuses = ['passport', 'norm', 'invented', 'unknown'];
+const platformNoteLink = (url, key) => '<p class="aside-link">' + safeLink(url, tr(key)) + '</p>';
+// The tutorial step whose answers feed a germ section — shown where the section is still empty.
+function feedingStep(section) {
+  return tutorialSteps.find(step => step.fields.some(field => section.passportFields.includes(field)));
 }
-function passportContent(passport) {
+function genomePanel(passport, genome) {
+  const state = genome ? tr('genomeState_' + genome.state) : tr('genomeAhead');
+  const chain = [['genomeStepPassport', '✓'], ['genomeStepGenome', state], ['genomeStepTrap', tr('genomeAhead')], ['genomeStepPersona', tr('genomeAhead')]];
+  const head = '<ol class="genome-chain">' + chain.map(([key, value]) =>
+    '<li><strong>' + tr(key) + '</strong> <span class="muted">' + value + '</span></li>').join('') + '</ol>';
+  if (!genome) return panel('genomeTitle', head + '<p class="muted">' + tr('genomeNone') + '</p>' + platformNote('genomeGerm', 's4'));
+  const data = genome.data;
+  const notes = genome.notes || [];
+  const notesFor = address => notes.filter(note => note.address === address);
+  const noteList = list => list.length ? '<ul class="genome-notes">' + list.map(note => '<li><b>' + text(note.name) + '</b> <span class="muted">' +
+    text(new Date(note.created).toLocaleString(language ? 'en' : 'ru')) + '</span><p class="preline">' + text(note.body) + '</p></li>').join('') + '</ul>' : '';
+  const sections = layoutGenome(data).map(({ section, base, families }) => {
+    const germSection = germ.find(item => item.key === section);
+    const count = families.reduce((sum, family) => sum + family.genes.length, 0);
+    const step = feedingStep(germSection);
+    const empty = '<p class="muted">' + tr('genomeEmpty') + (step ? ' «' + text(step.label[language]) + '»' +
+      (passport.editable ? ' — <a href="#/edit/' + attr(encodeURIComponent(passport.id)) + '">' + tr('edit') + '</a>' : '') : '') + '</p>';
+    // A section with remarks stays open, so a remark just sent is in view.
+    const discussed = families.some(family => family.genes.some(gene => notesFor(gene.address).length));
+    return '<details class="genome-section"' + (count ? '' : ' data-empty') + (discussed ? ' open' : '') + '><summary><span class="genome-address">' + base + '</span> ' +
+      text(germSection.label[language]) + ' <span class="muted">· ' + count + '</span></summary>' + (count ? families.map(family =>
+        '<h4><span class="genome-address">' + family.base + '</span> ' + text(family.label[language]) + '</h4>' +
+        '<div class="table-scroll" tabindex="0"><table class="genome-genes"><thead><tr><th>' + tr('genomeAddress') + '</th><th>' + tr('genomeGene') +
+        '</th><th>' + tr('genomeValue') + '</th><th>' + tr('genomeStatus') + '</th></tr></thead><tbody>' + family.genes.map(gene =>
+          '<tr id="gene-' + gene.address + '"><td class="genome-address">' + gene.address + '<br><span class="muted">' + text(gene.alias) + '</span></td><td>' +
+          text(language ? gene.en : gene.ru) + noteList(notesFor(gene.address)) + '</td><td>' + text(geneValue(gene, language)) + '</td><td>' +
+          '<span class="gene-status gene-' + attr(gene.status) + '">' + tr('genomeStatus_' + (genomeStatuses.includes(gene.status) ? gene.status : 'unknown')) + '</span>' +
+          (genome.canDiscuss ? ' <button type="button" class="link" data-action="genome-note-gene" data-address="' + gene.address + '">' + tr('genomeNoteFor') + '</button>' : '') +
+          '</td></tr>').join('') + '</tbody></table></div>').join('') : empty) + '</details>';
+  }).join('');
+  const options = '<option value="">' + tr('genomeNoteGeneral') + '</option>' + data.genes.map(gene =>
+    '<option value="' + gene.address + '">' + gene.address + ' · ' + text(language ? gene.en : gene.ru) + '</option>').join('');
+  const discussion = genome.canDiscuss ? '<div class="tight genome-discussion"><h3>' + tr('genomeNotes') + '</h3>' + noteList(notesFor(null)) +
+    '<form class="tight" data-form="genome-note" data-id="' + attr(passport.id) + '"><label>' + tr('genomeGene') + '<select name="address">' + options +
+    '</select></label>' + area('message', tr('genomeNotes'), '', 'required') + formStatus + '<div class="actions">' + submit('genomeSendNote') + '</div></form></div>' : '';
+  const ownerActions = genome.owner ? (genome.state === 'discussion' ? '<form class="tight notice" data-form="genome-accept" data-id="' + attr(passport.id) +
+    '"><label class="check"><input type="checkbox" name="sure" required> ' + tr('genomeAcceptCheck') + '</label>' + formStatus +
+    '<div class="actions">' + submit('genomeAccept') + '</div></form>' : genome.state === 'accepted' ?
+    '<div class="actions"><button type="button" class="secondary" data-action="genome-publish" data-id="' + attr(passport.id) + '" data-show="' +
+    (genome.public ? '' : '1') + '">' + tr(genome.public ? 'genomeHide' : 'genomeShow') + '</button></div>' : '') : '';
+  const totals = genomeStatuses.map(status => tr('genomeStatus_' + status) + ' ' + data.genes.filter(gene => gene.status === status).length).join(' · ');
+  return panel('genomeTitle', head + '<p>' + data.genes.length + ' · ' + totals + '</p>' +
+    (genome.state !== 'accepted' || !genome.public ? '<p class="muted">' + tr('genomePrivate') + '</p>' : '') +
+    '<div class="genome-sections">' + sections + '</div>' + discussion + ownerActions +
+    (data.calculations ? platformNoteLink(data.calculations, 'genomeCalculations') : '') + platformNote('genomeGerm', 's4'));
+}
+function passportContent(passport, genome = null) {
   const identity = [
     [tr('id'), passport.id], [tr('version'), passport.version], [tr('updated'), date(passport.updated)],
     [name(passportFields, 'author'), passport.author], [name(passportFields, 'organization'), passport.organization],
@@ -499,7 +544,7 @@ function passportContent(passport) {
       descriptionList(values.map(([key, [field]]) => [field[language], houseFields[key]])) + '</div>' : '';
   }).join('');
   return panel('identity', (passport.description ? '<p class="preline">' + text(passport.description) + '</p>' : '') + descriptionList(identity)) +
-    genomePanel(passport.id) +
+    genomePanel(passport, genome) +
     panel('living', claims || '<p class="muted">' + tr('noClaims') + '</p>') +
     (Object.keys(architectureFields).some(key => passport[key]) ? panel('architecture', fieldValues(passport, Object.keys(architectureFields))) : '') +
     (Object.keys(livingFields).some(key => livingValue(passport, key)) ? panel('livingCells',
@@ -516,7 +561,9 @@ async function passportView(id, version) {
   const heading = '<div class="page-top"><div class="tight">' +
     '<h1>' + text(passport.title) + '</h1><p class="muted">' + (version ? tr('versionView') + ' · ' + passport.version : recordLabel(passport)) + '</p></div>' +
     (version ? button('current', passportURL(id), true) : passport.editable ? button('edit', '#/edit/' + encodeURIComponent(id)) : '') + '</div>';
-  const content = passportContent(passport);
+  // The genome is read only for the current passport, never for an old version.
+  const genome = version ? null : (await api(endpoint + '/genome').catch(() => ({ genome: null }))).genome;
+  const content = passportContent(passport, genome);
   const links = passport.links.map(link => '<li>' + safeLink(link.url, link.title || link.url) + '</li>');
   if (version) return layout(location + heading + content + panel('files', links.length ?
     '<ul class="compact-list">' + links.join('') + '</ul>' : '<p class="muted">' + tr('noFiles') + '</p>'));
@@ -1076,6 +1123,15 @@ document.addEventListener('submit', event => {
       routeTo(passportURL(result.id));
     });
   }
+  if (kind === 'genome-note' || kind === 'genome-accept') {
+    transact(form, async () => {
+      const passportPath = 'passports/' + encodeURIComponent(id);
+      if (kind === 'genome-note') await api(passportPath + '/genome/notes', 'POST', { address: data.get('address'), message: data.get('message') });
+      else await api(passportPath + '/genome/accept', 'POST', {});
+      flash = kind === 'genome-note' ? 'sent' : 'saved';
+      await render({ keepScroll: true });
+    });
+  }
   if (kind === 'comment' || kind === 'file') {
     transact(form, async () => {
       if (kind === 'file') {
@@ -1129,6 +1185,23 @@ document.addEventListener('click', async event => {
   const control = event.target.closest('[data-action]');
   if (!control) return;
   const action = control.dataset.action;
+  if (action === 'genome-note-gene') {
+    const form = main.querySelector('[data-form="genome-note"]');
+    form.elements.address.value = control.dataset.address;
+    form.scrollIntoView({ block: 'center' });
+    form.elements.message.focus({ preventScroll: true });
+    return;
+  }
+  if (action === 'genome-publish') {
+    try {
+      await api('passports/' + encodeURIComponent(control.dataset.id) + '/genome/publish', 'POST', { show: control.dataset.show === '1' });
+      flash = 'saved';
+    } catch (error) {
+      flash = errorMessage(error);
+    }
+    await render({ keepScroll: true });
+    return;
+  }
   if (['step', 'step-next', 'step-back', 'steps-all'].includes(action)) {
     const form = control.closest('form');
     const order = ['overview', ...tutorialSteps.map(step => step.key)];

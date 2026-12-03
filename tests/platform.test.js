@@ -34,5 +34,5 @@ test('portal: platform strings in RU and EN', () => {
 test('portal: menu ends with the platform link; it uses platformURL', () => {
   const app = readFileSync('app.js', 'utf8');
   assert.match(app, /tr\('aboutTitle'\) \+ '<\/a><a href="' \+ attr\(platformURL\(\)\) \+ '">' \+ tr\('platformTitle'\) \+ '<\/a><\/nav>'/);
-  assert.equal((app.match(/platformNote\('/g) || []).length, 5, 'home, guide, test registry, About, passport genome');
+  assert.equal((app.match(/platformNote\('/g) || []).length, 6, 'home, guide, test registry, About, passport genome (with and without a genome)');
 });

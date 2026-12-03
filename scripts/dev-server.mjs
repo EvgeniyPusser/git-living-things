@@ -1,7 +1,7 @@
 import { createServer } from 'node:http';
 import { createHash, randomBytes, randomUUID, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
-import { createReadStream, mkdirSync } from 'node:fs';
+import { createReadStream, existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import { readFile, stat } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { pipeline } from 'node:stream/promises';
@@ -28,7 +28,11 @@ db.exec(
   'CREATE TABLE IF NOT EXISTS comments (id TEXT PRIMARY KEY, passport TEXT REFERENCES passports(id), author TEXT REFERENCES accounts(id), created TEXT, message TEXT);' +
   'CREATE INDEX IF NOT EXISTS passports_owner ON passports(owner);' +
   'CREATE INDEX IF NOT EXISTS files_passport ON files(passport);' +
-  'CREATE INDEX IF NOT EXISTS comments_passport ON comments(passport);'
+  'CREATE INDEX IF NOT EXISTS comments_passport ON comments(passport);' +
+  // Genome of a passport (spec 2026-12-03-genome-on-portal); the same rules as lt_genome_* in Supabase.
+  'CREATE TABLE IF NOT EXISTS genomes (passport TEXT PRIMARY KEY REFERENCES passports(id) ON DELETE CASCADE, state TEXT, public INTEGER, data TEXT, updated TEXT);' +
+  'CREATE TABLE IF NOT EXISTS genome_notes (id TEXT PRIMARY KEY, passport TEXT REFERENCES genomes(passport) ON DELETE CASCADE, address INTEGER, ' +
+  'author TEXT REFERENCES accounts(id) ON DELETE CASCADE, name TEXT, body TEXT, created TEXT);'
 );
 
 const sql = new Map();
@@ -42,6 +46,46 @@ const run = (query, ...args) => statement(query).run(...args);
 const hashPassword = promisify(scrypt);
 const digest = value => createHash('sha256').update(value).digest('hex');
 const now = () => new Date().toISOString();
+// Genomes written by scripts/genome-import.mjs (var/genomes/<passport>.json) join their passport here, once.
+const genomeFolder = resolve(root, 'var/genomes');
+if (existsSync(genomeFolder)) for (const file of readdirSync(genomeFolder).filter(name => name.endsWith('.json'))) {
+  const passport = file.slice(0, -5);
+  if (get('SELECT id FROM passports WHERE id=?', passport) && !get('SELECT passport FROM genomes WHERE passport=?', passport))
+    run("INSERT INTO genomes VALUES (?, 'discussion', 0, ?, ?)", passport, readFileSync(resolve(genomeFolder, file), 'utf8'), now());
+}
+const adminEmail = (process.env.LT_ADMIN_EMAIL || '').toLowerCase();
+async function genomeRoute(req, res, method, id, action, user) {
+  const genome = get('SELECT * FROM genomes WHERE passport=?', id);
+  const owner = Boolean(user) && record(id)?.owner === user.id;
+  const discuss = owner || (Boolean(user) && Boolean(adminEmail) && user.email?.toLowerCase() === adminEmail);
+  if (method === 'GET' && !action) {
+    if (!genome || !(discuss || (genome.state === 'accepted' && genome.public))) return json(res, { genome: null });
+    const notes = discuss ? all('SELECT id,address,name,body,created,author FROM genome_notes WHERE passport=? ORDER BY created', id)
+      .map(({ author, ...note }) => ({ ...note, mine: author === user.id })) : [];
+    return json(res, { genome: { state: genome.state, public: Boolean(genome.public), updated: genome.updated,
+      data: JSON.parse(genome.data), canDiscuss: discuss, owner, notes } });
+  }
+  requireValue(method === 'POST' && action, 404, 'missing');
+  requireValue(user, 401, 'signIn');
+  requireValue(genome, 404, 'missing');
+  const input = await body(req);
+  if (action === 'notes') {
+    requireValue(discuss, 403, 'forbidden');
+    const message = clean(input.message);
+    requireValue(message, 422, 'invalid');
+    const address = input.address === null || input.address === undefined || input.address === '' ? null : Number(input.address);
+    requireValue(address === null || JSON.parse(genome.data).genes.some(gene => gene.address === address), 422, 'invalid');
+    requireValue(get('SELECT count(*) AS n FROM genome_notes WHERE author=? AND created>?', user.id, new Date(Date.now() - 600000).toISOString()).n < 30, 429, 'rate');
+    run('INSERT INTO genome_notes VALUES (?,?,?,?,?,?,?)', randomUUID(), id, address, user.id, user.name || user.email, message, now());
+  } else {
+    requireValue(owner, 403, 'forbidden');
+    const changed = action === 'accept'
+      ? run("UPDATE genomes SET state='accepted', updated=? WHERE passport=? AND state='discussion'", now(), id)
+      : run("UPDATE genomes SET public=?, updated=? WHERE passport=? AND state='accepted'", input.show === true ? 1 : 0, now(), id);
+    requireValue(changed.changes, 422, 'invalid');
+  }
+  return json(res, { saved: true }, 201);
+}
 const origin = process.env.LIVING_THINGS_ORIGIN;
 const secure = origin?.startsWith('https://') ? '; Secure' : '';
 const uptimeCookie = 60 * 60 * 24 * 7;
@@ -420,6 +464,8 @@ async function api(req, res, url) {
   if (method === 'POST' && path === '/api/passports') {
     return json(res, { id: savePassport(await body(req), user) }, 201);
   }
+  const genomePath = /^\/api\/passports\/([a-f0-9-]{36})\/genome(?:\/(notes|accept|publish))?$/.exec(path);
+  if (genomePath) return genomeRoute(req, res, method, genomePath[1], genomePath[2], user);
   const match = /^\/api\/passports\/([a-f0-9-]{36})(?:\/(files|comments|versions)(?:\/([a-f0-9-]+))?)?$/.exec(path);
   requireValue(match, 404, 'missing');
   const [, id, section, itemId] = match;
@@ -490,7 +536,7 @@ const staticFiles = {
     ['/house-model/' + name + '.js', ['house-model/' + name + '.js', 'text/javascript']])),
   '/platform/': ['platform/index.html', 'text/html'], '/platform/index.html': ['platform/index.html', 'text/html'],
   '/germ.js': ['germ.js', 'text/javascript'],
-  '/genomes.js': ['genomes.js', 'text/javascript'],
+  '/genome.js': ['genome.js', 'text/javascript'],
   '/tutorial.js': ['tutorial.js', 'text/javascript'],
   '/taxonomy.js': ['taxonomy.js', 'text/javascript'], '/locale.js': ['locale.js', 'text/javascript'],
   '/buildings/urban-graph.html': ['buildings/urban-graph.html', 'text/html'],

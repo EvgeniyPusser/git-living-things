@@ -303,3 +303,22 @@ details.panel > summary h2 { display: inline; margin: 0; }
   .step-list, .genome-map { position: static; }
   .genome-map { order: 3; }
 }
+
+/* Genome in the passport (spec 2026-12-03-genome-on-portal). */
+.genome-address { font-family: ui-monospace, Consolas, monospace; font-variant-numeric: tabular-nums; }
+.genome-sections { display: grid; gap: .4rem; }
+.genome-section { border: 1px solid var(--line); border-radius: .45rem; padding: .45rem .7rem; }
+.genome-section > summary { cursor: pointer; font-weight: 650; }
+.genome-section[data-empty] > summary { color: var(--muted); font-weight: 500; }
+.genome-section h4 { margin: .8rem 0 .3rem; }
+.genome-genes { width: 100%; border-collapse: collapse; font-size: .92rem; }
+.genome-genes th, .genome-genes td { padding: .3rem .45rem; border-bottom: 1px solid var(--line); text-align: start; vertical-align: top; }
+.genome-genes td:first-child { white-space: nowrap; }
+.gene-status { font-size: .82rem; white-space: nowrap; }
+.gene-invented, .gene-unknown { color: var(--muted); }
+.gene-passport { color: var(--accent-dark); font-weight: 600; }
+.genome-notes { margin: .35rem 0 0; padding-inline-start: 1rem; font-size: .88rem; }
+.genome-notes p { margin: .1rem 0 .3rem; }
+.genome-genes th { white-space: nowrap; }
+.genome-genes button.link, .genome-discussion button.link { padding: 0; border: 0; background: none; color: var(--accent-dark);
+  font: inherit; font-size: .82rem; text-decoration: underline; cursor: pointer; }

@@ -1,0 +1,47 @@
+// Переносит геном объекта с genome.living-things.org в портал (spec 2026-12-03-genome-on-portal):
+// раскладывает гены по адресам (genome.js) и пишет
+//   supabase/genomes/<name>.sql   — вставка в lt_genomes (Женя выполняет в Supabase → SQL Editor);
+//   var/genomes/<passport>.json   — то же для локального сервера.
+// Запуск: node scripts/genome-import.mjs h-01
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { addressGenes } from '../genome.js';
+
+// Где стоят семейства: раздел зародыша и сотня внутри него (одобрено Женей 2026-12-03).
+export const objects = {
+  'h-01': {
+    data: '../living-things-genome/houses/h-01/data.js',
+    passport: '1b9cae28-9df7-45bd-b57a-645e5a733876',
+    // Воплощения и судьба (расчёты) пока на genome.living-things.org — это уже ячейка рождения, следующий этап.
+    calculations: 'https://genome.living-things.org/houses/h-01/',
+    place: {
+      H1: ['emergence', 1], H2: ['emergence', 2], H3: ['emergence', 3], H4: ['emergence', 4], H5: ['emergence', 5],
+      H6: ['emergence', 6], H7: ['functioning', 1], H8: ['functioning', 2], H10: ['growth', 1], H11: ['growth', 2],
+      H9: ['limit', 1]
+    }
+  }
+};
+
+export function buildGenome(name) {
+  const object = objects[name];
+  const source = JSON.parse(readFileSync(object.data, 'utf8').match(/const D = (\{.*\})/)[1]);
+  return {
+    object: name, calculations: object.calculations, families: source.families, place: object.place, sources: source.sources,
+    genes: addressGenes(source.genes, object.place)
+  };
+}
+
+if (process.argv[1]?.endsWith('genome-import.mjs')) {
+  const name = process.argv[2] || 'h-01';
+  const { passport } = objects[name];
+  const genome = buildGenome(name);
+  const json = JSON.stringify(genome);
+  if (json.includes('$genome$')) throw new Error('dollar tag inside the data');
+  writeFileSync('supabase/genomes/' + name + '.sql',
+    '-- Геном ' + name + ': ' + genome.genes.length + ' генов. Выполнить в Supabase → SQL Editor после миграции 20261203120000_genomes.sql.\n' +
+    '-- Повторный запуск обновляет гены и не трогает состояние и замечания.\n' +
+    "insert into public.lt_genomes (passport, state, data) values ('" + passport + "', 'discussion', $genome$" + json + '$genome$::jsonb)\n' +
+    'on conflict (passport) do update set data = excluded.data, updated = now();\n');
+  mkdirSync('var/genomes', { recursive: true });
+  writeFileSync('var/genomes/' + passport + '.json', json);
+  console.log(name + ': ' + genome.genes.length + ' genes → supabase/genomes/' + name + '.sql, var/genomes/' + passport + '.json');
+}

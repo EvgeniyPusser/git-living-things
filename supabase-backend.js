@@ -224,6 +224,24 @@ export async function downloadCloudFile(passportId, fileId, filename) {
   return signedUrl;
 }
 
+// Genome of a passport (spec 2026-12-03-genome-on-portal): lt_genome_* functions decide who may read and write.
+// Before the migration is run the function is missing (PGRST202): the passport simply has no genome yet.
+async function genomeApi(id, method, action, values) {
+  if (method === 'GET' && !action) {
+    const { data, error } = await client.rpc('lt_genome_get', { passport_id: id });
+    if (error?.code === 'PGRST202') return { genome: null };
+    return { genome: unwrap({ data, error }) };
+  }
+  if (method !== 'POST') throw new Error('missing');
+  if (action === 'notes') {
+    const gene = values.address === null || values.address === undefined || values.address === '' ? null : Number(values.address);
+    unwrap(await client.rpc('lt_genome_note', { passport_id: id, gene, message: clean(values.message) }));
+  } else if (action === 'accept') unwrap(await client.rpc('lt_genome_accept', { passport_id: id }));
+  else if (action === 'publish') unwrap(await client.rpc('lt_genome_publish', { passport_id: id, show: values.show === true }));
+  else throw new Error('missing');
+  return { saved: true };
+}
+
 export async function cloudApi(path, method = 'GET', values, signal) {
   const [route, search] = path.split('?');
   const [resource, id, section, version] = route.split('/');
@@ -256,6 +274,7 @@ export async function cloudApi(path, method = 'GET', values, signal) {
     unwrap(await client.from('lt_comments').insert({ passport: id, message: clean(values.message) }));
     return { saved: true };
   }
+  if (section === 'genome') return genomeApi(id, method, version, values);
   if ((method === 'POST' || method === 'PUT') && !section) return savePassport(values);
   if (method === 'GET' && id) return loadPassport(id, section === 'versions' ? version : null);
   if (method === 'GET') return listPassports(new URLSearchParams(search), signal);
