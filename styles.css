@@ -279,3 +279,27 @@ details.panel > summary h2 { display: inline; margin: 0; }
   .path { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .path li::after { display: none; }
 }
+
+/* Passport tutorial: step list | one step | genome map (spec 2026-12-03-passport-tutorial). */
+.tutorial { display: grid; grid-template-columns: minmax(11rem, 14rem) minmax(0, 1fr) minmax(10rem, 13rem); gap: 1rem; align-items: start; }
+.step-list, .genome-map { position: sticky; top: 1rem; }
+.step-list ol, .genome-map ol { margin: 0; padding: 0; list-style: none; display: grid; gap: .25rem; }
+.step-list button.link { display: block; width: 100%; padding: .3rem .4rem; border: 0; border-radius: .3rem; background: none;
+  color: var(--ink); font: inherit; text-align: start; cursor: pointer; }
+.step-list button.link:hover { background: var(--line); }
+.step-list button[aria-current] { font-weight: 700; color: var(--accent-dark); }
+.step-list button.done::after { content: ' ✓'; color: var(--accent-dark); }
+.tutorial.all .step-list li button[aria-current] { font-weight: inherit; color: var(--ink); }
+.genome-map li { padding-inline-start: 1.1rem; position: relative; color: var(--muted); }
+.genome-map li::before { content: '○'; position: absolute; inset-inline-start: 0; }
+.genome-map li.on { color: var(--ink); font-weight: 600; }
+.genome-map li.on::before { content: '●'; color: var(--accent-dark); }
+.step-question { font-size: 1.1rem; font-weight: 600; }
+.step-examples { border-inline-start: 3px solid var(--line); padding-inline-start: .8rem; }
+.step-examples ul { margin: .25rem 0 0; padding-inline-start: 1.1rem; color: var(--muted); }
+.tutorial-plan { display: grid; gap: .35rem; padding-inline-start: 1.3rem; }
+@media (max-width: 60rem) {
+  .tutorial { grid-template-columns: minmax(0, 1fr); }
+  .step-list, .genome-map { position: static; }
+  .genome-map { order: 3; }
+}

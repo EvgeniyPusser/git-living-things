@@ -7,7 +7,7 @@ import { dirname, resolve } from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
-import { domains, levels, types, properties, evidence, stages, relations, passportFields, claimFields, architectureFields,
+import { domains, levels, types, properties, evidence, stages, relations, passportFields, claimFields, architectureFields, livingFields,
   attachmentCategories, attachmentLimits } from '../taxonomy.js';
 import { researchFiles } from './research-files.mjs';
 import { examples, exampleImagePath, exampleThumbPath } from '../examples.js';
@@ -371,7 +371,7 @@ function catalog(params, user) {
   const ids = params.get('ids')?.split(',').slice(0, 4);
   return visible(user).map(row => flatten(row, user)).filter(item => {
     const haystack = [item.id, item.title, item.description, item.author, item.organization, item.composition, item.characteristics,
-      item.interfaces, ...Object.keys(architectureFields).map(key => item[key]), ...Object.values(item.details).flatMap(Object.values),
+      item.interfaces, ...Object.keys(architectureFields).map(key => item[key]), ...Object.keys(livingFields).map(key => item[key]), ...Object.values(item.details).flatMap(Object.values),
       ...item.claims.flatMap(claim => [...(properties[claim.property] || []), claim.mechanism, claim.effect])].join(' ').toLowerCase();
     return (!ids || ids.includes(item.id)) && (!domain || item.domains.includes(domain)) &&
       ['level', 'type', 'stage'].every(key => !params.get(key) || params.get(key) === item[key]) &&
@@ -491,6 +491,7 @@ const staticFiles = {
   '/platform/': ['platform/index.html', 'text/html'], '/platform/index.html': ['platform/index.html', 'text/html'],
   '/germ.js': ['germ.js', 'text/javascript'],
   '/genomes.js': ['genomes.js', 'text/javascript'],
+  '/tutorial.js': ['tutorial.js', 'text/javascript'],
   '/taxonomy.js': ['taxonomy.js', 'text/javascript'], '/locale.js': ['locale.js', 'text/javascript'],
   '/buildings/urban-graph.html': ['buildings/urban-graph.html', 'text/html'],
   '/buildings/urban-graph.css': ['buildings/urban-graph.css', 'text/css'],

@@ -11,44 +11,30 @@ export const houseProjectGroups = [
       supplyProject: [['Энергоснабжение, сети и ресурсы', 'Power, utilities and resources'],
         ['Перечислите системы, источники, потребителей, резервы и точки отключения. Укажите схемы и балансы.', 'List services, sources, loads, reserves and shutoff points. Identify diagrams and balances.']]
     }
-  },
-  {
-    label: ['Наблюдение, гомеостаз и Конституция', 'Observation, homeostasis and Constitution'],
-    fields: {
-      minimumSensors: [['Минимальный набор датчиков', 'Minimum sensor set'],
-        ['Для каждого сценария укажите канал, место, величину, единицы и частоту наблюдения. Опишите, как отличаете отказ датчика от изменения объекта.', 'For each scenario give each channel, location, quantity, units and sampling interval. Explain how you distinguish a sensor fault from a change in the object.']],
-      nervousSystem: [['Нервная система и журнал', 'Nervous system and event log'],
-        ['Проследите сигнал от датчика до контроллера, записи, действия и подтверждения результата. Опишите потерю питания и связи.', 'Trace the signal from sensor to controller, log, action and verification. Describe power and communication loss.']],
-      homeostasisMap: [['Карта гомеостаза', 'Homeostasis map'],
-        ['Для каждой функции укажите наблюдаемую величину, норму, признак отклонения, допустимую реакцию и критерий возврата.', 'For each function give the observed quantity, normal range, deviation trigger, permitted response and criterion for return.']],
-      homeostasisControl: [['Система поддержания гомеостаза', 'Homeostasis control system'],
-        ['Укажите контроллеры, исполнительные устройства, допустимые режимы, проверку результата и переход в безопасный режим.', 'Identify controllers, actuators, permissible modes, outcome checks and fallback modes.']],
-      constitution: [['Конституция объекта', 'Object Constitution'],
-        ['Запишите обязательные функции, ограничения, разрешённые действия и условия остановки или передачи решения человеку.', 'Record essential functions, constraints, allowed actions and conditions for stopping or handing decisions to a person.']],
-      ownerInterface: [['Связь с хозяином и обслуживающей командой', 'Owner and maintenance interface'],
-        ['Укажите, кому, по какому каналу и с какими данными приходит уведомление. Опишите права подтверждения, ручного вмешательства и изменения правил.', 'Specify recipients, channel and notification data. Describe approval, manual intervention and rule-change permissions.']],
-      ownerConstitution: [['Конституция отношений с хозяевами', 'Constitution for relations with owners'],
-        ['Укажите права владельцев, жильцов и службы обслуживания, пределы автономии дома, порядок согласования действий и правила доступа к данным, включая смену владельца.', 'Specify the rights of owners, occupants and maintainers, the limits of autonomy, approvals and data access, including transfer of ownership.']],
-      environmentInterface: [['Связь с окружающей средой', 'Environmental interfaces'],
-        ['Укажите внешние воздействия и обмен ресурсами. Разделите измеряемые условия и проектные допущения.', 'Specify external exposure and exchanges of resources. Distinguish measured conditions and design assumptions.']]
-    }
-  },
-  {
-    label: ['Повреждение, восстановление и развитие', 'Damage, recovery and development'],
-    fields: {
-      damageScenarios: [['Реакция на повреждение и разрушение', 'Response to damage and destruction'],
-        ['Разберите локальный отказ, каскадный отказ и потерю функции. Для каждого укажите обнаружение, изоляцию, резерв и передачу управления.', 'Cover local failure, cascading failure and loss of function. For each specify detection, isolation, backup and handover.']],
-      selfRecovery: [['Система самовосстановления', 'Self-recovery system'],
-        ['Укажите, что восстанавливается, кто или что действует, какие ресурсы нужны и какая проверка завершает восстановление.', 'Specify what recovers, who or what acts, required resources and the final recovery check.']],
-      morphogenesis: [['Морфогенез и изменение конфигурации', 'Morphogenesis and reconfiguration'],
-        ['Опишите исходную конфигурацию, правила изменения формы, последовательность действий, ограничения и допустимую конечную конфигурацию.', 'Describe the initial configuration, rules for shape changes, operation sequence, constraints and permissible final configuration.']],
-      lifecyclePlan: [['Планирование судьбы объекта', 'Lifecycle and future scenarios'],
-        ['Опишите ввод, эксплуатацию, обслуживание, модернизацию, смену назначения и разборку. Задайте триггер и ответственного для каждого существенного перехода.', 'Cover commissioning, operation, maintenance, upgrades, repurposing and disassembly. Give the trigger and owner for each major transition.']],
-      verificationPack: [['Доказательства, испытания и версии', 'Evidence, verification and revisions'],
-        ['Укажите, что задумано, рассчитано, испытано или работает. Привяжите критерии, протоколы, данные и дату к ревизии проекта.', 'Record what is proposed, simulated, tested or operational. Link acceptance criteria, protocols, data and date to the design revision.']]
-    }
   }
 ];
+
+// Cells of a living thing: general passport fields for every domain (the house passport was the model).
+// Free text in the author's own words; the genome is built from them later (spec 2026-12-03-passport-tutorial).
+export const livingFields = {
+  minimumSensors: { label: ['Минимальный набор датчиков', 'Minimum sensor set'], help: ['Для каждого сценария укажите канал, место, величину, единицы и частоту наблюдения. Опишите, как отличаете отказ датчика от изменения объекта.', 'For each scenario give each channel, location, quantity, units and sampling interval. Explain how you distinguish a sensor fault from a change in the object.'] },
+  nervousSystem: { label: ['Нервная система и журнал', 'Nervous system and event log'], help: ['Проследите сигнал от датчика до контроллера, записи, действия и подтверждения результата. Опишите потерю питания и связи.', 'Trace the signal from sensor to controller, log, action and verification. Describe power and communication loss.'] },
+  homeostasisMap: { label: ['Карта гомеостаза', 'Homeostasis map'], help: ['Для каждой функции укажите наблюдаемую величину, норму, признак отклонения, допустимую реакцию и критерий возврата.', 'For each function give the observed quantity, normal range, deviation trigger, permitted response and criterion for return.'] },
+  homeostasisControl: { label: ['Система поддержания гомеостаза', 'Homeostasis control system'], help: ['Укажите контроллеры, исполнительные устройства, допустимые режимы, проверку результата и переход в безопасный режим.', 'Identify controllers, actuators, permissible modes, outcome checks and fallback modes.'] },
+  constitution: { label: ['Конституция объекта', 'Object Constitution'], help: ['Запишите обязательные функции, ограничения, разрешённые действия и условия остановки или передачи решения человеку.', 'Record essential functions, constraints, allowed actions and conditions for stopping or handing decisions to a person.'] },
+  ownerInterface: { label: ['Связь с хозяином и обслуживающей командой', 'Owner and maintenance interface'], help: ['Укажите, кому, по какому каналу и с какими данными приходит уведомление. Опишите права подтверждения, ручного вмешательства и изменения правил.', 'Specify recipients, channel and notification data. Describe approval, manual intervention and rule-change permissions.'] },
+  ownerConstitution: { label: ['Конституция отношений с хозяевами', 'Constitution for relations with owners'], help: ['Укажите права владельцев, пользователей и службы обслуживания, пределы автономии объекта, порядок согласования действий и правила доступа к данным, включая смену владельца.', 'Specify the rights of owners, users and maintainers, the limits of autonomy, approvals and data access, including transfer of ownership.'] },
+  environmentInterface: { label: ['Связь с окружающей средой', 'Environmental interfaces'], help: ['Укажите внешние воздействия и обмен ресурсами. Разделите измеряемые условия и проектные допущения.', 'Specify external exposure and exchanges of resources. Distinguish measured conditions and design assumptions.'] },
+  damageScenarios: { label: ['Реакция на повреждение и разрушение', 'Response to damage and destruction'], help: ['Разберите локальный отказ, каскадный отказ и потерю функции. Для каждого укажите обнаружение, изоляцию, резерв и передачу управления.', 'Cover local failure, cascading failure and loss of function. For each specify detection, isolation, backup and handover.'] },
+  selfRecovery: { label: ['Система самовосстановления', 'Self-recovery system'], help: ['Укажите, что восстанавливается, кто или что действует, какие ресурсы нужны и какая проверка завершает восстановление.', 'Specify what recovers, who or what acts, required resources and the final recovery check.'] },
+  morphogenesis: { label: ['Морфогенез и изменение конфигурации', 'Morphogenesis and reconfiguration'], help: ['Опишите исходную конфигурацию, правила изменения формы, последовательность действий, ограничения и допустимую конечную конфигурацию.', 'Describe the initial configuration, rules for shape changes, operation sequence, constraints and permissible final configuration.'] },
+  lifecyclePlan: { label: ['Планирование судьбы объекта', 'Lifecycle and future scenarios'], help: ['Опишите ввод, эксплуатацию, обслуживание, модернизацию, смену назначения и разборку. Задайте триггер и ответственного для каждого существенного перехода.', 'Cover commissioning, operation, maintenance, upgrades, repurposing and disassembly. Give the trigger and owner for each major transition.'] },
+  verificationPack: { label: ['Доказательства, испытания и версии', 'Evidence, verification and revisions'], help: ['Укажите, что задумано, рассчитано, испытано или работает. Привяжите критерии, протоколы, данные и дату к ревизии проекта.', 'Record what is proposed, simulated, tested or operational. Link acceptance criteria, protocols, data and date to the design revision.'] },
+  situations: { label: ['Ситуации, которые могут случиться', 'Situations that can happen'], help: ['Что может произойти с объектом за его жизнь: нагрузки, погода, аварии, ошибки людей, отказы соседних систем. Своими словами, без чисел: что важно для вашего объекта.', 'What can happen to the object during its life: loads, weather, accidents, human error, failures of neighbouring systems. In your own words, no numbers needed: what matters for your object.'] },
+  materialsChange: { label: ['Как меняются свойства материалов', 'How material properties change'], help: ['Как материалы стареют, устают, набирают влагу, теряют или набирают прочность. Что можно заметить заранее.', 'How the materials age, fatigue, take up moisture, lose or gain strength. What can be noticed in advance.'] },
+  maintenance: { label: ['Текущий ремонт и обслуживание', 'Routine repair and maintenance'], help: ['Что приходится чинить и обслуживать регулярно, кто это делает и что объект мог бы делать сам.', 'What needs regular repair and service, who does it, and what the object could do by itself.'] },
+  wishes: { label: ['Улучшения: хотелось бы, но пока никак', 'Improvements: wanted, but not possible yet'], help: ['Что вы хотели бы, чтобы объект умел, но пока нет технологии, денег или знаний. Для генома это направление развития.', 'What you would like the object to do, but there is no technology, money or knowledge for it yet. For the genome this is the direction of development.'] }
+};
 
 export const houseProjectFields = Object.assign({}, ...houseProjectGroups.map(group => group.fields));
 
@@ -182,7 +168,8 @@ export const passportFields = {
   transfer: ['Условия переноса', 'Transfer conditions'],
   license: ['Лицензия', 'License'],
   changes: ['Описание изменений', 'Change summary'],
-  ...Object.fromEntries(Object.entries(architectureFields).map(([key, field]) => [key, field.label]))
+  ...Object.fromEntries(Object.entries(architectureFields).map(([key, field]) => [key, field.label])),
+  ...Object.fromEntries(Object.entries(livingFields).map(([key, field]) => [key, field.label]))
 };
 export const attachmentCategories = {
   cad: ['Модель AutoCAD / BIM (DWG, DXF, IFC)', 'AutoCAD / BIM model (DWG, DXF, IFC)'],

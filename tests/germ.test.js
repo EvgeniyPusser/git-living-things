@@ -28,5 +28,5 @@ test('germ: every field named exists in taxonomy.js', () => {
 test('germ: matches the platform table (spot check)', () => {
   assert.deepEqual(germ[0].label, ['Возникновение', 'Emergence']);
   assert.deepEqual(germ[7].text[1], 'minimum sensor set — what is not digitised can never be inherited');
-  assert.deepEqual(germ[8].houseFields, ['verificationPack']);
+  assert.deepEqual(germ[8].passportFields, ['verificationPack', 'dataProcedure', 'sources']);
 });

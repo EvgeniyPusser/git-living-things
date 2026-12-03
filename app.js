@@ -1,9 +1,11 @@
 import { strings } from './locale.js';
 import { domains, levels, types, properties, evidence, stages, relations, passportFields, claimFields, architectureFields,
-  attachmentCategories, attachmentLimits, houseProjectFields, houseProjectGroups } from './taxonomy.js';
+  attachmentCategories, attachmentLimits, houseProjectFields, houseProjectGroups, livingFields } from './taxonomy.js';
 import { domainResearch, foundationalResearch, territoryInterfaces, testRegistry, urbanPrototype } from './research.js';
 import { concreteStudy, examples, exampleDomain, exampleImagePath, guideCases, houseProjectExample } from './examples.js';
 import { genomeFor } from './genomes.js';
+import { germ } from './germ.js';
+import { steps as tutorialSteps } from './tutorial.js';
 import { validateModel } from './house-model/graph.js';
 import { suggestions, applySuggestion } from './house-model/suggest.js';
 
@@ -75,6 +77,8 @@ const options = (group, selected) => Object.entries(group).map(([key, label]) =>
 const select = (key, label, group, selected, placeholder = 'select') =>
   '<label>' + text(label) + '<select name="' + key + '" aria-label="' + attr(label) + '"><option value="">' + tr(placeholder) +
   '</option>' + options(group, selected) + '</select></label>';
+// Cells of a living thing; answers written before 2026-12-03 in a house project live in details.buildings.
+const livingValue = (passport, key) => passport[key] || passport.details?.buildings?.[key] || '';
 const passportArea = (passport, key) => area(key, name(passportFields, key), passport[key]);
 const notice = (message, error = false) =>
   '<p class="notice' + (error ? ' error' : '') + '" role="' + (error ? 'alert' : 'status') + '">' + text(tr(message)) + '</p>';
@@ -483,7 +487,8 @@ function passportContent(passport) {
       ...Object.keys(claimFields).map(key => [name(claimFields, key), claim[key]])]) + '</article>').join('');
   const specific = Object.entries(passport.details).map(([key, fields]) => {
     if (!Object.hasOwn(domains, key)) return '';
-    const values = Object.entries(fields).filter(([field, value]) => value && !Object.hasOwn(houseProjectFields, field));
+    const values = Object.entries(fields).filter(([field, value]) => value && !Object.hasOwn(houseProjectFields, field) &&
+      !Object.hasOwn(livingFields, field));
     return values.length ? '<div class="tight"><h3>' + domains[key].label[language] + '</h3>' +
       descriptionList(values.map(([field, value]) => [domains[key].fields[field]?.[language], value])) + '</div>' : '';
   }).join('');
@@ -497,6 +502,8 @@ function passportContent(passport) {
     genomePanel(passport.id) +
     panel('living', claims || '<p class="muted">' + tr('noClaims') + '</p>') +
     (Object.keys(architectureFields).some(key => passport[key]) ? panel('architecture', fieldValues(passport, Object.keys(architectureFields))) : '') +
+    (Object.keys(livingFields).some(key => livingValue(passport, key)) ? panel('livingCells',
+      descriptionList(Object.entries(livingFields).map(([key, field]) => [field.label[language], livingValue(passport, key)]))) : '') +
     panel('engineering', fieldValues(passport, engineeringKeys) + specific) +
     (houseProject ? panel('houseProject', houseProject) : '') +
     panel('origins', fieldValues(passport, originKeys));
@@ -668,36 +675,107 @@ async function loadHouseVariants(id, files) {
     return {}; // No variants: the editor works exactly as without a model.
   }
 }
-function editSections(passport, candidates) {
+// The editor is a tutorial (spec 2026-12-03-passport-tutorial): an overview, then one step per cell of a living thing.
+// One form, one save: steps are fieldsets shown one at a time; "show all" shows them all for experienced authors.
+function editorFields(passport, candidates) {
   const chosen = passport.domains || [];
-  const typesBlock = ['type', 'level', 'stage'].map(key => select(key, tr(key), taxonomy[key], passport[key])).join('');
   const domainEditor = Object.entries(domains).map(([key, config]) => '<label class="check"><input type="checkbox" name="domains" value="' + key +
     '"' + (chosen.includes(key) ? ' checked' : '') + '>' + config.label[language] + '</label>').join('');
-  return panel('identity', '<div class="grid-2">' +
-    '<div class="wide">' + input('title', tr('title'), passport.title, 'required maxlength="200"') + '</div>' +
-    input('author', name(passportFields, 'author'), passport.author, 'maxlength="4000"') +
-    input('organization', name(passportFields, 'organization'), passport.organization, 'maxlength="4000"') +
-    '<div class="wide">' + passportArea(passport, 'description') + '</div></div><div class="editor-options">' + typesBlock +
-    '</div><fieldset class="tight"><legend>' + tr('domain') + '</legend><div class="grid-2">' + domainEditor + '</div></fieldset>') +
-    panel('living', '<p class="muted">' + tr('claimHelp') + '</p><div class="tight" id="claim-list">' +
-      (passport.claims || [{}]).map(claimEditor).join('') + '</div><div>' + customButton('addClaim', 'add-claim') + '</div>') +
-    panel('architecture', '<p class="muted">' + tr('architectureHelp') + '</p><div class="grid-2">' +
-      Object.entries(architectureFields).map(([key, field]) => '<div class="architecture-field">' +
-        area(key, field.label[language], passport[key], 'aria-describedby="' + key + '-help"') +
-        '<p class="muted" id="' + key + '-help">' + text(field.help[language]) + '</p></div>').join('') + '</div>') +
-    panel('engineering', '<div class="grid-2">' + engineeringKeys.map(key => passportArea(passport, key)).join('') + '</div>') +
-    panel('domainFields', '<p class="muted">' + tr('specificHelp') + '</p>' + Object.entries(domains).map(([key, domain]) =>
+  const helped = (key, label, help, value, extra = '') => '<div class="architecture-field">' +
+    area(key, label, value, 'aria-describedby="' + key + '-help"') + '<p class="muted" id="' + key + '-help">' + text(help) + '</p>' + extra + '</div>';
+  const fields = {
+    title: '<div class="wide">' + input('title', tr('title'), passport.title, 'required maxlength="200"') + '</div>',
+    author: input('author', name(passportFields, 'author'), passport.author, 'maxlength="4000"'),
+    organization: input('organization', name(passportFields, 'organization'), passport.organization, 'maxlength="4000"'),
+    description: '<div class="wide">' + passportArea(passport, 'description') + '</div>',
+    domains: '<fieldset class="tight wide"><legend>' + tr('domain') + '</legend><div class="grid-2">' + domainEditor + '</div></fieldset>',
+    domainFields: '<div class="wide stack">' + Object.entries(domains).map(([key, domain]) =>
       '<fieldset class="tight" data-domain-fields="' + key + '"' + (chosen.includes(key) ? '' : ' hidden disabled') + '><legend>' + domain.label[language] +
       '</legend><div class="grid-2">' + Object.keys(domain.fields).filter(field => !Object.hasOwn(houseProjectFields, field)).map(field =>
         area('detail.' + key + '.' + field, name(domain.fields, field), passport.details?.[key]?.[field])).join('') + '</div>' +
       (key === 'buildings' ? '<div class="notice house-helper-note"><p>' + tr('houseHelperEditor') + '</p>' + houseHelperLink() + '</div>' +
-        houseProjectEditor(passport.details?.buildings) : '') + '</fieldset>').join('')) +
-    panel('origins', '<div class="grid-2">' + [...originKeys, 'changes'].map(key => passportArea(passport, key)).join('') + '</div>') +
-    panel('related', '<div id="relation-list" class="tight">' + (passport.relations || []).map(item => relationEditor(item, candidates)).join('') +
-      '</div>' + (candidates.length ? '<div>' + customButton('addRelation', 'add-relation') + '</div>' :
-        '<p class="muted">' + tr('relationHelp') + '</p>')) +
-    panel('files', '<p class="muted">' + tr(useCloud ? 'exampleCloudStorage' : 'exampleStorage') + '</p><div id="link-list" class="tight">' + (passport.links || []).map(linkEditor).join('') +
-      '</div><div>' + customButton('addLink', 'add-link') + '</div>');
+        houseProjectEditor(passport.details?.buildings) : '') + '</fieldset>').join('') + '</div>',
+    claims: '<div class="wide tight"><p class="muted">' + tr('claimHelp') + '</p><div class="tight" id="claim-list">' +
+      (passport.claims || [{}]).map(claimEditor).join('') + '</div><div>' + customButton('addClaim', 'add-claim') + '</div></div>',
+    relations: '<div class="wide tight"><h3>' + tr('related') + '</h3><div id="relation-list" class="tight">' +
+      (passport.relations || []).map(item => relationEditor(item, candidates)).join('') + '</div>' +
+      (candidates.length ? '<div>' + customButton('addRelation', 'add-relation') + '</div>' : '<p class="muted">' + tr('relationHelp') + '</p>') + '</div>',
+    files: '<div class="wide tight"><h3>' + tr('files') + '</h3><p class="muted">' + tr(useCloud ? 'exampleCloudStorage' : 'exampleStorage') +
+      '</p><div id="link-list" class="tight">' + (passport.links || []).map(linkEditor).join('') + '</div><div>' + customButton('addLink', 'add-link') + '</div></div>',
+    visibility: select('visibility', tr('visibility'), access, passport.visibility || 'private') + '<p class="muted">' + tr('accessHelp') + '</p>'
+  };
+  for (const key of ['type', 'level', 'stage']) fields[key] = select(key, tr(key), taxonomy[key], passport[key]);
+  for (const [key, field] of Object.entries(architectureFields)) fields[key] = helped(key, field.label[language], field.help[language], passport[key]);
+  for (const [key, field] of Object.entries(livingFields))
+    fields[key] = helped(key, field.label[language], field.help[language], livingValue(passport, key), houseVariant(key));
+  for (const key of Object.keys(passportFields)) fields[key] ??= passportArea(passport, key);
+  return fields;
+}
+// The genome sections (germ.js) that the passport already feeds: a section is on when any of its fields has text.
+function genomeMap() {
+  return '<aside class="genome-map panel tight" aria-labelledby="genome-map-heading"><h2 id="genome-map-heading">' + tr('genomeTitle') +
+    '</h2><p class="muted">' + tr('genomeMapHelp') + '</p><ol>' + germ.map(section => '<li data-germ="' + attr(section.key) + '">' +
+    text(section.label[language]) + '</li>').join('') + '</ol></aside>';
+}
+function tutorialSections(passport, candidates) {
+  const fields = editorFields(passport, candidates);
+  const isNew = !passport.id;
+  const stepLabel = (step, index) => (index + 1) + '. ' + text(step.label[language]);
+  const overview = '<section class="panel tight step" data-step="overview"><h2>' + tr('tutorialOverview') + '</h2><p>' + tr('tutorialIntro') +
+    '</p><ol class="path">' + pathStep('object', 'pathObject') + pathStep('genome', 'pathGenome') + pathStep('cell', 'pathCell') +
+    pathStep('personality', 'pathPersonality') + '</ol><ol class="tutorial-plan">' + tutorialSteps.map(step => '<li><b>' +
+    text(step.label[language]) + '</b> — ' + text(step.question[language]) + '</li>').join('') + '</ol>' +
+    '<div class="actions"><button class="primary" type="button" data-action="step" data-step="' + tutorialSteps[0].key + '">' +
+    tr('tutorialStart') + '</button></div></section>';
+  const sections = tutorialSteps.map((step, index) => '<section class="panel tight step" data-step="' + attr(step.key) + '" hidden><h2>' +
+    stepLabel(step, index) + '</h2><p class="step-question">' + text(step.question[language]) + '</p>' +
+    (step.examples.length ? '<div class="step-examples"><p class="eyebrow">' + tr('tutorialExamples') + '</p><ul>' +
+      step.examples.map(example => '<li>' + text(example[language]) + '</li>').join('') + '</ul></div>' : '') +
+    (step.key === 'body' ? '<p class="muted">' + tr('livingCellsHelp') + '</p>' : '') +
+    '<div class="grid-2">' + step.fields.map(key => fields[key]).join('') + '</div></section>').join('');
+  const list = '<nav class="step-list panel tight" aria-label="' + attr(tr('tutorialSteps')) + '"><ol>' +
+    (isNew ? '<li><button type="button" class="link" data-action="step" data-step="overview">' + tr('tutorialOverview') + '</button></li>' : '') +
+    tutorialSteps.map((step, index) => '<li><button type="button" class="link" data-action="step" data-step="' + attr(step.key) + '">' +
+      stepLabel(step, index) + '</button></li>').join('') + '</ol><button type="button" class="secondary" data-action="steps-all">' +
+    tr('tutorialAll') + '</button></nav>';
+  return '<div class="tutorial" data-start="' + (isNew ? 'overview' : 'list') + '">' + list + '<div class="steps stack">' + overview + sections +
+    '<div class="step-nav actions" hidden><button type="button" class="secondary" data-action="step-back">' + tr('tutorialBack') +
+    '</button><button type="button" class="secondary" data-action="step-next">' + tr('tutorialSkip') + '</button>' +
+    '<button type="button" class="primary" data-action="step-next">' + tr('tutorialNext') + '</button></div></div>' + genomeMap() + '</div>';
+}
+// Which step holds a form control; the order of tutorialSteps, then "overview".
+const stepOf = control => control.closest('[data-step]')?.dataset.step;
+function showStep(form, key) {
+  const tutorial = form.querySelector('.tutorial');
+  tutorial.classList.remove('all');
+  for (const section of form.querySelectorAll('section.step')) section.hidden = section.dataset.step !== key;
+  form.querySelector('.step-nav').hidden = key === 'overview';
+  for (const item of form.querySelectorAll('.step-list [data-step]')) {
+    if (item.dataset.step === key) item.setAttribute('aria-current', 'step');
+    else item.removeAttribute('aria-current');
+  }
+  form.dataset.step = key;
+}
+function showAllSteps(form) {
+  form.querySelector('.tutorial').classList.add('all');
+  for (const section of form.querySelectorAll('section.step')) section.hidden = section.dataset.step === 'overview';
+  form.querySelector('.step-nav').hidden = true;
+}
+// Ticks in the step list and lit sections in the genome map, from what is written in the form.
+function updateTutorial(form) {
+  const filled = control => control.type === 'checkbox' ? control.checked : (control.value || '').trim() !== '';
+  const has = name => [...form.elements].some(control => control.name === name && !control.disabled && filled(control));
+  for (const step of tutorialSteps) {
+    const section = form.querySelector('section[data-step="' + step.key + '"]');
+    // visibility always has a value (private by default), so it does not count as an answer
+    const done = [...section.querySelectorAll('input,textarea,select')].some(control => control.name && control.name !== 'visibility' &&
+      !control.disabled && filled(control));
+    form.querySelector('.step-list [data-step="' + step.key + '"]')?.classList.toggle('done', done);
+  }
+  for (const section of germ) {
+    form.querySelector('[data-germ="' + section.key + '"]')?.classList.toggle('on',
+      [...section.passportFields, ...section.houseFields.map(key => 'detail.buildings.' + key)].some(has));
+  }
 }
 function claimEditor(item = {}) {
   return rowEditor('claim', tr('claim'), select('property', tr('property'), properties, item.property) +
@@ -749,9 +827,8 @@ function editorPage(passport, candidates) {
   const label = id ? 'edit' : 'create';
   return layout(crumbs(catalogLink + tr('catalog') + '</a>', tr(label)) + '<h1>' + tr(label) + '</h1>' +
     '<p class="muted">' + tr('editorHelp') + '</p><form class="stack" data-form="passport" data-id="' + attr(id) +
-    '" data-version="' + attr(passport.version) + '">' + editSections(passport, candidates) +
-    '<div class="panel tight">' + select('visibility', tr('visibility'), access, passport.visibility || 'private') +
-    '<p class="muted">' + tr('accessHelp') + '</p>' + formStatus +
+    '" data-version="' + attr(passport.version) + '">' + tutorialSections(passport, candidates) +
+    '<div class="panel tight">' + formStatus +
     '<div class="actions">' + submit('saveDraft', true, 'value="draft"') +
     submit(passport.status === 'published' ? 'savePublished' : 'publish', false, 'value="published"') +
     button('cancel', id ? passportURL(id) : '#/catalog', true) + '</div></div></form>');
@@ -869,7 +946,13 @@ async function render({ focus = false, keepScroll = false } = {}) {
   flash = '';
   if (alert) main.firstElementChild.insertAdjacentHTML('afterbegin', notice(alert));
   const editor = main.querySelector('[data-form=passport]');
-  if (editor) syncEditor(editor);
+  if (editor) {
+    syncEditor(editor);
+    const start = editor.querySelector('.tutorial').dataset.start;
+    if (start === 'overview') showStep(editor, 'overview');
+    else showAllSteps(editor);
+    updateTutorial(editor);
+  }
   document.title = (main.querySelector('h1')?.textContent || tr('catalog')) + (route ? ' · Living Things' : '');
   if (focus) {
     main.focus({ preventScroll: true });
@@ -982,7 +1065,11 @@ document.addEventListener('submit', event => {
     const status = event.submitter?.value || 'draft';
     transact(form, async () => {
       const values = editorData(form, status);
-      const result = await api(id ? 'passports/' + encodeURIComponent(id) : 'passports', id ? 'PUT' : 'POST', values);
+      const result = await api(id ? 'passports/' + encodeURIComponent(id) : 'passports', id ? 'PUT' : 'POST', values).catch(error => {
+        const step = { publicationFields: 'about', publicationClaims: 'evidence' }[error.message];
+        if (step) showStep(form, step);
+        throw error;
+      });
       flash = 'saved';
       // A new house lands on the helper panel, so its author sees the helper right away.
       scrollToHouse = !id && values.domains.includes('buildings');
@@ -1016,8 +1103,21 @@ document.addEventListener('change', event => {
     for (const control of main.querySelectorAll('[name=compare]')) control.disabled = comparisonsFull(control);
     return;
   }
-  if (field.form?.dataset.form === 'passport') syncEditor(field.form);
+  if (field.form?.dataset.form === 'passport') {
+    syncEditor(field.form);
+    updateTutorial(field.form);
+  }
 });
+document.addEventListener('input', event => {
+  if (event.target.form?.dataset.form === 'passport') updateTutorial(event.target.form);
+});
+// A required field on a hidden step (the title) would block saving without a word: open its step first.
+document.addEventListener('invalid', event => {
+  const form = event.target.form;
+  if (form?.dataset.form !== 'passport') return;
+  const step = stepOf(event.target);
+  if (step && form.querySelector('section[data-step="' + step + '"]').hidden) showStep(form, step);
+}, true);
 function applyTheme() {
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
   document.querySelector('meta[name="theme-color"]').content = dark ? '#111315' : '#13263a';
@@ -1029,10 +1129,20 @@ document.addEventListener('click', async event => {
   const control = event.target.closest('[data-action]');
   if (!control) return;
   const action = control.dataset.action;
+  if (['step', 'step-next', 'step-back', 'steps-all'].includes(action)) {
+    const form = control.closest('form');
+    const order = ['overview', ...tutorialSteps.map(step => step.key)];
+    const at = order.indexOf(form.dataset.step || 'overview');
+    if (action === 'steps-all') showAllSteps(form);
+    else showStep(form, action === 'step' ? control.dataset.step :
+      order[Math.min(order.length - 1, Math.max(0, at + (action === 'step-next' ? 1 : -1)))]);
+    form.scrollIntoView({ block: 'start' });
+    return;
+  }
   if (['house-insert', 'house-append', 'house-hide'].includes(action)) {
     const key = control.dataset.field;
     const box = control.closest('.house-variant');
-    const field = main.querySelector('[name="detail.buildings.' + key + '"]');
+    const field = main.querySelector('[name="' + key + '"]') || main.querySelector('[name="detail.buildings.' + key + '"]');
     if (action === 'house-hide' || !field) return box.remove();
     const mode = action === 'house-insert' ? 'insert' : 'append';
     const before = field.value;

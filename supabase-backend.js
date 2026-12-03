@@ -1,5 +1,5 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0/+esm';
-import { architectureFields, attachmentCategories, claimFields, domains, passportFields, properties } from './taxonomy.js';
+import { architectureFields, livingFields, attachmentCategories, claimFields, domains, passportFields, properties } from './taxonomy.js';
 
 const client = createClient('https://ojrkjqzgusanpmxnjuxa.supabase.co', 'sb_publishable_49T1pFfTmlCXRwZIi5cyKw_tk12WK6k', {
   auth: { flowType: 'pkce' }
@@ -108,7 +108,7 @@ async function listPassports(params, signal) {
   return rows.map(row => passport(row)).filter(item => {
     const people = [item.author, item.organization].join(' ').toLowerCase();
     const haystack = [item.id, item.title, item.description, item.composition, item.characteristics, item.interfaces, people,
-      ...Object.keys(architectureFields).map(key => item[key]), ...Object.values(item.details).flatMap(value => Object.values(value || {})),
+      ...Object.keys(architectureFields).map(key => item[key]), ...Object.keys(livingFields).map(key => item[key]), ...Object.values(item.details).flatMap(value => Object.values(value || {})),
       ...item.claims.flatMap(claim => [...(properties[claim.property] || []), claim.mechanism, claim.effect])].join(' ').toLowerCase();
     return (!domain || item.domains.includes(domain)) && words.every(word => haystack.includes(word)) &&
       (!person || people.includes(person)) && ['type', 'level', 'stage'].every(key => match(item[key], params.get(key))) &&

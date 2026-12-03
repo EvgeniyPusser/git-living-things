@@ -353,5 +353,19 @@ export const strings = {
   pathObject: ['Твой объект', 'Your object'],
   pathGenome: ['Геном', 'Genome'],
   pathCell: ['Ячейка рождения', 'Birth cell'],
-  pathPersonality: ['Личность', 'Personality']
+  pathPersonality: ['Личность', 'Personality'],
+  livingCells: ['Живая вещь', 'Living thing'],
+  livingCellsHelp: ['Ячейки живой вещи. Пишите своими словами, без чисел: из этих ответов потом делается геном объекта.',
+    'Cells of a living thing. Write in your own words, no numbers needed: the object’s genome is built from these answers later.'],
+  tutorialOverview: ['Общая картина', 'The whole picture'],
+  tutorialIntro: ['Паспорт — первый шаг пути вашего объекта. Мы пройдём по ячейкам живой вещи: в каждой один вопрос. Пишите своими словами, без чисел; любой шаг можно пропустить и вернуться. Из ответов мы потом сделаем геном, обоснуем его и покажем вам.',
+    'The passport is the first step on your object’s path. We go through the cells of a living thing, one question each. Write in your own words, no numbers needed; skip any step and come back. From your answers we then build the genome, explain it and show it to you.'],
+  tutorialStart: ['Начать', 'Start'],
+  tutorialSteps: ['Шаги паспорта', 'Passport steps'],
+  tutorialAll: ['Показать всё одной формой', 'Show everything as one form'],
+  tutorialBack: ['Назад', 'Back'],
+  tutorialSkip: ['Пропустить', 'Skip'],
+  tutorialNext: ['Дальше', 'Next'],
+  tutorialExamples: ['Примеры — для подсказки', 'Examples — just a hint'],
+  genomeMapHelp: ['Какие разделы генома уже питает ваш паспорт.', 'Which genome sections your passport already feeds.']
 };
