@@ -35,6 +35,8 @@ test('page links only http sources and lets Enter open links', () => {
 });
 
 test('H-01 genome tab links to the F-01 genome', () => {
-  assert.ok(readFileSync('app.js', 'utf8').includes('genome/walls/f-01/'));
+  const app = readFileSync('app.js', 'utf8');
+  const link = app.indexOf('genome/walls/f-01/'), frame = app.indexOf('<iframe class="genome-visual"');
+  assert.ok(link > 0 && link < frame, 'the F-01 link stands above the long H-01 visualisation');
   assert.equal(strings.genomeWallF01.length, 2);
 });
