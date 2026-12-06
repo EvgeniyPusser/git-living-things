@@ -11,6 +11,10 @@
 #    How to open and restore a backup: docs/database-backup.md
 #    Attached files (Supabase Storage) are NOT in this backup — only the database.
 #
+# 3) kids-pictures: a letter to evgenii@living-things.org with every picture of the kids' site that became
+#    visible to others in the last 24 hours (scripts/kids-daily-pictures.mjs). No new pictures — no letter.
+#    One-time setup: secret SMTP_PASSWORD — the password of the evgenii@living-things.org mailbox.
+#
 # Run by hand: Actions → "Database: keep awake and back up" → Run workflow.
 # GitHub pauses scheduled runs after 60 days without commits; then press "Enable workflow".
 name: "Database: keep awake and back up"
@@ -71,3 +75,39 @@ jobs:
           path: ${{ env.NAME }}
           retention-days: 30
           if-no-files-found: error
+
+  kids-pictures:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the secrets are set
+        env:
+          DB: ${{ secrets.SUPABASE_DB_URL }}
+          SMTP: ${{ secrets.SMTP_PASSWORD }}
+        run: |
+          test -n "$DB" || { echo "Secret SUPABASE_DB_URL is missing (see the top of this file)"; exit 1; }
+          test -n "$SMTP" || { echo "Secret SMTP_PASSWORD is missing (see the top of this file)"; exit 1; }
+      - name: Pictures that became visible in the last 24 hours
+        env:
+          DB: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          psql "$DB" -At -v ON_ERROR_STOP=1 -o pictures.json -c "
+            select json_build_object(
+              'items', coalesce((select json_agg(json_build_object('id', w.id, 'title', w.data->>'title', 'nickname', s.nickname,
+                  'className', c.name, 'school', c.school, 'state', w.picture_state, 'type', w.picture_type,
+                  'data', encode(w.picture, 'base64')) order by w.picture_at)
+                from kids_works w join kids_students s on s.id = w.author join kids_classes c on c.id = w.class
+                where w.status = 'published' and not w.hidden and w.picture is not null
+                  and w.picture_state in ('clear', 'approved')
+                  and (w.picture_at > now() - interval '1 day' or w.updated > now() - interval '1 day')), '[]'),
+              'waiting', (select count(*) from kids_works where status = 'published' and picture_state = 'face'))"
+          ls -l pictures.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Send the letter
+        env:
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+        run: |
+          npm install --no-save --no-package-lock nodemailer@6.9.16
+          node scripts/kids-daily-pictures.mjs pictures.json
