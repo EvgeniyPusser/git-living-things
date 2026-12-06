@@ -377,6 +377,7 @@ scripts/dev-server.mjs. Проверено в Chrome: 34 карточки, ши�
   https://transparencyreport.google.com/safe-browsing/search?url=genome.living-things.org
   Урок: никаких мгновенных переадресаций на сайтах living-things.org. В форме Request review поле текста
   работает только после галочки «All issues were fixed».
+  Сделано 2026-12-06: Safe Browsing по genome.living-things.org — статус 1 (опасного не найдено), пометка снята.
 - Пройти регистрацию и паспорт на телефоне.
 - Общий проход по дизайну.
 
