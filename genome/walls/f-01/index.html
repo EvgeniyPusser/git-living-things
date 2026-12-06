@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Living Things — Genome of wall F-01</title>
+<style>
+  :root { --bg:#101216; --panel:#171a20; --line:#2a2f38; --text:#e4e6ea; --muted:#8f96a3;
+    --passport:#58ba6c; --norm:#7fb2ff; --invented:#e0b45c; --unknown:#e06464; --hi:#2b3a52; }
+  [data-theme="light"] { --bg:#f6f5f1; --panel:#fff; --line:#dcd9d1; --text:#1d1f23; --muted:#646a74;
+    --passport:#2f8f46; --norm:#2b6fd6; --invented:#a8741a; --unknown:#c03b3b; --hi:#e3ecfb; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif; }
+  header { position:sticky; top:0; z-index:5; background:var(--bg); border-bottom:1px solid var(--line); display:flex; gap:12px; align-items:center; padding:10px 24px; flex-wrap:wrap; }
+  header b { flex:1; } header a { color:var(--muted); text-decoration:none; font-size:14px; }
+  button { background:var(--panel); color:var(--text); border:1px solid var(--line); border-radius:4px; padding:6px 12px; font:inherit; font-size:14px; cursor:pointer; }
+  a { color:var(--norm); }
+  main { max-width:1280px; margin:0 auto; padding:20px 24px 40px; }
+  h1 { font-size:30px; margin:6px 0 4px; } h2 { font-size:19px; margin:0 0 4px; } h3 { font-size:14px; margin:14px 0 6px; color:var(--muted); font-weight:600; }
+  .sub { color:var(--muted); margin:0 0 10px; max-width:900px; }
+  .stats { display:flex; gap:28px; flex-wrap:wrap; margin:14px 0; }
+  .stats div { font-size:30px; font-weight:700; line-height:1.1; } .stats span { display:block; color:var(--muted); font-size:13px; font-weight:400; }
+  .legend { display:flex; gap:10px; flex-wrap:wrap; font-size:13px; color:var(--muted); margin:4px 0 16px; }
+  .cols { display:grid; grid-template-columns:1fr 1.25fr 1.25fr; gap:18px; align-items:start; }
+  .cols > * { min-width:0; }
+  @media (max-width:980px) { .cols { grid-template-columns:minmax(0,1fr); } main { padding:16px; } header { padding:10px 16px; } }
+  @media (max-width:600px) { header b { flex:1 1 100%; } h1 { font-size:24px; } .stats { gap:18px; } }
+  .col > p { color:var(--muted); font-size:13px; margin:0 0 8px; }
+  .item { background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:9px 12px; margin:0 0 8px; cursor:pointer; overflow-wrap:anywhere; }
+  .item:focus { outline:2px solid var(--norm); }
+  .item.sel { border-color:var(--text); box-shadow:0 0 0 1px var(--text); }
+  .item.rel { background:var(--hi); }
+  .item.dim { opacity:.35; }
+  .item .addr { color:var(--muted); font-variant-numeric:tabular-nums; font-size:12.5px; margin-right:6px; }
+  .item .what { color:var(--muted); font-size:13px; margin:2px 0 0; }
+  .vals { list-style:none; margin:6px 0 0; padding:0; font-size:13px; }
+  .vals li { margin:2px 0; }
+  .st, .tag { display:inline-block; font-size:11px; padding:0 6px; border-radius:3px; border:1px solid; white-space:nowrap; margin-right:4px; }
+  .st.passport{color:var(--passport)} .st.norm{color:var(--norm)} .st.invented{color:var(--invented)} .st.unknown{color:var(--unknown)}
+  .tag { color:var(--muted); border-color:var(--line); }
+  .tag.project { color:var(--unknown); border-color:var(--unknown); } .tag.free { color:var(--passport); border-color:var(--passport); }
+  .chips { margin:6px 0 0; font-size:13px; } .chips b { color:var(--muted); font-weight:600; }
+  .chip { display:inline-block; max-width:100%; border:1px solid var(--line); border-radius:3px; padding:0 6px; margin:2px 4px 2px 0; }
+  .st, .tag { max-width:100%; white-space:normal; }
+  body { overflow-x:hidden; }
+  .note { color:var(--muted); font-size:13px; } #error { color:var(--unknown); }
+</style>
+</head>
+<body>
+<header>
+  <b>Living Things · <span data-t="Геном стены|Wall genome"></span></b>
+  <a id="platformLink" data-t="Что такое зачаток и цифровая ДНК|What the germ and digital DNA are"></a>
+  <button id="lang">Русский</button>
+  <button id="theme">Dark</button>
+</header>
+<main>
+  <h1 data-t="Геном стены F-01|Genome of wall F-01"></h1>
+  <p class="sub" id="intro"></p>
+  <p class="sub" id="layers"></p>
+  <p id="error"></p>
+  <div class="stats" id="stats"></div>
+  <div class="legend" id="legend"></div>
+  <div class="cols">
+    <section class="col"><h2 data-t="Цели|Goals"></h2><p data-t="К чему стена стремится. Проектные меняются только с согласия владельца.|What the wall strives for. Project goals change only with the owner's consent."></p><div id="goals"></div></section>
+    <section class="col"><h2 data-t="Модули|Modules"></h2><p data-t="Стандартные «движения» клеток стены. Модуль собран из белков и включается сигналом.|Standard 'moves' of the wall's cells. A module is built of proteins and switched on by a signal."></p><div id="modules"></div></section>
+    <section class="col"><h2 data-t="Белки|Proteins"></h2><p data-t="Детали с одним умением. Из них собраны модули.|Parts with one ability. Modules are built of them."></p><div id="proteins"></div></section>
+  </div>
+  <p class="note" id="hint"></p>
+</main>
+<script type="module">
+import { related } from './links.js';
+
+const $ = id => document.getElementById(id);
+const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } },
+  set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
+let RU = (new URLSearchParams(location.search).get('lang') || store.get('lt-language') || store.get('lt-lang')) === 'ru';
+let THEME = store.get('lt-theme') || 'light';
+let G = null, sel = null;
+const t = (ru, en) => RU ? ru : en;
+const pick = pair => Array.isArray(pair) ? (RU ? pair[0] : pair[1]) : String(pair ?? '');
+const esc = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+const httpLink = s => /^https?:\/\//i.test(s || '');
+const fmt = x => Number(x).toLocaleString(RU ? 'ru-RU' : 'en-GB', { maximumFractionDigits: 3 });
+const STATUS = { passport: ['из паспорта', 'from the passport'], norm: ['с источником', 'sourced'],
+  invented: ['придумано', 'invented'], unknown: ['открытый вопрос', 'open question'] };
+const KIND = { structural: ['Несущие', 'Structural'], channel: ['Каналы', 'Channels'], receptor: ['Рецепторы (датчики)', 'Receptors (sensors)'],
+  enzyme: ['Ферменты', 'Enzymes'], motor: ['Моторные', 'Motor'], signal: ['Сигнальные', 'Signal'], storage: ['Запасающие', 'Storage'] };
+const TYPE = { grow: ['нарастить', 'grow'], remove: ['убрать', 'remove'], attach: ['сцепить', 'attach'], move: ['сдвинуть', 'move'],
+  fuse: ['срастить', 'fuse'], rebuild: ['перестроить', 'rebuild'] };
+const byId = id => G.entries.find(e => e.id === id);
+const name = id => { const e = byId(id); return e ? `<span class="chip">${id} ${esc(t(e.ru, e.en))}</span>` : `<span class="chip">${id}</span>`; };
+
+function valueText(v) {
+  if (v === null || v === undefined) return '—';
+  if (typeof v === 'object') return `${fmt(v.min)} … ${fmt(v.max)}`;
+  return typeof v === 'number' ? fmt(v) : esc(v);
+}
+function values(e) {
+  if (!e.values?.length) return '';
+  return '<ul class="vals">' + e.values.map(v => `<li><span class="st ${esc(v.status)}">${esc(pick(STATUS[v.status]))}</span>` +
+    `${esc(pick(v.name))}: <b>${valueText(v.value)}</b> ${esc(v.unit || '')}` +
+    (httpLink(v.source) ? ` · <a href="${esc(v.source)}" target="_blank" rel="noopener">${t('источник', 'source')}</a>` : '') + '</li>').join('') + '</ul>';
+}
+function part(p) {
+  if (p === 'OPEN') return `<span class="chip">${t('открыто', 'open')}</span>`;
+  if (p && Array.isArray(p.oneOf)) return `<span class="chip">${t('одно из', 'one of')}: ${p.oneOf.map(name).join(' ')}</span>`;
+  return name(p);
+}
+function signal(s) {
+  if (s === 'OPEN' || !s) return `<span class="chip">${t('открыто', 'open')}</span>`;
+  if (s.receptor !== undefined) return name(s.receptor);
+  if (s.goal !== undefined) return t('смена цели ', 'change of goal ') + name(s.goal);
+  return '';
+}
+const card = (e, body) => `<div class="item" tabindex="0" data-id="${e.id}"><span class="addr">${e.id}</span><b>${esc(t(e.ru, e.en))}</b>${body}</div>`;
+
+function render() {
+  document.querySelectorAll('[data-t]').forEach(el => { const [ru, en] = el.dataset.t.split('|'); el.textContent = t(ru, en); });
+  document.documentElement.lang = RU ? 'ru' : 'en';
+  document.documentElement.dataset.theme = THEME;
+  $('lang').textContent = RU ? 'English' : 'Русский';
+  $('theme').textContent = THEME === 'dark' ? t('Светлая', 'Light') : t('Тёмная', 'Dark');
+  $('platformLink').href = '/platform/?lang=' + (RU ? 'ru' : 'en') + '#s4';
+  $('intro').innerHTML = t(
+    'Стена F-01 — первая из двенадцати фасадных панелей F-01…F-12 дома Living House H-01 (из паспорта: сменная ненесущая панель с дренированной полостью). У неё свой геном, как у митохондрии: стену можно поставить в любой дом.',
+    'Wall F-01 is the first of twelve facade panels F-01…F-12 of Living House H-01 (from the passport: a replaceable non-loadbearing panel with a drained cavity). It has its own genome, like a mitochondrion: the wall can go into any house.');
+  $('layers').innerHTML = t(
+    'Геном говорит, <b>что стена может</b> (белки и модули) и <b>к чему стремится</b> (цели). Как именно она решает в каждый момент — по погоде, по просьбам хозяина — в геноме не записано: этому она учится в ячейке рождения и в жизни. Нажмите на любой белок, модуль или цель — подсветятся связи.',
+    'The genome says <b>what the wall can do</b> (proteins and modules) and <b>what it strives for</b> (goals). How it decides at each moment — by the weather, by the owner\'s wishes — is not written in the genome: it learns that in the birth cell and in life. Click any protein, module or goal to light up its links.');
+  if (!G) return;
+  const layer = l => G.entries.filter(e => e.layer === l);
+  const vals = G.entries.flatMap(e => e.values || []);
+  const count = s => vals.filter(v => v.status === s).length;
+  $('stats').innerHTML = [[layer('protein').length, t('белков', 'proteins')], [layer('goal').length, t('целей', 'goals')],
+    [layer('module').length, t('модулей', 'modules')], [vals.length, t('величин', 'values')]].map(([n, l]) => `<div>${n}<span>${l}</span></div>`).join('');
+  $('legend').innerHTML = Object.keys(STATUS).map(s => `<span><span class="st ${s}">${esc(pick(STATUS[s]))}</span>${count(s)}</span>`).join('') +
+    `<span><span class="tag project">${t('проектная', 'project')}</span><span class="tag free">${t('свободная', 'free')}</span></span>`;
+  $('goals').innerHTML = layer('goal').map(e => card(e, `<div class="chips"><span class="tag ${e.tag}">${e.tag === 'project' ? t('проектная', 'project') : t('свободная', 'free')}</span>` +
+    `<span class="tag">${e.changedBy === 'owner' ? t('меняет владелец', 'changed by the owner') : t('решает стена', 'decided by the wall')}</span></div>` + values(e))).join('');
+  $('modules').innerHTML = layer('module').map(e => card(e, `<div class="what">${t('тип', 'type')}: ${esc(pick(TYPE[e.type]))}</div>` +
+    `<div class="chips"><b>${t('из белков', 'built of')}:</b> ${(e.parts || []).map(part).join('')}</div>` +
+    `<div class="chips"><b>${t('сигнал', 'signal')}:</b> ${signal(e.signal)}</div>` +
+    `<div class="chips"><b>${t('служит целям', 'serves')}:</b> ${(e.serves || []).map(name).join('')}</div>` + values(e))).join('');
+  $('proteins').innerHTML = Object.keys(KIND).map(k => {
+    const own = layer('protein').filter(e => e.kind === k);
+    return own.length ? `<h3>${esc(pick(KIND[k]))}</h3>` + own.map(e => card(e, `<div class="what">${esc(pick(e.ability))}</div>` + values(e))).join('') : '';
+  }).join('');
+  $('hint').textContent = t('Цвет у каждой цифры: с источником, из паспорта, придумано нами или открытый вопрос. Файл генома: ', 'Each number is marked: sourced, from the passport, invented by us, or an open question. Genome file: ') + 'genome.json';
+  highlight();
+}
+function highlight() {
+  const rel = sel === null ? null : related(G, sel);
+  document.querySelectorAll('.item').forEach(el => {
+    const id = Number(el.dataset.id);
+    el.classList.toggle('sel', id === sel);
+    el.classList.toggle('rel', !!rel && rel.has(id));
+    el.classList.toggle('dim', !!rel && id !== sel && !rel.has(id));
+  });
+}
+function choose(el) {
+  const id = Number(el.dataset.id);
+  sel = sel === id ? null : id;
+  highlight();
+}
+document.addEventListener('click', ev => { const el = ev.target.closest('.item'); if (el && !ev.target.closest('a')) choose(el); });
+document.addEventListener('keydown', ev => { const el = ev.target.closest?.('.item'); if (el && !ev.target.closest('a') && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); choose(el); } });
+$('lang').onclick = () => { RU = !RU; store.set('lt-lang', RU ? 'ru' : 'en'); render(); };
+$('theme').onclick = () => { THEME = THEME === 'dark' ? 'light' : 'dark'; store.set('lt-theme', THEME); render(); };
+
+render();
+fetch('genome.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+  .then(json => { G = json; render(); })
+  .catch(err => { $('error').textContent = t('Не удалось загрузить геном (genome.json): ', 'Could not load the genome (genome.json): ') + err.message; });
+</script>
+</body>
+</html>

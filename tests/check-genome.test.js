@@ -111,6 +111,10 @@ test('norm without source', () => {
   const g = valid(); entry(g, 8401).values[0].source = ''; has(g, 'norm value without source');
 });
 
+test('any non-empty source must be an http link', () => {
+  const g = valid(); entry(g, 8301).values[0].source = 'javascript:alert(1)'; has(g, '8301: source must be an http link');
+});
+
 test('range min > max', () => {
   const g = valid(); entry(g, 8402).values[0].value = { min: 5, max: 1, step: 1 }; has(g, 'range min > max');
 });

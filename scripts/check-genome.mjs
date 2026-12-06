@@ -30,6 +30,7 @@ function checkValues(e, problems) {
     if (!val || typeof val !== 'object') { problems.push(`${e.id}: bad value ${JSON.stringify(val)}`); continue; }
     if (!STATUSES.includes(val.status)) problems.push(`${e.id}: bad status ${val.status}`);
     if (val.status === 'norm' && !/^https?:\/\//.test(val.source ?? '')) problems.push(`${e.id}: norm value without source`);
+    else if (val.source && !/^https?:\/\//i.test(val.source)) problems.push(`${e.id}: source must be an http link`);
     const r = val.value;
     if (r && typeof r === 'object' && Number(r.min) > Number(r.max)) problems.push(`${e.id}: range min > max`);
   }

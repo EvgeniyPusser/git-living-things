@@ -517,6 +517,7 @@ function genomePanel(passport, genome) {
     (!genome.public ? '<p class="muted">' + tr('genomePrivate') + '</p>' : '') +
     (visual ? '<iframe class="genome-visual" title="' + attr(tr('genomeTitle')) + '" src="./' + attr(visual) + '?lang=' + (language ? 'en' : 'ru') +
       '" loading="lazy"></iframe>' : '') +
+    (data.object === 'h-01' ? '<p><a href="./genome/walls/f-01/?lang=' + (language ? 'en' : 'ru') + '">' + tr('genomeWallF01') + '</a></p>' : '') +
     '<details class="genome-list"' + (opened ? ' open' : '') + '><summary>' + tr(genome.state === 'draft' ? 'genomeListDraft' : 'genomeListForNotes') + '</summary><div class="genome-sections">' +
     sections + '</div></details>' + discussion + ownerActions +
     platformNote('genomeGerm', 's4'));
