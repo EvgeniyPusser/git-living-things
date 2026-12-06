@@ -68,6 +68,9 @@ const submit = (label, secondary = false, extra = '') =>
   '<button class="' + (secondary ? 'secondary' : 'primary') + '" type="submit" ' + extra + '>' + tr(label) + '</button>';
 const customButton = (label, action) =>
   '<button class="secondary" type="button" data-action="' + action + '">' + tr(label) + '</button>';
+// The last email typed into a sign-in form, so the visitor does not type it again next time.
+const savedEmail = () => { try { return localStorage.getItem('lt-email') || ''; } catch { return ''; } };
+const saveEmail = value => { try { if (value) localStorage.setItem('lt-email', String(value).trim()); } catch {} };
 const input = (key, label, value = '', extra = '') =>
   '<label>' + text(label) + '<input name="' + key + '" value="' + attr(value) + '" ' + extra + '></label>';
 const area = (key, label, value = '', extra = '') =>
@@ -1135,7 +1138,7 @@ function authPage(route, params) {
   const next = nextURL(params.get('next'));
   const query = '?' + new URLSearchParams({ next });
   const fields = (register ? input('name', tr('accountName'), '', 'required autocomplete="name" maxlength="120"') : '') +
-    input('email', tr('email'), '', 'type="email" required autocomplete="email" maxlength="254"') +
+    input('email', tr('email'), register ? '' : savedEmail(), 'type="email" required autocomplete="email" maxlength="254"') +
     secretInput('password', tr('password'), register ? 'new-password' : 'current-password', 'aria-describedby="password-hint"');
   return layout(crumbs(tr(register ? 'register' : 'signIn')) + '<section class="panel auth stack"><h1>' +
     tr(register ? 'register' : 'signIn') + '</h1><p class="muted">' + tr('needAccount') + '</p>' +
@@ -1159,7 +1162,7 @@ const sentPage = (heading, message, again) => layout(crumbs(tr(heading)) + '<sec
 // Asks only for the address, then sends a reset link (forgot) or the confirmation email again (confirm).
 const emailRequestPage = (kind, heading, help, action) => layout(crumbs(tr(heading)) + '<section class="panel auth stack"><h1>' +
   tr(heading) + '</h1><p class="muted">' + tr(help) + '</p><form class="tight" data-form="' + kind + '">' +
-  input('email', tr('email'), '', 'type="email" required autocomplete="email" maxlength="254"') + formStatus +
+  input('email', tr('email'), savedEmail(), 'type="email" required autocomplete="email" maxlength="254"') + formStatus +
   '<div class="actions">' + submit(action) + button('signIn', '#/login', true) + '</div></form></section>');
 function forgotPage(params) {
   if (params?.get('sent') === '1') return sentPage('forgotTitle', 'resetSent', '#/forgot');
@@ -1307,6 +1310,7 @@ document.addEventListener('submit', event => {
     routeTo(catalogURL('', { domain: form.dataset.domain, ...Object.fromEntries(data) }));
     return;
   }
+  if (kind === 'register' || kind === 'login' || kind === 'forgot' || kind === 'confirm') saveEmail(data.get('email'));
   if (kind === 'register' || kind === 'login') {
     transact(form, async () => {
       const result = await api(kind, 'POST', { ...Object.fromEntries(data), next: form.dataset.next });
