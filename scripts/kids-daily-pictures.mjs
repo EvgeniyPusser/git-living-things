@@ -11,9 +11,11 @@ const waiting = rows.waiting ?? 0;
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const word = { clear: 'лица не найдено', approved: 'лицо, одобрил учитель' };
 
-if (!items.length && !waiting) { console.log('Nothing new today: no letter.'); process.exit(0); }
+// A run by hand with "test letter" sends a letter even when there is nothing new: it checks the mailbox password.
+const test = process.env.TEST_LETTER === 'true';
+if (!items.length && !waiting && !test) { console.log('Nothing new today: no letter.'); process.exit(0); }
 
-const html = '<p>Детский сайт: картинки, которые за последние сутки стали видны другим (' + items.length + ').</p>' +
+const html = (test ? '<p><b>Проверочное письмо: пароль почты подходит.</b></p>' : '') + '<p>Детский сайт: картинки, которые за последние сутки стали видны другим (' + items.length + ').</p>' +
   (waiting ? '<p>Ждут учителя (с лицами, другим не видны): ' + waiting + '.</p>' : '') +
   items.map((w, i) => '<div style="margin:16px 0;padding:8px;border:1px solid #ddd">' +
     '<img src="cid:pic' + i + '" style="max-width:320px;display:block" alt="">' +

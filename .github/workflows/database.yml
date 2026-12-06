@@ -23,6 +23,11 @@ on:
   schedule:
     - cron: '17 2 * * *'
   workflow_dispatch:
+    inputs:
+      test_letter:
+        description: 'Send the kids pictures letter even if there is nothing new (checks the mail password)'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -108,6 +113,7 @@ jobs:
       - name: Send the letter
         env:
           SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          TEST_LETTER: ${{ inputs.test_letter }}
         run: |
           npm install --no-save --no-package-lock nodemailer@6.9.16
           node scripts/kids-daily-pictures.mjs pictures.json
