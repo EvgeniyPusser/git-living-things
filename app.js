@@ -120,7 +120,16 @@ async function api(path, method = 'GET', values, signal) {
   return result;
 }
 function errorMessage(error) {
-  return Object.hasOwn(strings, error.message) ? error.message : 'failed';
+  if (Object.hasOwn(strings, error.message)) return error.message;
+  if (/failed to fetch|networkerror|load failed/i.test(error.message || '') || error.name === 'AuthRetryableFetchError') return useCloud ? 'offline' : 'localServerDown';
+  return 'failed';
+}
+// An unknown error keeps its own words under the general message, so the real cause is visible.
+function errorNotice(error) {
+  const key = errorMessage(error);
+  console.error(error);
+  const detail = key === 'failed' && error.message && error.message !== 'failed' ? '<p class="muted">' + text(error.message) + '</p>' : '';
+  return notice(key, true) + detail;
 }
 function layout(content) {
   return '<div class="wrap stack">' + content + '</div>';
@@ -1212,7 +1221,7 @@ async function render({ focus = false, keepScroll = false } = {}) {
       default: throw new Error('missing');
     }
   } catch (error) {
-    result = layout(notice(errorMessage(error), true) + '<div>' + button('backCatalog', '#/catalog', true) + '</div>');
+    result = layout(errorNotice(error) + '<div>' + button('backCatalog', '#/catalog', true) + '</div>');
   }
   if (routeToken !== generation) return;
   main.innerHTML = result;
@@ -1293,7 +1302,7 @@ async function transact(form, task) {
     await task();
     status.textContent = '';
   } catch (error) {
-    status.innerHTML = notice(errorMessage(error), true);
+    status.innerHTML = errorNotice(error);
     status.scrollIntoView({ block: 'nearest' });
   } finally {
     buttons.forEach(button => { button.disabled = false; });
@@ -1483,7 +1492,7 @@ document.addEventListener('click', async event => {
       const url = await (await cloud()).downloadCloudFile(control.dataset.passport, control.dataset.file, control.dataset.filename);
       location.assign(url);
     } catch (error) {
-      control.closest('li').insertAdjacentHTML('beforeend', notice(errorMessage(error), true));
+      control.closest('li').insertAdjacentHTML('beforeend', errorNotice(error));
     }
     return;
   }
@@ -1509,7 +1518,7 @@ document.addEventListener('click', async event => {
       else routeTo(control.dataset.after);
     } catch (error) {
       control.disabled = false;
-      control.insertAdjacentHTML('afterend', notice(errorMessage(error), true));
+      control.insertAdjacentHTML('afterend', errorNotice(error));
     }
     return;
   }
@@ -1551,7 +1560,7 @@ document.addEventListener('click', async event => {
       comparison.clear();
       await render();
     } catch (error) {
-      main.firstElementChild.insertAdjacentHTML('afterbegin', notice(errorMessage(error), true));
+      main.firstElementChild.insertAdjacentHTML('afterbegin', errorNotice(error));
     }
   }
   if (action === 'compare') routeTo('#/compare?' + new URLSearchParams({ ids: [...comparison].join(',') }));
