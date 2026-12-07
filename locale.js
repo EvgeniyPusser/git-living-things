@@ -343,6 +343,7 @@ export const strings = {
   genomeNone: ['Генома пока нет. Мы сделаем его из паспорта, обоснуем и покажем вам.', 'No genome yet. We build it from the passport, explain it and show it to you.'],
   genomeAhead: ['впереди', 'ahead'],
   genomeGerm: ['Что такое зачаток и цифровая ДНК', 'What the germ and digital DNA are'],
+  atlasH01: ['Атлас живого дома: H-01 целиком, части, органы и куда встанут реальные объекты → открыть', 'Atlas of the living house: H-01 as a whole, its parts, organs and where real objects fit → open'],
   genomeWallF01: ['У стены F-01 свой геном, как у митохондрии: белки, модули, цели → открыть', 'Wall F-01 has its own genome, like a mitochondrion: proteins, modules, goals → open'],
   landingTitle: ['Ты попал в мир будущего — мир живых вещей', 'You have entered the world of the future — the world of living things'],
   landingWorld: ['Дома и самолёты, фабрики и дороги. Это ноосфера оживших небиологических вещей-роботов: самодостаточных, мыслящих и чувствующих, живущих своей жизнью, но для человека. Они сами себя ремонтируют и пересобирают, общаются со средой и с человеком.',
