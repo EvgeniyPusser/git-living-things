@@ -161,8 +161,8 @@ function renderStatic() {
   $("theme").textContent = THEME === "dark" ? t("Светлая", "Light") : t("Тёмная", "Dark");
   const p = D.passport;
   $("intro").innerHTML = t(
-    `Генотип дома — пространство возможностей, из которого воплощение каждый раз собирает свой дом. Проекта нет: проект — это фенотип, одно воплощение. Гены взяты из <a href="${esc(p.url)}" target="_blank" rel="noopener">паспорта ${esc(p.title)}</a> на портале Living Things (версия ${p.version}), из норм и придуманы там, где данных нет. Всё придуманное помечено.`,
-    `The genotype of the house is a space of possibilities from which each embodiment assembles its own house. There is no design: a design is a phenotype, one embodiment. Genes come from the <a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.title)} passport</a> on the Living Things portal (version ${p.version}), from norms, and are invented where there are no data. Everything invented is marked.`);
+    `Геном дома — один определённый набор генов. Многие гены хранят не одно значение, а диапазон: значение выбирают условия каждого воплощения (биологи называют это нормой реакции). Все формы, которые могут выйти из этого генома, — его морфопространство; каждое воплощение — один фенотип. Гены взяты из <a href="${esc(p.url)}" target="_blank" rel="noopener">паспорта ${esc(p.title)}</a> на портале Living Things (версия ${p.version}), из норм и придуманы там, где данных нет. Всё придуманное помечено.`,
+    `The genome of the house is one specific set of genes. Many genes hold a range, not a single value: the value is chosen by the conditions of each embodiment (biologists call this a reaction norm). All the forms that can come out of this genome make up its morphospace; each embodiment is one phenotype. Genes come from the <a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.title)} passport</a> on the Living Things portal (version ${p.version}), from norms, and are invented where there are no data. Everything invented is marked.`);
   const s = D.summary;
   const choiceN = (s.by_kind.options || 0) + (s.by_kind.range || 0);
   $("stats").innerHTML = [
