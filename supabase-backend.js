@@ -1,4 +1,5 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0/+esm';
+import { logFromResult, adminFromResult } from './life-log.js';
 import { architectureFields, livingFields, attachmentCategories, claimFields, domains, passportFields, properties } from './taxonomy.js';
 
 const client = createClient('https://ojrkjqzgusanpmxnjuxa.supabase.co', 'sb_publishable_49T1pFfTmlCXRwZIi5cyKw_tk12WK6k', {
@@ -30,7 +31,7 @@ const match = (value, by) => !by || value === by;
 
 function passport(row, userId) {
   const { id, owner, status, visibility, version, updated, data } = row;
-  return { ...data, id, status, visibility, version, updated, editable: owner === userId,
+  return { ...data, id, status, visibility, version, updated, editable: owner === userId, indexed: row.indexed === true,
     claims: Array.isArray(data.claims) ? data.claims : [], links: Array.isArray(data.links) ? data.links : [],
     relations: [], details: data.details || {}, domains: data.domains || [] };
 }
@@ -89,7 +90,7 @@ async function changePassword(values) {
 async function listPassports(params, signal) {
   const ids = (params.get('ids') || '').split(',').filter(id => uuid.test(id)).slice(0, 4);
   if (params.has('ids') && !ids.length) return [];
-  let query = client.from('lt_passports').select('id,status,visibility,version,updated,data').order('updated', { ascending: false })
+  let query = client.from('lt_passports').select('*').order('updated', { ascending: false })
     .order('id');
   if (ids.length) query = query.in('id', ids);
   if (signal) query = query.abortSignal(signal);
@@ -143,9 +144,12 @@ async function loadPassport(id, version) {
     const preview = await bucket.createSignedUrl(id + '/' + cover.id, 60);
     cover.previewURL = preview.data?.signedUrl;
   }
+  // Life log (spec 2026-12-08-life-log-design); before the migration it is empty and nobody is admin.
+  const log = logFromResult(await client.from('lt_log').select('*').eq('passport', id).order('created'));
+  current.canAdmin = current.editable && adminFromResult(await client.rpc('lt_is_admin'));
   const visibleComments = comments.map(({ author, ...comment }) =>
     ({ ...comment, deletable: !!user && (author === user.id || current.editable) }));
-  return { passport: current, related, versions, comments: visibleComments, files };
+  return { passport: current, related, versions, log, comments: visibleComments, files };
 }
 
 // Storage objects can only be removed through the Storage API, so remove them before the rows.
@@ -275,6 +279,15 @@ export async function cloudApi(path, method = 'GET', values, signal) {
     return { saved: true };
   }
   if (section === 'genome') return genomeApi(id, method, version, values);
+  if (method === 'POST' && section === 'log' && !version) return { id: unwrap(await client.rpc('lt_log_add', { passport_id: id, entry: values })) };
+  if (method === 'POST' && section === 'index' && !version) {
+    unwrap(await client.rpc('lt_index_set', { passport_id: id, mark: values.on === true }));
+    return { saved: true };
+  }
+  if (method === 'POST' && section === 'transfer' && !version) {
+    unwrap(await client.rpc('lt_passport_transfer', { passport_id: id, target_email: clean(values.email, 254) }));
+    return { saved: true };
+  }
   if ((method === 'POST' || method === 'PUT') && !section) return savePassport(values);
   if (method === 'GET' && id) return loadPassport(id, section === 'versions' ? version : null);
   if (method === 'GET') return listPassports(new URLSearchParams(search), signal);

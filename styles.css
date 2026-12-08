@@ -398,3 +398,18 @@ details.panel > summary h2 { display: inline; margin: 0; }
 .path-focus .path-on.path-gene, .path-focus .path-on.path-node, .path-focus .path-on.path-family { opacity: 1; }
 .path-traits li.path-on { background: var(--line); border-radius: .3rem; }
 .path-traits { display: grid; gap: .35rem; }
+
+/* Life log (spec 2026-12-08-life-log-design) */
+.life-log { list-style: none; margin: .5rem 0 0; padding: 0; }
+.log-entry { padding: .55rem 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.log-entry p { margin: .15rem 0 0; }
+.log-date { font-variant-numeric: tabular-nums; font-weight: 600; }
+.log-kind { color: var(--accent-dark); }
+.log-facts { font-size: .88rem; color: var(--muted); }
+.log-entry.corrected > p:first-of-type { text-decoration: line-through; text-decoration-color: var(--muted); }
+.log-damage .log-kind { color: var(--error-text); }
+.log-add { margin-top: .75rem; }
+.log-add summary { cursor: pointer; color: var(--accent-dark); font-weight: 600; }
+.log-admin { margin-top: 1rem; padding-top: .75rem; border-top: 1px dashed var(--line); }
+.index-badge { font-weight: 600; color: var(--accent-dark); }
+.log-facts button.link { padding: 0; border: 0; background: none; color: var(--accent-dark); font: inherit; text-decoration: underline; cursor: pointer; }

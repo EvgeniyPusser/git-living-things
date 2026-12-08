@@ -11,6 +11,7 @@ import { domains, levels, types, properties, evidence, stages, relations, passpo
   attachmentCategories, attachmentLimits } from '../taxonomy.js';
 import { researchFiles } from './research-files.mjs';
 import { examples, exampleImagePath, exampleThumbPath } from '../examples.js';
+import { checkEntry, orderLog } from '../life-log.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const research = researchFiles(root);
@@ -32,7 +33,13 @@ db.exec(
   // Genome of a passport (spec 2026-12-03-genome-on-portal); the same rules as lt_genome_* in Supabase.
   'CREATE TABLE IF NOT EXISTS genomes (passport TEXT PRIMARY KEY REFERENCES passports(id) ON DELETE CASCADE, state TEXT, public INTEGER, data TEXT, updated TEXT);' +
   'CREATE TABLE IF NOT EXISTS genome_notes (id TEXT PRIMARY KEY, passport TEXT REFERENCES genomes(passport) ON DELETE CASCADE, address INTEGER, ' +
-  'author TEXT REFERENCES accounts(id) ON DELETE CASCADE, name TEXT, body TEXT, created TEXT);'
+  'author TEXT REFERENCES accounts(id) ON DELETE CASCADE, name TEXT, body TEXT, created TEXT);' +
+  // Life log of a passport (spec 2026-12-08-life-log-design); the same rules as lt_log_add in Supabase.
+  // corrects has no foreign key: it is checked in code, so the whole log goes with its passport in one cascade.
+  'CREATE TABLE IF NOT EXISTS log (id TEXT PRIMARY KEY, passport TEXT NOT NULL REFERENCES passports(id) ON DELETE CASCADE, happened TEXT, kind TEXT, ' +
+  'what TEXT, measurement TEXT, measured_by TEXT, source TEXT, corrects TEXT, author TEXT REFERENCES accounts(id) ON DELETE SET NULL, ' +
+  'author_name TEXT, created TEXT);' +
+  'CREATE INDEX IF NOT EXISTS log_passport ON log(passport);'
 );
 
 const sql = new Map();
@@ -43,6 +50,9 @@ function statement(query) {
 const get = (query, ...args) => statement(query).get(...args);
 const all = (query, ...args) => statement(query).all(...args);
 const run = (query, ...args) => statement(query).run(...args);
+// Index mark (spec 2026-12-08-life-log-design): added to databases made before it.
+if (!all('PRAGMA table_info(passports)').some(column => column.name === 'indexed'))
+  db.exec('ALTER TABLE passports ADD COLUMN indexed INTEGER NOT NULL DEFAULT 0');
 const hashPassword = promisify(scrypt);
 const digest = value => createHash('sha256').update(value).digest('hex');
 const now = () => new Date().toISOString();
@@ -275,7 +285,7 @@ const record = id => get('SELECT * FROM passports WHERE id=?', id);
 const visible = user => all("SELECT * FROM passports WHERE (visibility='public' AND status='published') OR owner=? ORDER BY updated DESC", user?.id ?? '');
 const flatten = (row, user) => ({
   ...JSON.parse(row.data), id: row.id, updated: row.updated, version: row.version,
-  visibility: row.visibility, status: row.status, editable: row.owner === user?.id
+  visibility: row.visibility, status: row.status, editable: row.owner === user?.id, indexed: Boolean(row.indexed)
 });
 function readRecord(id, user) {
   const row = record(id);
@@ -347,7 +357,7 @@ function savePassport(input, user, existing) {
         input.visibility, input.status, version, updated, data, id, existing.version);
       requireValue(result.changes, 409, 'stale');
     } else {
-      run('INSERT INTO passports VALUES (?,?,?,?,?,?,?)', id, user.id, input.visibility, input.status, version, updated, data);
+      run('INSERT INTO passports (id,owner,visibility,status,version,updated,data) VALUES (?,?,?,?,?,?,?)', id, user.id, input.visibility, input.status, version, updated, data);
     }
     run('INSERT INTO versions VALUES (?,?,?,?,?,?)', id, version, updated, input.visibility, input.status, data);
     db.exec('COMMIT');
@@ -383,8 +393,11 @@ function removeAccount(user) {
     run('DELETE FROM accounts WHERE id=?', user.id);
   });
 }
+const isAdmin = user => Boolean(user && adminEmail && user.email?.toLowerCase() === adminEmail);
+const logOf = id => orderLog(all('SELECT id,happened,kind,what,measurement,measured_by,source,corrects,author_name,created FROM log WHERE passport=?', id));
 function detail(row, user) {
   const passport = flatten(row, user);
+  passport.canAdmin = passport.editable && isAdmin(user);
   passport.relations = filteredRelations(passport, user);
   const outgoing = passport.relations.map(item => ({ ...item, title: JSON.parse(record(item.target).data).title }));
   const incoming = visible(user).flatMap(candidate => {
@@ -398,6 +411,7 @@ function detail(row, user) {
     related: [...outgoing, ...incoming],
     files: all("SELECT f.id,f.name,length(f.content) AS size,coalesce(m.category,'other') AS category,m.revision,m.preview " +
       'FROM files f LEFT JOIN attachment_metadata m ON m.file=f.id WHERE f.passport=? ORDER BY f.rowid', row.id),
+    log: logOf(row.id),
     comments: all('SELECT c.id,c.author,c.created,c.message,a.name FROM comments c JOIN accounts a ON c.author=a.id WHERE c.passport=? ORDER BY c.rowid', row.id)
       .map(({ author, ...comment }) => ({ ...comment, deletable: !!user && (author === user.id || passport.editable) })),
     versions: all('SELECT version,updated,visibility,status,data FROM versions WHERE passport=? ORDER BY version DESC', row.id)
@@ -423,8 +437,8 @@ function catalog(params, user) {
         (!property || claim.property === property) && (!confirmation || claim.evidence === confirmation))) &&
       (!people || [item.author, item.organization].join(' ').toLowerCase().includes(people)) &&
       words.every(word => haystack.includes(word));
-  }).map(({ id, title, description, author, organization, domains, level, type, stage, status, visibility, updated, version, claims }) =>
-    ({ id, title, description, author, organization, domains, level, type, stage, status, visibility, updated, version,
+  }).map(({ id, title, description, author, organization, domains, level, type, stage, status, visibility, updated, version, claims, indexed }) =>
+    ({ id, title, description, author, organization, domains, level, type, stage, status, visibility, updated, version, indexed,
       claims: claims.map(({ property, evidence }) => ({ property, evidence })) }));
 }
 
@@ -466,7 +480,7 @@ async function api(req, res, url) {
   }
   const genomePath = /^\/api\/passports\/([a-f0-9-]{36})\/genome(?:\/(notes|accept|publish))?$/.exec(path);
   if (genomePath) return genomeRoute(req, res, method, genomePath[1], genomePath[2], user);
-  const match = /^\/api\/passports\/([a-f0-9-]{36})(?:\/(files|comments|versions)(?:\/([a-f0-9-]+))?)?$/.exec(path);
+  const match = /^\/api\/passports\/([a-f0-9-]{36})(?:\/(files|comments|versions|log|index|transfer)(?:\/([a-f0-9-]+))?)?$/.exec(path);
   requireValue(match, 404, 'missing');
   const [, id, section, itemId] = match;
   const row = readRecord(id, user);
@@ -508,6 +522,27 @@ async function api(req, res, url) {
     return json(res, { deleted: true });
   }
   requireOwner(row, user);
+  if (method === 'POST' && section === 'log' && !itemId) {
+    const ids = new Set(all('SELECT id FROM log WHERE passport=?', id).map(item => item.id));
+    const { entry, error } = checkEntry(await body(req), { indexed: Boolean(row.indexed), ids });
+    requireValue(entry, 422, error);
+    requireValue(get('SELECT count(*) AS n FROM log WHERE author=? AND created>?', user.id, new Date(Date.now() - 600000).toISOString()).n < 30, 429, 'rate');
+    const entryId = randomUUID();
+    run('INSERT INTO log VALUES (?,?,?,?,?,?,?,?,?,?,?,?)', entryId, id, entry.happened, entry.kind, entry.what, entry.measurement,
+      entry.measured_by, entry.source, entry.corrects, user.id, user.name || user.email, now());
+    return json(res, { id: entryId }, 201);
+  }
+  if (method === 'POST' && (section === 'index' || section === 'transfer') && !itemId) {
+    requireValue(isAdmin(user), 403, 'forbidden');
+    const input = await body(req);
+    if (section === 'index') run('UPDATE passports SET indexed=? WHERE id=?', input.on === true ? 1 : 0, id);
+    else {
+      const receiver = get('SELECT id FROM accounts WHERE email=?', clean(input.email, 254).toLowerCase());
+      requireValue(receiver, 404, 'transferNoAccount');
+      run('UPDATE passports SET owner=?, indexed=0 WHERE id=?', receiver.id, id);
+    }
+    return json(res, { saved: true });
+  }
   if (method === 'DELETE' && !section) {
     transaction(() => removePassport(id));
     return json(res, { deleted: true });
@@ -537,6 +572,7 @@ const staticFiles = {
   '/platform/': ['platform/index.html', 'text/html'], '/platform/index.html': ['platform/index.html', 'text/html'],
   '/germ.js': ['germ.js', 'text/javascript'],
   '/genome.js': ['genome.js', 'text/javascript'],
+  '/life-log.js': ['life-log.js', 'text/javascript'],
   '/tutorial.js': ['tutorial.js', 'text/javascript'],
   '/genome/houses/h-01/': ['genome/houses/h-01/index.html', 'text/html'],
   '/genome/houses/h-01/index.html': ['genome/houses/h-01/index.html', 'text/html'],

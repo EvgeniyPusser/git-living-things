@@ -5,6 +5,7 @@ import { domainResearch, foundationalResearch, territoryInterfaces, testRegistry
 import { concreteStudy, examples, exampleDomain, exampleImagePath, guideCases, houseProjectExample } from './examples.js';
 import { layoutGenome, geneValue, visuals, cells, paths, shortText, draftGenome, draftPath } from './genome.js';
 import { germ } from './germ.js';
+import { logKinds, logRows } from './life-log.js';
 import { steps as tutorialSteps } from './tutorial.js';
 import { validateModel } from './house-model/graph.js';
 import { suggestions, applySuggestion } from './house-model/suggest.js';
@@ -392,7 +393,7 @@ async function showCatalog(params) {
     text([name(levels, item.level), name(types, item.type)].filter(Boolean).join(' · ') || tr('none')) + '</td><td role="cell">' + mobileLabel('property') +
     text(item.claims.map(claim => name(properties, claim.property)).filter(Boolean).join(', ') || tr('none')) +
     '</td><td role="cell">' + mobileLabel('stage') + '<p>' + text(name(stages, item.stage) || tr('none')) + '</p><p class="muted">' +
-    recordLabel(item) + '</p></td><td role="cell">' + mobileLabel('updated') + date(item.updated) + '</td></tr>');
+    recordLabel(item) + (item.indexed ? ' · <span class="index-badge">' + tr('indexBadge') + '</span>' : '') + '</p></td><td role="cell">' + mobileLabel('updated') + date(item.updated) + '</td></tr>');
   const listing = records === null ? notice('registryUnavailable') : records.length ? table(['<span class="visually-hidden">' + tr('choose') + '</span>',
     ...['title', 'type', 'property', 'stage', 'updated'].map(tr)], rows, 'catalog-table') :
     '<section class="panel empty tight"><h3>' + tr(hasFilters ? 'noResults' : 'noRecords') + '</h3><p>' +
@@ -782,6 +783,31 @@ function passportContent(passport, genome = null) {
     (houseProject ? panel('houseProject', houseProject) : '') +
     panel('origins', fieldValues(passport, originKeys));
 }
+// Life log of the passport (spec 2026-12-08-life-log-design): everyone who sees the passport reads it, only the owner writes;
+// entries never change. The admin marks their own passports as Index and hands them over to the author by email.
+function lifeLogPanel(passport, log) {
+  const id = attr(passport.id);
+  const kinds = Object.fromEntries(logKinds.map(kind => [kind, strings['logKind_' + kind]]));
+  const entries = log.length ? '<ol class="life-log">' + logRows(log, tr, text) + '</ol>' : '<p class="muted">' + tr('lifeLogEmpty') + '</p>';
+  const corrects = '<label class="log-corrects" hidden>' + tr('logCorrects') + '<select name="corrects"><option value="">' + tr('select') + '</option>' +
+    log.map(entry => '<option value="' + attr(entry.id) + '">' + text(entry.happened + ' · ' + tr('logKind_' + entry.kind) + ' · ' +
+      entry.what.slice(0, 60)) + '</option>').join('') + '</select></label>';
+  const form = passport.editable ? '<details class="log-add"><summary>' + tr('lifeLogAdd') + '</summary><form class="tight" data-form="log-add" data-id="' + id + '">' +
+    '<div class="grid-2">' + input('happened', tr('logHappened'), '', 'required maxlength="40" placeholder="2017-03"') +
+    select('kind', tr('logKind'), kinds, '') + '</div><p class="muted">' + tr('logHappenedHelp') + '</p>' + corrects +
+    area('what', tr('logWhat'), '', 'required maxlength="2000"') +
+    '<div class="grid-2">' + input('measurement', tr('logMeasurement'), '', 'maxlength="1000"') +
+    input('measured_by', tr('logMeasuredBy'), '', 'maxlength="200"') + '</div>' +
+    input('source', tr('logSource'), '', 'type="url" maxlength="2000"' + (passport.indexed ? ' required' : '')) +
+    formStatus + '<div>' + submit('lifeLogAdd', true) + '</div></form></details>' : '';
+  const admin = passport.canAdmin ? '<div class="tight log-admin"><h3>' + tr('indexAdmin') + '</h3><div class="actions">' +
+    '<button type="button" class="secondary" data-action="index-toggle" data-id="' + id + '" data-on="' + (passport.indexed ? '' : '1') + '">' +
+    tr(passport.indexed ? 'indexUnmark' : 'indexMark') + '</button></div>' +
+    '<form class="tight" data-form="passport-transfer" data-id="' + id + '">' + input('email', tr('transferEmail'), '', 'type="email" required maxlength="254"') +
+    '<label class="check"><input type="checkbox" name="sure" required> ' + tr('transferSure') + '</label>' + formStatus +
+    '<div>' + submit('transfer', true) + '</div></form></div>' : '';
+  return panel('lifeLog', '<p class="muted">' + tr('lifeLogHelp') + '</p>' + entries + form + admin, 'life-log');
+}
 async function passportView(id, version, tab) {
   const endpoint = 'passports/' + encodeURIComponent(id);
   const data = await api(endpoint + (version ? '/versions/' + encodeURIComponent(version) : ''));
@@ -789,7 +815,8 @@ async function passportView(id, version, tab) {
   const location = crumbs(catalogLink + tr('catalog') + '</a>', text(passport.title));
   const heading = '<div class="page-top"><div class="tight">' +
     '<h1>' + text(passport.title) + '</h1><p class="muted">' + (version ? tr('versionView') + ' · ' + passport.version : recordLabel(passport)) + '</p></div>' +
-    (version ? button('current', passportURL(id), true) : passport.editable ? button('edit', '#/edit/' + encodeURIComponent(id)) : '') + '</div>';
+    (version ? button('current', passportURL(id), true) : passport.editable ? button('edit', '#/edit/' + encodeURIComponent(id)) : '') + '</div>' +
+    (passport.indexed ? '<p class="notice index-banner">' + tr('indexBanner') + '</p>' : '');
   // The genome is read only for the current passport, never for an old version.
   const stored = version ? null : (await api(endpoint + '/genome').catch(() => ({ genome: null }))).genome;
   // No genome yet: a draft genome built from the passport (any type of object). Everyone sees it when the passport is
@@ -845,7 +872,7 @@ async function passportView(id, version, tab) {
     area('message', tr('message'), '', 'required') + formStatus + '<div>' + submit('send', true) + '</div></form>' :
     '<p><a href="' + attr(accountURL(passportURL(id))) + '">' + tr('signIn') + '</a></p>';
   if (['genome', 'cell', 'personality'].includes(tab)) return layout(location + heading + content);
-  return layout(location + heading + cover + content +
+  return layout(location + heading + cover + content + lifeLogPanel(passport, data.log || []) +
     houseModel + panel('related', related.length ? '<ul class="compact-list">' + related.join('') + '</ul>' : '<p class="muted">' + tr('noRelated') + '</p>') +
     panel('files', (files.length ? '<ul class="compact-list">' + files.join('') + '</ul>' : '<p class="muted">' + tr('noFiles') + '</p>') + upload) +
     panel('history', '<ul class="compact-list">' + versions.join('') + '</ul>') +
@@ -1373,6 +1400,18 @@ document.addEventListener('submit', event => {
       routeTo(passportURL(result.id));
     });
   }
+  if (kind === 'log-add' || kind === 'passport-transfer') {
+    transact(form, async () => {
+      const passportPath = 'passports/' + encodeURIComponent(id);
+      if (kind === 'passport-transfer') await api(passportPath + '/transfer', 'POST', { email: data.get('email') });
+      else await api(passportPath + '/log', 'POST', Object.fromEntries(['happened', 'kind', 'what', 'measurement', 'measured_by', 'source', 'corrects']
+        .map(key => [key, data.get(key) || '']))).catch(error => {
+        throw error.message === 'invalid' ? new Error('logInvalid') : error;
+      });
+      flash = 'saved';
+      await render({ keepScroll: true });
+    });
+  }
   if (kind === 'genome-note' || kind === 'genome-accept') {
     transact(form, async () => {
       const passportPath = 'passports/' + encodeURIComponent(id);
@@ -1395,6 +1434,14 @@ document.addEventListener('submit', event => {
   }
 });
 document.addEventListener('change', event => {
+  // A correction names the entry it corrects; other events do not.
+  if (event.target.matches('[data-form="log-add"] [name="kind"]')) {
+    const box = event.target.form.querySelector('.log-corrects');
+    box.hidden = event.target.value !== 'correction';
+    box.querySelector('select').required = !box.hidden;
+    if (box.hidden) box.querySelector('select').value = '';
+    return;
+  }
   if (event.target.matches('[data-show-password]')) {
     event.target.closest('.password-field').querySelector('input:not([type=checkbox])').type = event.target.checked ? 'text' : 'password';
     return;
@@ -1444,6 +1491,10 @@ document.addEventListener('click', async event => {
     await render({ keepScroll: true });
     return;
   }
+  if (action === 'log-jump') {
+    main.querySelector('#' + CSS.escape(control.dataset.target))?.scrollIntoView({ block: 'center' });
+    return;
+  }
   if (action === 'appendix') {
     main.querySelector('#appendix-a')?.scrollIntoView({ block: 'start' });
     return;
@@ -1453,6 +1504,16 @@ document.addEventListener('click', async event => {
     form.elements.address.value = control.dataset.address;
     form.scrollIntoView({ block: 'center' });
     form.elements.message.focus({ preventScroll: true });
+    return;
+  }
+  if (action === 'index-toggle') {
+    try {
+      await api('passports/' + encodeURIComponent(control.dataset.id) + '/index', 'POST', { on: control.dataset.on === '1' });
+      flash = 'saved';
+    } catch (error) {
+      flash = errorMessage(error);
+    }
+    await render({ keepScroll: true });
     return;
   }
   if (action === 'genome-publish') {
