@@ -361,7 +361,12 @@ domainResearch.robotics (research.js, помощник robot(), examples: [] —
 «Роботизированная фабрика» (examples.js factory, domain robotics) — смотреть с него.
 2026-12-08 сделано: docs/factories/world-map.md — 8 заводов + 4 материала (FANUC, ZDT, Xiaomi, Amberg, Audi,
 Philips, Optimus, Starfactory, Divergent; гигалитьё, 30X, сухие электроды 4680). Почти всё — слова компаний.
-Отдельной области «Фабрики» в каталоге НЕТ (taxonomy.js domains) — пример фабрики сидит в «Роботах»; решить с Женей. Женины тексты про роботов: C:\PROJECTS\CLOSED
+РЕШЕНО (Женя 2026-12-08): отдельная область «Фабрики и материалы» (taxonomy.js domains.factories, 4 своих поля),
+пример factory переехал туда, 12 объектов в domainResearch.factories (помощник world() в research.js), заголовок
+factoriesWorld. Миграция 20261208120000_factories_area.sql добавляет 'factories' в список областей lt_save_passport
+(через pg_get_functiondef + replace, повторный запуск безопасен) — Жене выполнить в SQL Editor ДО пуша.
+ДАЛЬШЕ (Женя): публиковать чужие объекты и продумать, ЧТО НОВОГО мы с ними делаем на портале; только потом письма
+создателям — объяснить, зачем им портал. Женины тексты про роботов: C:\PROJECTS\CLOSED
 NooSpere\texts\ («Мысли о размножении роботов» — яйцо, облачная ДНК, эволюционирует алфавит; 02_Robotics_Eiben).
 ПИСЬМА: Wallingford (UT Austin) ответил 2026-12-07 — не его область; советует Lance Davidson, Thomas Lecuit и
 философа Daniel Nicholson (GMU, статья philpapers.org/archive/NICTMC-2.pdf — где машинная аналогия в биологии

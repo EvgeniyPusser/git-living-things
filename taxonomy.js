@@ -70,6 +70,17 @@ export const domains = {
       robotAutonomy: ['Автономность и вмешательство оператора', 'Autonomy and operator intervention']
     }
   },
+  factories: {
+    label: ['Фабрики и материалы', 'Factories and materials'],
+    description: ['Заводы как организмы из роботов и станков: линии, самодиагностика, перестройка производства, и материалы, из которых они делают вещи.',
+      'Factories as organisms made of robots and machines: lines, self-diagnosis, reconfiguration of production, and the materials they make things from.'],
+    fields: {
+      factoryProduct: ['Что выпускает завод и сколько', 'What the factory makes and how much'],
+      factoryCells: ['Роботы, станки и люди на линии', 'Robots, machines and people on the line'],
+      factoryRecovery: ['Как завод замечает отказ и продолжает работу', 'How the factory notices a failure and keeps working'],
+      factoryMaterials: ['Материалы и что в них нового', 'Materials and what is new in them']
+    }
+  },
   other: {
     label: ['Другие технические системы', 'Other technical systems'],
     description: ['Технические объекты вне основных областей и решения, применимые в нескольких отраслях.', 'Technical objects outside the other domains and solutions that span industries.'],

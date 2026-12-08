@@ -51,6 +51,8 @@ export const strings = {
   researchMore: ['Статьи, сайты и программы по теме', 'Related papers, websites and tools'],
   robotsWorld: ['Роботы мира: что уже умеют (собрано по открытым публикациям, авторы не проверяли)',
     'Robots of the world: what they already do (collected from open publications, not checked by the authors)'],
+  factoriesWorld: ['Фабрики и материалы мира: что уже есть (собрано по открытым публикациям, компании не проверяли; почти все числа — слова самих компаний)',
+    'Factories and materials of the world: what already exists (collected from open publications, not checked by the companies; almost all figures are the companies\' own)'],
   researchBackground: ['Статья о концепции Living Things', 'Paper on the Living Things concept'],
   researchDemo: ['Открыть модель', 'Open the model'],
   researchFirstVersion: ['Первая версия', 'First version'],

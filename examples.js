@@ -214,7 +214,7 @@ export const examples = {
     outcome: ['Критерий будущего испытания: сухая внутренняя сторона стыка в повторном тесте.', 'Planned acceptance criterion: the inside of the joint remains dry on retest.']
   }),
   factory: concept({
-    domain: 'robotics', title: ['Роботизированная фабрика', 'Robot-operated factory'],
+    domain: 'factories', title: ['Роботизированная фабрика', 'Robot-operated factory'],
     image: 'factory.jpeg', imageAlt: ['Две роботизированные ячейки на сборочной линии', 'Two robot cells on an assembly line'],
     summary: ['Сборочная линия с двумя ячейками. При остановке основного робота незавершённая деталь учитывается отдельно, а следующая партия уходит в резервную ячейку.', 'An assembly line with two cells. On loss of the primary robot, the unfinished part is tracked separately and the next batch goes to the backup cell.'],
     design: {

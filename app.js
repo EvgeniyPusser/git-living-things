@@ -156,6 +156,7 @@ function frame(route) {
   footer.innerHTML = '<footer class="foot"><div class="wrap"><span>Living Things · ' + tr('portal') + '</span><a href="#/about">' + tr('aboutTitle') + '</a><a href="#/guide">' + tr('guide') +
     '</a><a href="#/rules">' + tr('rulesTitle') + '</a><a href="' + attr(platformURL()) + '">' + tr('platformTitle') + '</a></div></footer>';
 }
+const worldHeadings = { robotics: 'robotsWorld', factories: 'factoriesWorld' };
 const homeExamples = ['house', 'transport', 'factory', 'ship', 'aviation', 'grid',
   'facade', 'buildings', 'infrastructure', 'robotics', 'other'];
 function exampleCards(keys) {
@@ -400,7 +401,7 @@ async function showCatalog(params) {
   return layout(crumbs(tr('catalog')) + '<div class="tight"><h1>' + heading + '</h1><p class="muted">' +
     (domain?.description[language] || tr('catalogAbout')) + '</p></div>' +
     (hasFilters ? '' : exampleGallery(keys)) + (domainKey === 'infrastructure' ? territoryContext('neighbourhood') : '') +
-    researchLinks(research, available, domainKey === 'robotics' ? 'robotsWorld' : 'researchMore') + classification +
+    researchLinks(research, available, worldHeadings[domainKey] || 'researchMore') + classification +
     '<div class="catalog-layout">' + filterForm + '<section class="tight">' + compare + listing +
     (records?.length ? '<div>' + button('create', createURL(domainKey), true) + '</div>' : '') + '</section></div>');
 }
