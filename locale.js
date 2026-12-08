@@ -49,6 +49,8 @@ export const strings = {
   catalogAbout: ['Поиск, фильтрация и сравнение технических паспортов.', 'Search, filter and compare technical passports.'],
   classification: ['Классификация', 'Classification'],
   researchMore: ['Статьи, сайты и программы по теме', 'Related papers, websites and tools'],
+  robotsWorld: ['Роботы мира: что уже умеют (собрано по открытым публикациям, авторы не проверяли)',
+    'Robots of the world: what they already do (collected from open publications, not checked by the authors)'],
   researchBackground: ['Статья о концепции Living Things', 'Paper on the Living Things concept'],
   researchDemo: ['Открыть модель', 'Open the model'],
   researchFirstVersion: ['Первая версия', 'First version'],

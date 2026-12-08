@@ -400,7 +400,7 @@ async function showCatalog(params) {
   return layout(crumbs(tr('catalog')) + '<div class="tight"><h1>' + heading + '</h1><p class="muted">' +
     (domain?.description[language] || tr('catalogAbout')) + '</p></div>' +
     (hasFilters ? '' : exampleGallery(keys)) + (domainKey === 'infrastructure' ? territoryContext('neighbourhood') : '') +
-    researchLinks(research, available) + classification +
+    researchLinks(research, available, domainKey === 'robotics' ? 'robotsWorld' : 'researchMore') + classification +
     '<div class="catalog-layout">' + filterForm + '<section class="tight">' + compare + listing +
     (records?.length ? '<div>' + button('create', createURL(domainKey), true) + '</div>' : '') + '</section></div>');
 }
