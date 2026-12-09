@@ -5,6 +5,7 @@ import { domainResearch, foundationalResearch, territoryInterfaces, testRegistry
 import { concreteStudy, examples, exampleDomain, exampleImagePath, guideCases, houseProjectExample } from './examples.js';
 import { layoutGenome, geneValue, visuals, cells, paths, shortText, draftGenome, draftPath } from './genome.js';
 import { germ } from './germ.js';
+import { patterns, patternObjects, patternFields, patternSingles, patternFindings } from './patterns.js';
 import { logKinds, logRows } from './life-log.js';
 import { steps as tutorialSteps } from './tutorial.js';
 import { validateModel } from './house-model/graph.js';
@@ -105,6 +106,7 @@ const catalogLink = '<a href="#/catalog">';
 const createURL = domain => '#/new' + (domain ? '?' + new URLSearchParams({ domain }) : '');
 const exampleDraftURL = key => '#/new?' + new URLSearchParams({ domain: exampleDomain(key), example: key });
 const testRegistryURL = group => '#/tests' + (group ? '?' + new URLSearchParams({ group }) : '');
+const patternsURL = task => '#/patterns' + (task ? '?' + new URLSearchParams({ task }) : '');
 const accountURL = next => '#/login?' + new URLSearchParams({ next });
 const recordLabel = item => text(tr(item.status) + ' · ' + tr(item.visibility));
 // Deletion takes two clicks: the first arms the button, the second sends DELETE to the endpoint.
@@ -148,6 +150,7 @@ function frame(route) {
     '<a class="brand" href="#/"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Living Things</a>' +
     '<nav class="primary-nav" aria-label="' + tr('portal') + '"><a href="#/"' + current('') + '>' + tr('home') +
     '</a><a href="#/guide"' + current('guide') + '>' + tr('guide') + '</a><a href="#/catalog"' + current('catalog') + '>' + tr('catalog') +
+    '</a><a href="#/patterns"' + current('patterns') + '>' + tr('patterns') +
     '</a><a href="#/tests"' + current('tests') + '>' + tr('testRegistry') + '</a><a href="#/about"' + current('about') + '>' +
     tr('aboutTitle') + '</a><a href="' + attr(platformURL()) + '">' + tr('platformTitle') + '</a></nav>' +
     '<nav class="nav-end" aria-label="' + tr('accountSettings') + '">' +
@@ -360,10 +363,58 @@ async function testRegistryView(params) {
   return layout(crumbs(tr('testRegistry')) + '<div class="tight"><h1>' + tr('testRegistry') + '</h1><p class="muted">' +
     tr('testRegistryIntro') + '</p>' + platformNote('platformEvidence', 's4') + '</div>' + filter + registry);
 }
+// Patterns: a genome section here is a task, and under it stand the solutions of different objects,
+// one line each, so a road and a wall can be compared. Data: patterns.js, source document docs/patterns/patterns-v1.md.
+// [OPEN] and [INVENTED] are shown as marks, because a reader has to see at a glance which rows are nobody's measurement.
+const patternMark = value => text(value).replace(/\[(OPEN|INVENTED)\]/g,
+  (whole, word) => '<span class="pattern-mark' + (word === 'INVENTED' ? ' invented' : '') + '">' + word + '</span>');
+function patternRow(solution) {
+  const object = patternObjects[solution.object];
+  return '<tr' + (object?.ours ? ' class="ours"' : '') + '><th scope="row">' + text(solution.object) + '</th><td>' +
+    patternMark(solution.skill) + '</td><td>' + patternMark(solution.threshold) + '</td><td>' +
+    patternMark(solution.decides) + '</td><td>' + patternMark(solution.proof) + '</td><td>' +
+    text(solution.organ) + '</td><td class="mono">' + patternMark(solution.source) + '</td></tr>';
+}
+function patternsView(params) {
+  const head = [tr('patternObject'), tr('patternSkill'), tr('patternThreshold'), tr('patternDecides'),
+    tr('patternProof'), tr('patternOrgan'), tr('patternSource')];
+  // One task at a time, or all of them: the same filter the test registry uses, so no anchor touches the route.
+  const requested = params.get('task');
+  const selected = patterns.some(pattern => pattern.key === requested) ? requested : '';
+  const shown = selected ? patterns.filter(pattern => pattern.key === selected) : patterns;
+  const jump = '<nav class="chips" aria-label="' + tr('patternsTitle') + '">' +
+    chip(tr('patternsAllTasks'), patternsURL(), !selected) + patterns.map(pattern =>
+      chip(pattern.number + '. ' + pattern.title, patternsURL(pattern.key), pattern.key === selected)).join('') + '</nav>';
+  const objects = '<ul class="compact-list">' + Object.entries(patternObjects).map(([key, object]) =>
+    '<li><strong>' + text(key) + '</strong> — ' + text(object.title) +
+    (object.place ? ' (' + text(object.place) + ')' : '') + '</li>').join('') + '</ul>' +
+    '<p class="muted">' + tr('patternsOursNote') + '</p>';
+  const fields = table([tr('patternField'), tr('patternFieldMeans')], patternFields.map(([key, means]) =>
+    '<tr><th scope="row">' + tr('pattern' + key[0].toUpperCase() + key.slice(1)) + '</th><td>' +
+    patternMark(means) + '</td></tr>'), 'pattern-fields-table');
+  const sections = shown.map(pattern => '<section class="panel tight" id="pattern-' + attr(pattern.key) + '">' +
+    '<div class="page-top"><h2>' + pattern.number + '. ' + text(pattern.title) + '</h2><p class="muted">' +
+    pattern.solutions.length + ' ' + tr('patternsSolutionCount') + '</p></div>' +
+    '<p>' + patternMark(pattern.note) + '</p>' + table(head, pattern.solutions.map(patternRow), 'patterns-table') +
+    (pattern.open ? '<p class="muted">' + patternMark(pattern.open) + '</p>' : '') + '</section>').join('');
+  const singles = panel('patternsSingles', '<p>' + tr('patternsSinglesText') + '</p>' +
+    table([tr('patternTask'), tr('patternObject'), tr('patternSolution'), tr('patternSource')],
+      patternSingles.map(single => '<tr><th scope="row">' + text(single.task) + '</th><td>' + text(single.object) +
+        '</td><td>' + patternMark(single.solution) + '</td><td class="mono">' + patternMark(single.source) +
+        '</td></tr>'), 'patterns-table'));
+  const findings = panel('patternsFindings', '<ul class="compact-list">' +
+    patternFindings.map(line => '<li>' + patternMark(line) + '</li>').join('') + '</ul>');
+  return layout(crumbs(tr('patternsTitle')) + '<div class="tight"><h1>' + tr('patternsTitle') + '</h1><p class="muted">' +
+    tr('patternsFirstPass') + '</p><p>' + tr('patternsIntro') + '</p><p class="muted">' + tr('patternsModels') + '</p></div>' +
+    panel('patternsObjects', objects) + jump +
+    panel('patternsHow', '<p>' + tr('patternsHowText') + '</p>' + fields + '<p>' + patternMark(tr('patternsOpenMark')) +
+      '</p><p>' + tr('patternsHonest') + '</p>') +
+    sections + (selected ? '' : singles + findings));
+}
 async function showCatalog(params) {
   const domainKey = params.get('domain');
   const domain = Object.hasOwn(domains, domainKey) ? domains[domainKey] : null;
-  const heading = domain?.en(label) || tr('allAreas');
+  const heading = domain && en(domain.label) || tr('allAreas');
   const base = catalogURL('', { domain: domain ? domainKey : '' });
   const hasFilters = filterKeys.some(key => params.get(key));
   const research = domain && domainResearch[domainKey];
@@ -401,7 +452,7 @@ async function showCatalog(params) {
     tr(hasFilters ? 'fewerFilters' : 'emptyContext') + '</p><div class="actions">' +
     (hasFilters ? button('reset', base, true) : button('create', createURL(domainKey), true)) + '</div></section>';
   return layout(crumbs(tr('catalog')) + '<div class="tight"><h1>' + heading + '</h1><p class="muted">' +
-    (domain?.en(description) || tr('catalogAbout')) + '</p></div>' +
+    (domain && en(domain.description) || tr('catalogAbout')) + '</p></div>' +
     (hasFilters ? '' : exampleGallery(keys)) + (domainKey === 'infrastructure' ? territoryContext('neighbourhood') : '') +
     researchLinks(research, available, worldHeadings[domainKey] || 'researchMore') + classification +
     '<div class="catalog-layout">' + filterForm + '<section class="tight">' + compare + listing +
@@ -411,7 +462,7 @@ async function compareView(params) {
   const ids = (params.get('ids') || '').split(',').slice(0, 4);
   const records = await api('passports?' + new URLSearchParams({ ids: ids.join(',') }));
   const values = [
-    ['id', item => item.id], ['domain', item => item.domains.map(key => domains[key]?.en(label)).filter(Boolean).join(', ')],
+    ['id', item => item.id], ['domain', item => item.domains.map(key => en(domains[key]?.label)).filter(Boolean).join(', ')],
     ['type', item => name(types, item.type)], ['level', item => name(levels, item.level)], ['stage', item => name(stages, item.stage)],
     ['description', item => item.description], ['author', item => item.author], ['organization', item => item.organization],
     ['property', item => item.claims.map(claim => {
@@ -530,9 +581,9 @@ function genomePanel(passport, genome) {
   return panel('genomeTitle', '<p>' + tr('genomeState') + ': <b>' + state + '</b> · ' + data.genes.length + ' · ' + totals + '</p>' +
     (genome.state === 'draft' ? '<p class="notice">' + tr('genomeDraftNote') + '</p>' : '') +
     (!genome.public ? '<p class="muted">' + tr('genomePrivate') + '</p>' : '') +
-    (data.object === 'h-01' ? '<p class="notice"><a href="./genome/walls/f-01/?lang=' + 'en' + '">' + tr('genomeWallF01') + '</a></p>' +
-      '<p class="notice"><a href="./atlas/h-01/?lang=' + 'en' + '">' + tr('atlasH01') + '</a></p>' : '') +
-    (visual ? '<iframe class="genome-visual" title="' + attr(tr('genomeTitle')) + '" src="./' + attr(visual) + '?lang=en' +
+    (data.object === 'h-01' ? '<p class="notice"><a href="./genome/walls/f-01/">' + tr('genomeWallF01') + '</a></p>' +
+      '<p class="notice"><a href="./atlas/h-01/">' + tr('atlasH01') + '</a></p>' : '') +
+    (visual ? '<iframe class="genome-visual" title="' + attr(tr('genomeTitle')) + '" src="./' + attr(visual) +
       '" loading="lazy"></iframe>' : '') +
     '<details class="genome-list"' + (opened ? ' open' : '') + '><summary>' + tr(genome.state === 'draft' ? 'genomeListDraft' : 'genomeListForNotes') + '</summary><div class="genome-sections">' +
     sections + '</div></details>' + discussion + ownerActions +
@@ -729,7 +780,7 @@ function highlightPath(kind, key) {
 function passportSheet(passport) {
   const identity = [[name(passportFields, 'author'), passport.author], [name(passportFields, 'organization'), passport.organization],
     [tr('type'), name(types, passport.type)], [tr('level'), name(levels, passport.level)], [tr('stage'), name(stages, passport.stage)],
-    [tr('domain'), passport.domains.map(key => domains[key]?.en(label)).filter(Boolean).join(', ')]];
+    [tr('domain'), passport.domains.map(key => en(domains[key]?.label)).filter(Boolean).join(', ')]];
   const more = '<button type="button" class="link" data-action="appendix">' + tr('sheetMore') + '</button>';
   const row = (cell, label, value, span) => '<tr>' + (span ? '<th scope="rowgroup" rowspan="' + span + '">' + text(cell) + '</th>' : '') +
     '<td>' + text(label) + '</td><td>' + text(shortText(value)) + (String(value ?? '').trim().length > shortText(value).length ? ' ' + more : '') + '</td></tr>';
@@ -755,7 +806,7 @@ function passportContent(passport, genome = null) {
   const identity = [
     [tr('id'), passport.id], [tr('version'), passport.version], [tr('updated'), date(passport.updated)],
     [name(passportFields, 'author'), passport.author], [name(passportFields, 'organization'), passport.organization],
-    [tr('domain'), passport.domains.map(key => domains[key]?.en(label)).filter(Boolean).join(', ')],
+    [tr('domain'), passport.domains.map(key => en(domains[key]?.label)).filter(Boolean).join(', ')],
     [tr('type'), name(types, passport.type)], [tr('level'), name(levels, passport.level)], [tr('stage'), name(stages, passport.stage)],
     [tr('visibility'), tr(passport.visibility)], [tr('status'), tr(passport.status)]
   ];
@@ -1234,6 +1285,7 @@ async function render({ focus = false, keepScroll = false } = {}) {
       case '': result = home(); break;
       case 'guide': result = await guide(params); break;
       case 'tests': result = await testRegistryView(params); break;
+      case 'patterns': result = patternsView(params); break;
       case 'catalog': result = await showCatalog(params); break;
       case 'example': result = await exampleView(id); break;
       case 'compare': result = await compareView(params); break;

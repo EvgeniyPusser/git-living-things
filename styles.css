@@ -188,6 +188,23 @@ tr:last-child td, tbody tr:last-child th { border-bottom: 0; }
 .guide-reference { margin-top: .85rem; }
 .test-registry-table { min-width: 31rem; }
 .test-registry-table tbody th { text-align: start; width: 32%; }
+/* Patterns: one task per table, one row per object. The row of our own wall is marked, because every
+   number in it is invented, and that has to be visible without reading the Proof column. */
+.patterns-table { min-width: 58rem; font-size: .875rem; }
+.patterns-table th { white-space: nowrap; }
+.patterns-table tbody th { text-align: start; font-weight: 700; }
+/* Each column keeps enough room for its words: without this the narrow ones break "senses" letter by letter. */
+.patterns-table td:nth-child(2) { min-width: 13rem; }
+.patterns-table td:nth-child(3), .patterns-table td:nth-child(4), .patterns-table td:nth-child(6) { min-width: 7.5rem; }
+.patterns-table td:nth-child(5) { min-width: 6rem; }
+.patterns-table td:last-child { min-width: 11rem; font-size: .8125rem; color: var(--muted); }
+.patterns-table tr.ours th, .patterns-table tr.ours td { background: var(--subtle); }
+.patterns-table tr.ours th { color: var(--accent-dark); box-shadow: inset .2rem 0 0 var(--accent); }
+.pattern-fields-table { min-width: 24rem; }
+.pattern-fields-table tbody th { text-align: start; width: 30%; }
+.pattern-mark { font: 700 .75rem/1 ui-monospace, monospace; letter-spacing: .04em; padding: .2rem .3rem;
+  border: 1px solid var(--line); border-radius: .25rem; color: var(--muted); white-space: nowrap; }
+.pattern-mark.invented { color: var(--accent-dark); border-color: #91bab4; background: var(--selection); }
 .house-project-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; margin: 0; }
 .house-project-grid > div { padding: .75rem .85rem; border: 1px solid var(--line); border-radius: .4rem; }
 .house-project-grid dt { font-weight: 680; }

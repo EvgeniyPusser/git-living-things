@@ -35,6 +35,20 @@ test('every script we ship parses as JavaScript', () => {
   assert.deepEqual(broken, [], 'these files do not parse:\n' + broken.join('\n'));
 });
 
+// The other half of the same lesson: `domain?.en(label)` parses, and throws the moment the page runs,
+// because en is not a method and label is not a variable. It is what a careless [ru,en] conversion leaves behind,
+// and it sat in app.js on three pages the tests never opened. Shape, not behaviour — but it costs nothing.
+test('no script calls en() as a method of an object', () => {
+  const broken = [];
+  for (const path of walk(root, ['.js', '.mjs'])) {
+    const lines = readFileSync(path, 'utf8').split('\n');
+    lines.forEach((line, index) => {
+      if (/[\w\]]\s*\??\.en\s*\(/.test(line)) broken.push(relative(root, path) + ':' + (index + 1) + ': ' + line.trim());
+    });
+  }
+  assert.deepEqual(broken, [], 'en() is a function, not a method:\n' + broken.join('\n'));
+});
+
 test('every script inside a page parses as JavaScript', () => {
   const pages = walk(root, ['.html']);
   const broken = [];

@@ -572,6 +572,7 @@ const staticFiles = {
   '/platform/': ['platform/index.html', 'text/html'], '/platform/index.html': ['platform/index.html', 'text/html'],
   '/germ.js': ['germ.js', 'text/javascript'],
   '/genome.js': ['genome.js', 'text/javascript'],
+  '/patterns.js': ['patterns.js', 'text/javascript'],
   '/life-log.js': ['life-log.js', 'text/javascript'],
   '/tutorial.js': ['tutorial.js', 'text/javascript'],
   '/genome/houses/h-01/': ['genome/houses/h-01/index.html', 'text/html'],
