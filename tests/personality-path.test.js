@@ -24,15 +24,16 @@ test('path of H-01: passport points → genes → morphogenesis points → trait
   const morph = new Set(path.morph.map(point => point.key));
   for (const family of path.genome) for (const key of family.morph) assert.ok(morph.has(key), family.key + ' → ' + key);
   for (const trait of path.traits) {
-    assert.ok(trait.label.length === 2 && trait.evidence.length === 2, trait.key);
+    assert.ok(typeof trait.label === 'string' && trait.label.trim(), trait.key);
+    assert.ok(typeof trait.evidence === 'string' && trait.evidence.trim(), trait.key);
     for (const key of trait.morph) assert.ok(morph.has(key), trait.key + ' → ' + key);
   }
   assert.ok(path.traits.length >= 5);
 });
-test('personality tab: strings in RU and EN', () => {
+test('personality tab: strings are English', () => {
   for (const key of ['pathTitleFull', 'pathIntro', 'pathPassport', 'pathGenomeSet', 'pathMorph', 'pathAppearance', 'pathCloud', 'pathCloudText',
     'pathRuleNote', 'pathClickHint', 'pathFromNorms'])
-    assert.equal(strings[key]?.length, 2, key);
+    assert.ok(typeof strings[key] === 'string' && strings[key], key);
 });
 test('personality tab: a link in the path tabs, drawn by personalityPanel with chain highlighting', () => {
   assert.match(body('objectTabs'), /\?tab=personality/);

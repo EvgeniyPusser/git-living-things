@@ -1,7 +1,6 @@
 # How a model is built
 
 Draft. A walk through the fields of `model-template.js`.
-Russian copy: `MODELS.ru.md`.
 
 ---
 

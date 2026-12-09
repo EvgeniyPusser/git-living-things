@@ -109,7 +109,7 @@ a.doi:hover{border-bottom-color:var(--accent)}
 ul.plain{margin:0; padding-left:18px}
 ul.plain li{margin-bottom:8px}
 
-/* ---- детальные схемы ---- */
+/* ---- detail drawings ---- */
 figure.detail{margin:16px 0 0; padding:14px 14px 10px; border:1px solid var(--line);
   border-radius:14px; background:rgba(6,19,28,.55)}
 figure.detail svg{width:100%; height:auto; display:block}
@@ -123,7 +123,7 @@ svg .lead{stroke:#99b4b2; stroke-opacity:.5; stroke-width:.8}
 
 footer.page{margin-top:64px; padding-top:22px; border-top:1px solid var(--line); color:var(--muted); font-size:13px}
 
-/* ---- разрез дома ---- */
+/* ---- section through the house ---- */
 .fig-panel{margin-top:34px; display:grid; gap:20px}
 @media(min-width:960px){ .fig-panel{grid-template-columns:1.55fr 1fr; align-items:start} }
 .fig-panel figure{margin:0}
@@ -495,7 +495,7 @@ ul.legend li:hover,ul.legend li.on{color:var(--text); border-color:rgba(156,255,
 
   <text class="hd" x="8" y="16">WALL SECTION — WHERE THE SENSORS SIT</text>
 
-  <!-- слои стены -->
+  <!-- wall layers -->
   <rect x="30" y="40" width="26" height="200" fill="#0a1c26" stroke="#99b4b2" stroke-opacity=".5"/>
   <rect x="56" y="40" width="96" height="200" fill="#0d2430" stroke="#9cffc9" stroke-opacity=".7"/>
   <rect x="152" y="40" width="22" height="200" fill="none" stroke="#9cffc9" stroke-opacity=".4" stroke-dasharray="3 4"/>
@@ -508,7 +508,7 @@ ul.legend li:hover,ul.legend li.on{color:var(--text); border-color:rgba(156,255,
   <text class="tiny"  x="30"  y="256">outside</text>
   <text class="tiny"  x="190" y="256" text-anchor="end">inside</text>
 
-  <!-- арматура -->
+  <!-- reinforcement -->
   <g stroke="#9cffc9" stroke-opacity=".85" stroke-width="2.4">
     <line x1="76" y1="44" x2="76" y2="236"/>
     <line x1="104" y1="44" x2="104" y2="236"/>
@@ -520,7 +520,7 @@ ul.legend li:hover,ul.legend li.on{color:var(--text); border-color:rgba(156,255,
   </g>
   <text class="tinyA" x="30" y="284">the reinforcement already in the wall is the electrode pair</text>
 
-  <!-- точки датчиков -->
+  <!-- sensor points -->
   <g fill="#f4df9b">
     <circle cx="104" cy="120" r="5"/><circle cx="104" cy="170" r="5"/>
   </g>
@@ -544,7 +544,7 @@ ul.legend li:hover,ul.legend li.on{color:var(--text); border-color:rgba(156,255,
   <text class="tinyG" x="256" y="246">crack width · by hand · monthly</text>
   <text class="tiny"  x="256" y="260">the ground truth everything else is checked against</text>
 
-  <!-- четырёхточечная схема -->
+  <!-- four-point layout -->
   <g transform="translate(600,40)">
     <text class="hd" x="0" y="-8">HOW THE MEASUREMENT WORKS</text>
     <rect x="0" y="10" width="250" height="90" fill="#0d2430" stroke="#9cffc9" stroke-opacity=".5"/>
@@ -560,7 +560,7 @@ ul.legend li:hover,ul.legend li.on{color:var(--text); border-color:rgba(156,255,
     <text class="tiny" x="0" y="154">pair drops out of the answer. Two-point readings drift with</text>
     <text class="tiny" x="0" y="168">the contacts and would be mistaken for the wall changing.</text>
 
-    <!-- трещина удлиняет путь -->
+    <!-- the crack lengthens the path -->
     <g transform="translate(0,182)">
       <rect x="0" y="0" width="118" height="54" fill="#0d2430" stroke="#99b4b2" stroke-opacity=".4"/>
       <path d="M8 27 h102" stroke="#9cffc9" stroke-width="1.6"/>
@@ -610,13 +610,13 @@ ul.legend li:hover,ul.legend li.on{color:var(--text); border-color:rgba(156,255,
 <svg viewBox="0 0 880 300" role="img" aria-label="Slab section with the pipes, their spacing and the sensors on the circuit">
   <text class="hd" x="8" y="16">SLAB SECTION — THE PIPES AND WHAT IS MEASURED ON THEM</text>
 
-  <!-- плита -->
+  <!-- slab -->
   <rect x="30" y="60" width="430" height="86" fill="#0d2430" stroke="#9cffc9" stroke-opacity=".55"/>
   <rect x="30" y="146" width="430" height="16" fill="#0a1c26" stroke="#99b4b2" stroke-opacity=".45"/>
   <text class="tiny" x="30" y="54">floor finish</text>
   <text class="tiny" x="30" y="178">insulation</text>
 
-  <!-- трубы в разрезе -->
+  <!-- pipes in section -->
   <g>
     <circle cx="70"  cy="112" r="11" fill="#06131c" stroke="#4af3b2" stroke-width="2"/>
     <circle cx="135" cy="112" r="11" fill="#06131c" stroke="#4af3b2" stroke-width="2"/>
@@ -634,7 +634,7 @@ ul.legend li:hover,ul.legend li.on{color:var(--text); border-color:rgba(156,255,
   <text class="tinyA" x="245" y="40" text-anchor="middle">pipe holes cast into the slab, not laid on top of it</text>
   <text class="tiny"  x="245" y="196" text-anchor="middle">the concrete between the pipes is the store; the lag is the asset, not a fault</text>
 
-  <!-- контур -->
+  <!-- outline -->
   <g transform="translate(520,36)">
     <text class="hd" x="0" y="0">ONE ZONE OF THE CIRCUIT</text>
     <rect x="0" y="18" width="330" height="120" fill="none" stroke="#99b4b2" stroke-opacity=".35"/>
@@ -777,7 +777,7 @@ ul.legend li:hover,ul.legend li.on{color:var(--text); border-color:rgba(156,255,
 <svg viewBox="0 0 880 280" role="img" aria-label="Two healing routes side by side, with the polarity trap">
   <text class="hd" x="8" y="16">TWO ROUTES, ONE WALL, PLUS A PLAIN CONTROL</text>
 
-  <!-- сосудистый -->
+  <!-- vascular -->
   <g transform="translate(20,36)">
     <text class="tinyA" x="0" y="0">A · vascular</text>
     <rect x="0" y="12" width="230" height="150" fill="#0d2430" stroke="#9cffc9" stroke-opacity=".5"/>
@@ -795,7 +795,7 @@ ul.legend li:hover,ul.legend li.on{color:var(--text); border-color:rgba(156,255,
     <text class="tiny" x="0" y="210">many repairs are left in it is a measured number.</text>
   </g>
 
-  <!-- электроосаждение -->
+  <!-- electrodeposition -->
   <g transform="translate(300,36)">
     <text class="tinyA" x="0" y="0">B · electrodeposition</text>
     <rect x="0" y="12" width="230" height="150" fill="#0d2430" stroke="#9cffc9" stroke-opacity=".5"/>
@@ -817,7 +817,7 @@ ul.legend li:hover,ul.legend li.on{color:var(--text); border-color:rgba(156,255,
     <text class="tiny" x="0" y="224">solution has to be supplied, and that is a cost.</text>
   </g>
 
-  <!-- ловушка полярности -->
+  <!-- polarity trap -->
   <g transform="translate(580,36)">
     <rect x="0" y="0" width="280" height="196" rx="12" fill="rgba(244,223,155,.07)" stroke="#f4df9b" stroke-opacity=".55"/>
     <text class="tinyG" x="16" y="26">THE WAY THIS IDEA FAILS</text>

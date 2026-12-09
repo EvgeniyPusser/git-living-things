@@ -60,13 +60,12 @@
 </head>
 <body>
 <header>
-  <b>Living Things · <span data-t="Атлас живого дома|Atlas of the living house"></span></b>
-  <a id="portalLink" href="/#/catalog" data-t="Портал|Portal"></a>
-  <button id="lang">Русский</button>
+  <b>Living Things · <span data-text="Atlas of the living house"></span></b>
+  <a id="portalLink" href="/#/catalog" data-text="Portal"></a>
   <button id="theme">Dark</button>
 </header>
 <main>
-  <h1 data-t="Дом H-01 целиком|House H-01 as a whole"></h1>
+  <h1 data-text="House H-01 as a whole"></h1>
   <p class="lead" id="lead"></p>
   <div class="top">
     <div>
@@ -100,20 +99,20 @@
     <div class="panel" id="panel" aria-live="polite"></div>
   </div>
 
-  <h2 data-t="Куда встанут чужие объекты|Where other people's objects fit"></h2>
+  <h2 data-text="Where other people's objects fit"></h2>
   <p class="muted" id="ladderNote"></p>
-  <div class="colhead"><span></span><span data-t="Наш дом (концепция)|Our house (concept)"></span><span class="theirs" data-t="Индекс (реальные, по публикациям)|Index (real, from publications)"></span></div>
+  <div class="colhead"><span></span><span data-text="Our house (concept)"></span><span class="theirs" data-text="Index (real, from publications)"></span></div>
   <div id="ladder"></div>
 
   <div class="two">
     <section>
-      <h2 data-t="Части дома и 8 органов|Parts of the house and 8 organs"></h2>
-      <p class="muted" data-t="Органы — общие для любого живого объекта: дома, дороги, робота. Какая часть каким органом работает — по текстам карточек. Память (черта личности) есть в каждой карточке.|The organs are shared by any living object: a house, a road, a robot. Which part works with which organ follows the card texts. Memory (a persona trait) is in every card."></p>
+      <h2 data-text="Parts of the house and 8 organs"></h2>
+      <p class="muted" data-text="The organs are shared by any living object: a house, a road, a robot. Which part works with which organ follows the card texts. Memory (a persona trait) is in every card."></p>
       <div class="scroll"><table id="organs"></table></div>
     </section>
     <section>
-      <h2 data-t="Почему нужен общий адрес гена|Why one gene address is needed"></h2>
-      <p class="muted" data-t="Адреса генов в карточках задавались по одной, и 12 номеров в разных частях означают разное. Новый адрес «орган / вид / номер» одинаков для любого объекта; старые номера сохраняются как «старый адрес».|Gene addresses in the cards were set one card at a time, and 12 numbers mean different things in different parts. The new address 'organ / kind / number' is the same for any object; old numbers are kept as 'old address'."></p>
+      <h2 data-text="Why one gene address is needed"></h2>
+      <p class="muted" data-text="Gene addresses in the cards were set one card at a time, and 12 numbers mean different things in different parts. The new address 'organ / kind / number' is the same for any object; old numbers are kept as 'old address'."></p>
       <div class="scroll"><table id="clash"></table></div>
     </section>
   </div>
@@ -123,7 +122,8 @@
 const $ = id => document.getElementById(id);
 const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } },
   set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
-let RU = (new URLSearchParams(location.search).get('lang') || store.get('lt-language') || store.get('lt-lang')) === 'ru';
+// English only (Jenia, 2026-12-09): the page has no Russian half any more.
+const RU = false;
 let THEME = store.get('lt-theme') || 'light';
 let current = 'F';
 const t = (ru, en) => RU ? ru : en;
@@ -131,105 +131,102 @@ const p2 = pair => RU ? pair[0] : pair[1];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 const REPO = 'https://github.com/EvgeniyPusser/git-living-things/blob/main/docs/atlas/';
 
-const O = [['Тело и скелет','Body and skeleton'],['Чувства','Senses'],['Нервы','Nerves'],['Мозг','Brain'],['Кровь и обмен','Blood and metabolism'],
-  ['Иммунитет и заживление','Immunity and healing'],['Память и гены','Memory and genes'],['Рост','Growth']];
-const K = { f:['функция','function'], o:['обычный вариант','ordinary variant'], x:['революционная опция','revolutionary option'] };
+const O = ['Body and skeleton','Senses','Nerves','Brain','Blood and metabolism',
+  'Immunity and healing','Memory and genes','Growth'];
+const K = { f:'function', o:'ordinary variant', x:'revolutionary option' };
 const P = {
-  F: { code:'F-01', name:['Стены','Walls'], dir:'wall-f01',
-    note:['Четыре карточки-функции.','Four function cards.'],
-    cards:[['self-healing.md',['Сама заживляет трещины','Heals its own cracks'],'f',[6,2,3]],
-      ['adaptive-properties.md',['Меняет свойства по погоде','Changes its properties as needed'],'f',[1,4,5]],
-      ['living-surface.md',['Дышащая живая поверхность','Breathing, living surface'],'f',[5,6]],
-      ['self-repainting.md',['Сама обновляет краску','Repaints itself'],'f',[1,6]]],
-    real:[[['Бетон Basilisk','Basilisk concrete'],['материал, уже в разделе 4 карточки заживления','material, already in section 4 of the healing card']],
-      [['Стена Basilisk в Рейене','Basilisk wall in Rijen'],['деталь, реальная стена такого рода','part, a real wall of this kind']],
-      [['Цемент PNNL, бетон с лишайником Texas A&M','PNNL cement, Texas A&M lichen concrete'],['материалы','materials']]] },
-  S: { code:'S', name:['Коммуникации','Services'], dir:'services-h01',
-    note:['Пять карточек-функций.','Five function cards.'],
-    cards:[['water-without-pumps.md',['Вода без насосов, как в дереве','Water without pumps, like a tree'],'f',[5]],
-      ['pulses-not-stream.md',['Импульсы вместо постоянной струи','Smart pulses instead of a constant stream'],'f',[5,2]],
-      ['vessels-grow-rings.md',['Сосуды обновляются кольцами','Vessels that grow in rings'],'f',[6,8]],
-      ['house-gut.md',['Кишечник дома: вода по кругу','The house gut: a closed water cycle'],'f',[5]],
-      ['no-losses-no-blackouts.md',['Без потерь, авария заживает сама','No losses, an outage that heals itself'],'f',[3,6]]],
+  F: { code:'F-01', name:'Walls', dir:'wall-f01',
+    note:'Four function cards.',
+    cards:[['self-healing.md','Heals its own cracks','f',[6,2,3]],
+      ['adaptive-properties.md','Changes its properties as needed','f',[1,4,5]],
+      ['living-surface.md','Breathing, living surface','f',[5,6]],
+      ['self-repainting.md','Repaints itself','f',[1,6]]],
+    real:[['Basilisk concrete','material, already in section 4 of the healing card'],
+      ['Basilisk wall in Rijen','part, a real wall of this kind'],
+      ['PNNL cement, Texas A&M lichen concrete','materials']] },
+  S: { code:'S', name:'Services', dir:'services-h01',
+    note:'Five function cards.',
+    cards:[['water-without-pumps.md','Water without pumps, like a tree','f',[5]],
+      ['pulses-not-stream.md','Smart pulses instead of a constant stream','f',[5,2]],
+      ['vessels-grow-rings.md','Vessels that grow in rings','f',[6,8]],
+      ['house-gut.md','The house gut: a closed water cycle','f',[5]],
+      ['no-losses-no-blackouts.md','No losses, an outage that heals itself','f',[3,6]]],
     real:[] },
-  R: { code:'R-01', name:['Крыша','Roof'], dir:'roof-h01',
-    note:['Обычный вариант и революционная опция.','Ordinary variant and a revolutionary option.'],
-    cards:[['healing-adaptive-roof.md',['Заживает и подстраивается под погоду','Heals itself and adjusts to the weather'],'o',[1,6,2]],
-      ['roof-crown.md',['Крыша как крона дерева','The roof as the crown of a tree'],'x',[5]]], real:[] },
-  B: { code:'B-01', name:['Фундамент','Foundation'], dir:'foundation-h01',
-    note:['Обычный вариант и революционная опция.','Ordinary variant and a revolutionary option.'],
-    cards:[['living-foundation.md',['Выравнивается, заживает, сохнет','Levels, heals, dries and fits the ground'],'o',[1,6,2]],
-      ['foundation-roots.md',['Корни: обмен с городом','Roots: exchange with the city'],'x',[8,5]]],
-    real:[[['Бетон Aizawa','Aizawa concrete'],['материал, промышленный выпуск','material, industrial production']],
-      [['Выращенный цемент Prometheus / Biomason','Grown cement, Prometheus / Biomason'],['материал','material']]] },
-  W: { code:'W-01', name:['Окна','Windows'], dir:'windows-h01',
-    note:['Обычный вариант и революционная опция.','Ordinary variant and a revolutionary option.'],
-    cards:[['living-window.md',['Темнеет, моется, проветривает, заживает','Tints, cleans, breathes and heals itself'],'o',[1,2,6]],
-      ['window-grows.md',['Окно растёт за светом','The window that grows towards the light'],'x',[8,5]]], real:[] },
-  A: { code:'A-01', name:['Воздух','Air'], dir:'air-h01',
-    note:['Обычный вариант и революционная опция.','Ordinary variant and a revolutionary option.'],
-    cards:[['living-ventilation.md',['Дышит тягой, как термитник','Breathes by itself, like a termite mound'],'o',[5,2,4]],
-      ['house-lungs.md',['Дышит вся оболочка','Breathes through its whole skin'],'x',[5,1]]], real:[] }
+  R: { code:'R-01', name:'Roof', dir:'roof-h01',
+    note:'Ordinary variant and a revolutionary option.',
+    cards:[['healing-adaptive-roof.md','Heals itself and adjusts to the weather','o',[1,6,2]],
+      ['roof-crown.md','The roof as the crown of a tree','x',[5]]], real:[] },
+  B: { code:'B-01', name:'Foundation', dir:'foundation-h01',
+    note:'Ordinary variant and a revolutionary option.',
+    cards:[['living-foundation.md','Levels, heals, dries and fits the ground','o',[1,6,2]],
+      ['foundation-roots.md','Roots: exchange with the city','x',[8,5]]],
+    real:[['Aizawa concrete','material, industrial production'],
+      ['Grown cement, Prometheus / Biomason','material']] },
+  W: { code:'W-01', name:'Windows', dir:'windows-h01',
+    note:'Ordinary variant and a revolutionary option.',
+    cards:[['living-window.md','Tints, cleans, breathes and heals itself','o',[1,2,6]],
+      ['window-grows.md','The window that grows towards the light','x',[8,5]]], real:[] },
+  A: { code:'A-01', name:'Air', dir:'air-h01',
+    note:'Ordinary variant and a revolutionary option.',
+    cards:[['living-ventilation.md','Breathes by itself, like a termite mound','o',[5,2,4]],
+      ['house-lungs.md','Breathes through its whole skin','x',[5,1]]], real:[] }
 };
 const ORDER = ['F','S','R','B','W','A'];
 const label = k => P[k].code === 'S' ? p2(P[k].name) : P[k].code + ' ' + p2(P[k].name);
 
 const LADDER = [
-  [['Сеть','Network'], [['Город (дом H-01 входит в него)','City (house H-01 is part of it)']], [['Дорожная сеть (A58 входит в неё)','Road network (A58 is part of it)']]],
-  [['Объект','Object'], [['Дом H-01','House H-01']], [['Участок дороги A58','Road section A58'],['Мягкий робот VUB (SHERO)','VUB soft robot (SHERO)'],['Робот Imperial College','Imperial College robot']]],
-  [['Деталь','Part'], [['Стены F-01','Walls F-01'],['Крыша R-01','Roof R-01'],['Фундамент B-01','Foundation B-01'],['Окна W-01','Windows W-01'],['Воздух A-01','Air A-01'],['Коммуникации','Services']],
-    [['Стена Basilisk в Рейене','Basilisk wall in Rijen'],['Панель CompPair для ESA','CompPair panel for ESA']]],
-  [['Материал','Material'], [['Субстрат (лечебный материал по сосудам)','Substrate (healing material through vessels)']],
-    [['Бетон Basilisk','Basilisk concrete'],['Бетон Aizawa','Aizawa concrete'],['Цемент PNNL','PNNL cement'],['Бетон с лишайником Texas A&M','Texas A&M lichen concrete'],['Выращенный цемент Prometheus / Biomason','Grown cement, Prometheus / Biomason'],['Смола CompPair HealTech','CompPair HealTech resin']]]
+  ['Network', ['City (house H-01 is part of it)'], ['Road network (A58 is part of it)']],
+  ['Object', ['House H-01'], ['Road section A58','VUB soft robot (SHERO)','Imperial College robot']],
+  ['Part', ['Walls F-01','Roof R-01','Foundation B-01','Windows W-01','Air A-01','Services'],
+    ['Basilisk wall in Rijen','CompPair panel for ESA']],
+  ['Material', ['Substrate (healing material through vessels)'],
+    ['Basilisk concrete','Aizawa concrete','PNNL cement','Texas A&M lichen concrete','Grown cement, Prometheus / Biomason','CompPair HealTech resin']]
 ];
-const CLASH = [['2100',['стены: уровень утепления','walls: insulation level'],['фундамент: ровность','foundation: level']],
-  ['2200',['стены: пар','walls: vapour'],['окна: свет и тепло','windows: light and heat']],
-  ['2300',['стены: свет','walls: light'],['воздух и окна: дыхание','air and windows: breathing']],
-  ['2400',['стены: запас тепла','walls: heat storage'],['фундамент: сухое основание','foundation: dry base']],
-  ['2500',['стены: цвет','walls: colour'],['окна: энергия от света','windows: light harvest']],
-  ['2600',['стены: буфер влажности','walls: humidity buffer'],['крыша: ответ на погоду','roof: weather response']],
-  ['2800',['сети: подъём воды','services: water lift'],['крыша: запас воды','roof: water reserve']],
-  ['2900',['сети: импульс воды','services: water pulse'],['крыша: испарение','roof: evaporative cooling']],
-  ['4400',['крыша: заделка покрытия','roof: cover sealing'],['сети: обновление сосудов','services: vessel renewal']],
-  ['4500',['сети: закрытие сосуда','services: vessel closing'],['окна: заживление стекла','windows: pane healing']],
-  ['4600',['сети: флора кишечника','services: gut flora'],['воздух: чистые каналы','air: clean channels']],
-  ['5200',['сети: прокладка','services: routing'],['окна: проёмы','windows: openings']]];
+const CLASH = [['2100','walls: insulation level','foundation: level'],
+  ['2200','walls: vapour','windows: light and heat'],
+  ['2300','walls: light','air and windows: breathing'],
+  ['2400','walls: heat storage','foundation: dry base'],
+  ['2500','walls: colour','windows: light harvest'],
+  ['2600','walls: humidity buffer','roof: weather response'],
+  ['2800','services: water lift','roof: water reserve'],
+  ['2900','services: water pulse','roof: evaporative cooling'],
+  ['4400','roof: cover sealing','services: vessel renewal'],
+  ['4500','services: vessel closing','windows: pane healing'],
+  ['4600','services: gut flora','air: clean channels'],
+  ['5200','services: routing','windows: openings']];
 
 function showPart(k) {
   current = k;
   const p = P[k];
   document.querySelectorAll('[data-p]').forEach(e => e.classList.toggle('on', e.dataset.p === k));
   const real = p.real.length
-    ? '<div class="real"><b>' + t('Могут войти из Индекса', 'Could come in from the Index') + '</b>' + p.real.map(r => '<div><b>' + esc(p2(r[0])) + '</b> — ' + esc(p2(r[1])) + '</div>').join('') + '</div>'
-    : '<div class="real"><b>' + t('Из Индекса', 'From the Index') + '</b><div>' + t('Пока ни одного объекта. Кандидаты — в разделе 4 карточек.', 'No objects yet. Candidates are in section 4 of the cards.') + '</div></div>';
-  $('panel').innerHTML = '<div class="code">' + esc(p.code === 'S' ? t('Сети', 'Services') : p.code) + '</div><h3>' + esc(p2(p.name)) + '</h3><p class="muted">' + esc(p2(p.note)) + '</p>' +
+    ? '<div class="real"><b>' + 'Could come in from the Index' + '</b>' + p.real.map(r => '<div><b>' + esc(p2(r[0])) + '</b> — ' + esc(p2(r[1])) + '</div>').join('') + '</div>'
+    : '<div class="real"><b>' + 'From the Index' + '</b><div>' + 'No objects yet. Candidates are in section 4 of the cards.' + '</div></div>';
+  $('panel').innerHTML = '<div class="code">' + esc(p.code === 'S' ? 'Services' : p.code) + '</div><h3>' + esc(p2(p.name)) + '</h3><p class="muted">' + esc(p2(p.note)) + '</p>' +
     '<ul class="cards">' + p.cards.map(c => '<li class="' + (c[2] === 'x' ? 'opt' : '') + '"><div class="kind">' + esc(p2(K[c[2]])) + '</div>' +
       '<div><a href="' + REPO + p.dir + '/' + c[0] + '" target="_blank" rel="noopener"><b>' + esc(p2(c[1])) + '</b></a></div>' +
       '<div class="chips">' + c[3].map(i => '<span class="chip">' + esc(p2(O[i - 1])) + '</span>').join('') + '</div></li>').join('') + '</ul>' + real;
 }
 
 function render() {
-  document.querySelectorAll('[data-t]').forEach(el => { const [ru, en] = el.dataset.t.split('|'); el.textContent = t(ru, en); });
+  document.querySelectorAll('[data-text]').forEach(el => { el.textContent = el.dataset.text; });
   document.documentElement.lang = RU ? 'ru' : 'en';
   document.documentElement.dataset.theme = THEME;
-  $('lang').textContent = RU ? 'English' : 'Русский';
-  $('theme').textContent = THEME === 'dark' ? t('Светлая', 'Light') : t('Тёмная', 'Dark');
-  $('svgServices').textContent = t('Сети', 'Services');
-  $('svgGround').textContent = t('земля', 'ground');
-  $('lead').textContent = t('Шесть частей, 17 карточек атласа. Нажмите на часть дома: её карточки, органы и реальные объекты, которые могут в неё войти. H-01 — наша концепция, а не построенный дом.',
-    'Six parts, 17 atlas cards. Click a part of the house to see its cards, organs and the real objects that could go into it. H-01 is our concept, not a built house.');
-  $('ladderNote').textContent = t('Уровни: материал → деталь → объект → сеть. Слева наш дом, справа реальные объекты, собранные по открытым публикациям; авторы их не проверяли. Связь «может войти» — наше предложение.',
-    'Levels: material → part → object → network. On the left our house, on the right real objects collected from open publications; their authors have not checked them. "Could go into" is our suggestion.');
+  $('theme').textContent = THEME === 'dark' ? 'Light' : 'Dark';
+  $('svgServices').textContent = 'Services';
+  $('svgGround').textContent = 'ground';
+  $('lead').textContent = 'Six parts, 17 atlas cards. Click a part of the house to see its cards, organs and the real objects that could go into it. H-01 is our concept, not a built house.';
+  $('ladderNote').textContent = 'Levels: material → part → object → network. On the left our house, on the right real objects collected from open publications; their authors have not checked them. "Could go into" is our suggestion.';
   $('tabs').innerHTML = ORDER.map(k => '<button type="button" data-p="' + k + '">' + esc(label(k)) + '</button>').join('');
   $('tabs').querySelectorAll('button').forEach(b => b.onclick = () => showPart(b.dataset.p));
   $('ladder').innerHTML = LADDER.map(r => '<div class="rung"><div class="lv">' + esc(p2(r[0])) + '</div>' +
-    '<div class="ours" data-label="' + esc(t('Наш дом', 'Our house')) + '">' + r[1].map(x => '<span class="pill">' + esc(p2(x)) + '</span>').join('') + '</div>' +
-    '<div class="theirs" data-label="' + esc(t('Индекс', 'Index')) + '">' + r[2].map(x => '<span class="pill t2">' + esc(p2(x)) + '</span>').join('') + '</div></div>').join('');
-  const short = [['Тело','Body'],['Чувства','Senses'],['Нервы','Nerves'],['Мозг','Brain'],['Кровь','Blood'],['Заживл.','Healing'],['Память','Memory'],['Рост','Growth']];
-  $('organs').innerHTML = '<thead><tr><th>' + t('Часть', 'Part') + '</th>' + short.map(s => '<th>' + p2(s) + '</th>').join('') + '</tr></thead><tbody>' +
+    '<div class="ours" data-label="' + esc('Our house') + '">' + r[1].map(x => '<span class="pill">' + esc(p2(x)) + '</span>').join('') + '</div>' +
+    '<div class="theirs" data-label="' + esc('Index') + '">' + r[2].map(x => '<span class="pill t2">' + esc(p2(x)) + '</span>').join('') + '</div></div>').join('');
+  const short = ['Body','Senses','Nerves','Brain','Blood','Healing','Memory','Growth'];
+  $('organs').innerHTML = '<thead><tr><th>' + 'Part' + '</th>' + short.map(s => '<th>' + p2(s) + '</th>').join('') + '</tr></thead><tbody>' +
     ORDER.map(k => { const set = new Set(P[k].cards.flatMap(c => c[3])); set.add(7);
-      return '<tr><td><b>' + esc(P[k].code === 'S' ? t('Сети', 'Services') : P[k].code) + '</b></td>' + O.map((_, i) => '<td class="c">' + (set.has(i + 1) ? '●' : '') + '</td>').join('') + '</tr>'; }).join('') + '</tbody>';
-  $('clash').innerHTML = '<thead><tr><th>' + t('Номер', 'Number') + '</th><th>' + t('В одной части', 'In one part') + '</th><th>' + t('В другой', 'In another') + '</th></tr></thead><tbody>' +
+      return '<tr><td><b>' + esc(P[k].code === 'S' ? 'Services' : P[k].code) + '</b></td>' + O.map((_, i) => '<td class="c">' + (set.has(i + 1) ? '●' : '') + '</td>').join('') + '</tr>'; }).join('') + '</tbody>';
+  $('clash').innerHTML = '<thead><tr><th>' + 'Number' + '</th><th>' + 'In one part' + '</th><th>' + 'In another' + '</th></tr></thead><tbody>' +
     CLASH.map(r => '<tr><td class="num">' + r[0] + '</td><td>' + esc(p2(r[1])) + '</td><td>' + esc(p2(r[2])) + '</td></tr>').join('') + '</tbody>';
   showPart(current);
 }
@@ -239,7 +236,6 @@ document.querySelectorAll('svg [data-p]').forEach(e => {
   e.addEventListener('click', () => showPart(e.dataset.p));
   e.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); showPart(e.dataset.p); } });
 });
-$('lang').onclick = () => { RU = !RU; store.set('lt-lang', RU ? 'ru' : 'en'); render(); };
 $('theme').onclick = () => { THEME = THEME === 'dark' ? 'light' : 'dark'; store.set('lt-theme', THEME); render(); };
 render();
 }

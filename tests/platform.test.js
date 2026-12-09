@@ -17,19 +17,21 @@ test('platform: §4 table body is drawn from germ, not hard-coded', () => {
   assert.ok(!html.includes('data-en="minimum sensor set'));
   assert.match(html, /id="germRows"/);
 });
-test('platform: ?lang wins over lt-lang; theme defaults to light', () => {
-  assert.match(html, /get\("lang"\)\s*\|\|\s*localStorage\.getItem\("lt-lang"\)/);
+test('platform: English only, no language taken from anywhere; theme defaults to light', () => {
+  // Jenia, 2026-12-09: the page is English and nothing else.
+  assert.doesNotMatch(html, /get\("lang"\)|lt-lang|data-ru=/);
+  assert.match(html, /const lang = "en";/);
   assert.match(html, /localStorage\.getItem\("lt-theme"\)\s*\|\|\s*"light"/);
 });
 test('platform: back link to the portal; files are stamped', () => {
-  assert.match(html, /<a href="\/" [^>]*data-en="← Portal"/);
+  assert.match(html, /<a href="\/" [^>]*data-text="← Portal"/);
   assert.ok(files.includes('platform/index.html') && files.includes('germ.js'));
 });
 
 import { strings } from '../locale.js';
-test('portal: platform strings in RU and EN', () => {
+test('portal: platform strings are English', () => {
   for (const key of ['platformTitle', 'platformMore', 'platformCycle', 'platformWhyPassport', 'platformEvidence'])
-    assert.equal(strings[key]?.length, 2, key);
+    assert.ok(typeof strings[key] === 'string' && strings[key], key);
 });
 test('portal: menu ends with the platform link; it uses platformURL', () => {
   const app = readFileSync('app.js', 'utf8');

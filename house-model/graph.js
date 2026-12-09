@@ -112,17 +112,16 @@ export function setBinding(m, id, binding) {
   else delete node.binding;
 }
 
-const L = (ru, en, lang) => (lang ? en : ru);
 
 export function starterModel(lang = 0) {
   const m = emptyModel();
-  m.meta.name = L('Мой дом', 'My house', lang);
+  m.meta.name = 'My house';
   const add = (type, name) => addNode(m, { type, name });
-  const building = add('building', L('Здание', 'Building', lang));
-  const foundation = add('foundation', L('Фундамент', 'Foundation', lang));
-  const walls = [1, 2, 3, 4].map(n => add('wall', L('Стена ', 'Wall ', lang) + n));
-  const slab = add('slab', L('Перекрытие', 'Slab', lang));
-  const roof = add('roof', L('Крыша', 'Roof', lang));
+  const building = add('building', 'Building');
+  const foundation = add('foundation', 'Foundation');
+  const walls = [1, 2, 3, 4].map(n => add('wall', 'Wall ' + n));
+  const slab = add('slab', 'Slab');
+  const roof = add('roof', 'Roof');
   for (const node of m.nodes) if (node.id !== building) addLink(m, { type: 'contains', from: building, to: node.id });
   for (const wall of walls) {
     addLink(m, { type: 'supports', from: wall, to: foundation });

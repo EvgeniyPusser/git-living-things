@@ -1,36 +1,37 @@
-# Геном стены F-01 — справка
+# Genome of wall F-01 — notes
 
-Свой геном стены F-01, как у митохондрии; стена входит в дом H-01 (`partOf`). Замысел:
+Wall F-01 has a genome of its own, as a mitochondrion does; the wall is part of house H-01 (`partOf`). Design:
 `docs/superpowers/specs/2026-12-06-genome-proteins-design.md`.
 
-## Три слоя
+## Three layers
 
-- **Белки** (`layer: protein`) — детали с одним умением. Раздел 8000 «Алфавит наследственности»,
-  семейство = вид: 8100 несущие, 8200 каналы, 8300 рецепторы, 8400 ферменты, 8500 моторные,
-  8600 сигнальные, 8700 запасающие.
-- **Модули** (`layer: module`) — стандартные «движения» клеток, по Дэвису. Состоят из белков (`parts`;
-  можно `{ "oneOf": [...] }` и `"OPEN"`), включаются сигналом (`signal`: рецептор, цель или `"OPEN"`),
-  служат целям (`serves`). Типы: `grow` нарастить, `remove` убрать, `attach` сцепить, `move` сдвинуть,
-  `fuse` срастить, `rebuild` перестроить.
-- **Цели** (`layer: goal`) — к чему стена стремится. `tag`: `project` (меняется только с согласия
-  владельца) или `free` (стена решает сама в пределах).
+- **Proteins** (`layer: protein`) — parts with one skill each. Section 8000 "Alphabet of heredity",
+  family = kind: 8100 load-bearing, 8200 channels, 8300 receptors, 8400 enzymes, 8500 motor,
+  8600 signalling, 8700 storage.
+- **Modules** (`layer: module`) — the standard "movements" of cells, after Davies. They are made of proteins
+  (`parts`; `{ "oneOf": [...] }` and `"OPEN"` are allowed), are switched on by a signal (`signal`: a receptor,
+  a goal, or `"OPEN"`), and serve goals (`serves`). Types: `grow`, `remove`, `attach`, `move`, `fuse`, `rebuild`.
+- **Goals** (`layer: goal`) — what the wall strives for. `tag`: `project` (changes only with the owner's consent)
+  or `free` (the wall decides for itself, within limits).
 
-Цели и модули — в разделах зародыша 1000–7999, семейство = функция; в семействе сначала цели, потом модули.
-Ни одна запись не стоит на круглой сотне.
+Goals and modules sit in germ sections 1000–7999, family = function; inside a family the goals come first, then
+the modules. No entry stands on a round hundred.
 
-## Чего здесь нет
+## What is not here
 
-Правил «если … то …», расписаний, обучения. Это soft — его находит ячейка рождения и уточняет жизнь стены.
+No "if … then …" rules, no schedules, no learning. That is soft: the birth cell finds it and the wall's own life
+refines it.
 
-## Статусы величин
+## Status of a value
 
-`passport` — из паспорта; `norm` — из источника (ссылка обязательна); `invented` — придумано нами;
-`unknown` — открытый вопрос. Как в геноме H-01.
+`passport` — taken from the passport; `norm` — from a source (a link is required); `invented` — invented by us;
+`unknown` — an open question. The same as in the H-01 genome.
 
-## Проверка
+## Checking it
 
 ```
 node scripts/check-genome.mjs genome/walls/f-01/genome.json
 ```
 
-Пишет `ok` или список ошибок. Тесты: `tests/check-genome.test.js`, `tests/genome-f01.test.js` (входят в `npm test`).
+Prints `ok` or a list of errors. Tests: `tests/check-genome.test.js`, `tests/genome-f01.test.js` (both part of
+`npm test`).

@@ -1,8 +1,8 @@
--- Геном на портале (spec 2026-12-03-genome-on-portal).
--- Геном паспорта, замечания к генам, приёмка владельцем. До приёмки геном видят только владелец паспорта
--- и администратор (lt_admins); после приёмки — все, если владелец включил «показывать всем».
--- Таблицы закрыты (RLS без правил, без прав): читать и писать можно только через функции lt_genome_*.
--- Выполнить в Supabase → SQL Editor. Повторный запуск ничего не ломает.
+-- The genome on the portal (spec 2026-12-03-genome-on-portal).
+-- The genome of a passport, remarks on genes, acceptance by the owner. Before acceptance only the passport owner
+-- and an administrator (lt_admins) can see it; after acceptance everyone can, if the owner turned "show to all" on.
+-- The tables are closed (RLS with no policies, no grants): reading and writing go only through the lt_genome_* functions.
+-- Run in Supabase → SQL Editor. Running it again breaks nothing.
 begin;
 
 create table if not exists public.lt_admins (
@@ -40,7 +40,7 @@ language sql stable security definer set search_path = public, pg_temp as $$
     select 1 from public.lt_admins where email = lower(coalesce(auth.jwt()->>'email', '')));
 $$;
 
--- Может обсуждать геном: владелец паспорта или администратор.
+-- Who may discuss the genome: the passport owner or an administrator.
 create or replace function public.lt_genome_discusses(passport_id uuid) returns boolean
 language sql stable security definer set search_path = public, pg_temp as $$
   select auth.uid() is not null and (
@@ -65,7 +65,7 @@ begin
 end;
 $$;
 
--- Замечание к гену (address) или к геному в целом (address = null).
+-- A remark on one gene (address) or on the genome as a whole (address = null).
 create or replace function public.lt_genome_note(passport_id uuid, gene integer, message text) returns uuid
 language plpgsql security definer set search_path = public, pg_temp as $$
 declare
@@ -92,7 +92,7 @@ begin
 end;
 $$;
 
--- Приёмка: только владелец паспорта и только геном «на обсуждении».
+-- Acceptance: the passport owner only, and only a genome that is under discussion.
 create or replace function public.lt_genome_accept(passport_id uuid) returns void
 language plpgsql security definer set search_path = public, pg_temp as $$
 begin
@@ -103,7 +103,7 @@ begin
 end;
 $$;
 
--- Показывать ли принятый геном всем: решает владелец.
+-- Whether an accepted genome is shown to everyone is the owner’s decision.
 create or replace function public.lt_genome_publish(passport_id uuid, show boolean) returns void
 language plpgsql security definer set search_path = public, pg_temp as $$
 begin

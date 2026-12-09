@@ -38,5 +38,5 @@ test('H-01 genome tab links to the F-01 genome', () => {
   const app = readFileSync('app.js', 'utf8');
   const link = app.indexOf('genome/walls/f-01/'), frame = app.indexOf('<iframe class="genome-visual"');
   assert.ok(link > 0 && link < frame, 'the F-01 link stands above the long H-01 visualisation');
-  assert.equal(strings.genomeWallF01.length, 2);
+  assert.ok(typeof strings.genomeWallF01 === 'string' && strings.genomeWallF01);
 });

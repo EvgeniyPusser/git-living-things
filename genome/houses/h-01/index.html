@@ -59,21 +59,20 @@
 </head>
 <body>
 <header>
-  <b>Living Things · <span data-t="Геном дома|House genome"></span></b>
-  <a id="platformLink" data-t="Что такое зачаток и цифровая ДНК|What the germ and digital DNA are"></a>
-  <button id="lang">Русский</button>
+  <b>Living Things · <span data-text="House genome"></span></b>
+  <a id="platformLink" data-text="What the germ and digital DNA are"></a>
   <button id="theme">Light</button>
 </header>
 <main>
-  <h1 data-t="Геном дома Living House H-01|Genome of Living House H-01"></h1>
+  <h1 data-text="Genome of Living House H-01"></h1>
   <p class="sub" id="intro"></p>
   <div class="stats" id="stats"></div>
   <div class="bars" id="bars"></div>
   <div class="legend" id="stlegend"></div>
 
   <section>
-    <h2 data-t="Карта генома|Genome map"></h2>
-    <p class="sub" data-t="Каждый квадрат — ген, цвет — откуда он. Квадрат с точкой — ген-выбор: диапазон или набор вариантов, из которых воплощение берёт одно. Нажмите на ген.|Each square is a gene; the colour says where it comes from. A square with a dot is a choice gene: a range or a set of options from which an embodiment takes one. Click a gene."></p>
+    <h2 data-text="Genome map"></h2>
+    <p class="sub" data-text="Each square is a gene; the colour says where it comes from. A square with a dot is a choice gene: a range or a set of options from which an embodiment takes one. Click a gene."></p>
     <div class="controls" id="filters"></div>
     <div class="grid2">
       <div class="card" id="map"></div>
@@ -82,8 +81,8 @@
   </section>
 
   <section>
-    <h2 data-t="Воплощение: генотип → фенотип|Embodiment: genotype → phenotype"></h2>
-    <p class="sub" data-t="Проекта дома нет. Каждое воплощение выбирает значение каждого гена-выбора, согласует выборы, выращивает комнаты на сетке 1,2 м вокруг лестницы и холла, ставит каркас, 12 панелей с датчиками, центры и прокладывает сети. Если программа не помещается, пятно дома подрастает. Это схема, не строительный проект.|There is no design of the house. Each embodiment picks a value for every choice gene, makes the choices consistent, grows rooms on a 1.2 m grid around the stair and hall, places the frame, 12 panels with sensors, centres, and routes the networks. If the programme does not fit, the footprint grows. This is a diagram, not a building design."></p>
+    <h2 data-text="Embodiment: genotype → phenotype"></h2>
+    <p class="sub" data-text="There is no design of the house. Each embodiment picks a value for every choice gene, makes the choices consistent, grows rooms on a 1.2 m grid around the stair and hall, places the frame, 12 panels with sensors, centres, and routes the networks. If the programme does not fit, the footprint grows. This is a diagram, not a building design."></p>
     <div class="controls" id="seeds"></div>
     <div class="stats" id="hstats"></div>
     <div id="regulation" class="note"></div>
@@ -93,27 +92,27 @@
       <div class="legend" id="planlegend"></div>
     </div>
     <div class="grid2" style="margin-top:18px">
-      <div class="card"><h3 data-t="Проверки|Checks"></h3><div id="checks"></div></div>
-      <div class="card"><h3 data-t="Связь с порталом|Link to the portal"></h3><div id="portal"></div></div>
+      <div class="card"><h3 data-text="Checks"></h3><div id="checks"></div></div>
+      <div class="card"><h3 data-text="Link to the portal"></h3><div id="portal"></div></div>
     </div>
-    <details style="margin-top:14px"><summary data-t="Что выбрало это воплощение (все гены-выборы)|What this embodiment chose (all choice genes)"></summary>
+    <details style="margin-top:14px"><summary data-text="What this embodiment chose (all choice genes)"></summary>
       <div class="card" style="margin-top:8px" id="choices"></div></details>
   </section>
 
   <section>
-    <h2 data-t="Судьба дома|Fate of the house"></h2>
+    <h2 data-text="Fate of the house"></h2>
     <p class="sub" id="fateintro"></p>
     <div class="card" id="fatetable"></div>
     <div class="grid2" style="margin-top:18px">
-      <div class="card"><h3 data-t="Скрытое повреждение за панелями, в среднем по годам|Hidden damage behind the panels, mean by year"></h3><div id="fatechart"></div></div>
-      <div class="card"><h3 data-t="Журнал одной жизни|Log of one life"></h3><div class="controls" id="fatepick"></div><div class="exp" id="events"></div></div>
+      <div class="card"><h3 data-text="Hidden damage behind the panels, mean by year"></h3><div id="fatechart"></div></div>
+      <div class="card"><h3 data-text="Log of one life"></h3><div class="controls" id="fatepick"></div><div class="exp" id="events"></div></div>
     </div>
   </section>
 
   <section>
-    <h2 data-t="Честно о модели|Honestly about the model"></h2>
+    <h2 data-text="Honestly about the model"></h2>
     <div class="card note" id="honest"></div>
-    <h3 data-t="Источники|Sources"></h3>
+    <h3 data-text="Sources"></h3>
     <div class="card"><table id="sources"></table></div>
   </section>
 </main>
@@ -121,7 +120,8 @@
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
-let RU = (new URLSearchParams(location.search).get("lang") || localStorage.getItem("lt-language") || localStorage.getItem("lt-lang")) === "ru";
+// English only (Jenia, 2026-12-09): the page has no Russian half any more.
+const RU = false;
 let THEME = localStorage.getItem("lt-theme") || "light";
 let houseIx = 0, geneSel = null, statusFilter = null, fateSel = "S1";
 const shownNets = new Set(["power", "water", "data"]);
@@ -129,8 +129,8 @@ const t = (ru, en) => RU ? ru : en;
 const esc = s => String(s).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
 const fmt = (x, d = 1) => Number(x).toLocaleString(RU ? "ru-RU" : "en-GB", { maximumFractionDigits: d });
 const STATUS = {
-  passport: ["из паспорта", "from the passport"], norm: ["норма", "norm"],
-  invented: ["придумано", "invented"], unknown: ["неизвестно", "unknown"]
+  passport: "from the passport", norm: "norm",
+  invented: "invented", unknown: "unknown"
 };
 const stName = s => t(...STATUS[s]);
 const H = () => D.houses[houseIx];
@@ -140,8 +140,8 @@ const isChoice = g => g.value && typeof g.value === "object";
 function valueText(g, pick) {
   const v = g.value;
   if (v === null) return "—";
-  if (v.options) return v.options.map(o => `<span class="${pick !== undefined && String(pick) === o[0] ? "pick" : ""}">${esc(t(o[1], o[2]))}</span>`).join("");
-  if (v.step !== undefined) return `<span>${fmt(v.min)} … ${fmt(v.max)}, ${t("шаг", "step")} ${fmt(v.step)}</span>` +
+  if (v.options) return v.options.map(o => `<span class="${pick !== undefined && String(pick) === o[0] ? "pick" : ""}">${esc(o[1])}</span>`).join("");
+  if (v.step !== undefined) return `<span>${fmt(v.min)} … ${fmt(v.max)}, ${"step"} ${fmt(v.step)}</span>` +
     (pick !== undefined ? ` <span class="pick">${fmt(pick)}</span>` : "");
   return `<span>${esc(typeof v === "number" ? fmt(v, 3) : v)}</span>`;
 }
@@ -154,36 +154,28 @@ function sourceLink(key) {
 }
 
 function renderStatic() {
-  document.querySelectorAll("[data-t]").forEach(el => { const [ru, en] = el.dataset.t.split("|"); el.textContent = t(ru, en); });
+  document.querySelectorAll('[data-text]').forEach(el => { el.textContent = el.dataset.text; });
   document.documentElement.lang = RU ? "ru" : "en";
-  $("lang").textContent = RU ? "English" : "Русский";
   $("platformLink").href = "https://portal.living-things.org/platform/?lang=" + (RU ? "ru" : "en") + "#s4";
-  $("theme").textContent = THEME === "dark" ? t("Светлая", "Light") : t("Тёмная", "Dark");
+  $("theme").textContent = THEME === "dark" ? "Light" : "Dark";
   const p = D.passport;
-  $("intro").innerHTML = t(
-    `Геном дома — один определённый набор генов. Многие гены хранят не одно значение, а диапазон: значение выбирают условия каждого воплощения (биологи называют это нормой реакции). Все формы, которые могут выйти из этого генома, — его морфопространство; каждое воплощение — один фенотип. Гены взяты из <a href="${esc(p.url)}" target="_blank" rel="noopener">паспорта ${esc(p.title)}</a> на портале Living Things (версия ${p.version}), из норм и придуманы там, где данных нет. Всё придуманное помечено.`,
-    `The genome of the house is one specific set of genes. Many genes hold a range, not a single value: the value is chosen by the conditions of each embodiment (biologists call this a reaction norm). All the forms that can come out of this genome make up its morphospace; each embodiment is one phenotype. Genes come from the <a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.title)} passport</a> on the Living Things portal (version ${p.version}), from norms, and are invented where there are no data. Everything invented is marked.`);
+  $("intro").innerHTML = `The genome of the house is one specific set of genes. Many genes hold a range, not a single value: the value is chosen by the conditions of each embodiment (biologists call this a reaction norm). All the forms that can come out of this genome make up its morphospace; each embodiment is one phenotype. Genes come from the <a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.title)} passport</a> on the Living Things portal (version ${p.version}), from norms, and are invented where there are no data. Everything invented is marked.`;
   const s = D.summary;
   const choiceN = (s.by_kind.options || 0) + (s.by_kind.range || 0);
   $("stats").innerHTML = [
-    [s.total, t("генов", "genes")], [choiceN, t("генов-выборов", "choice genes")],
-    [`10<sup>${fmt(s.variants_log10)}</sup>`, t("разных сочетаний выборов", "different combinations of choices")],
-    [D.houses.length, t("воплощений посчитано", "embodiments computed")]
+    [s.total, "genes"], [choiceN, "choice genes"],
+    [`10<sup>${fmt(s.variants_log10)}</sup>`, "different combinations of choices"],
+    [D.houses.length, "embodiments computed"]
   ].map(([v, l]) => `<div><b class="big">${v}</b><span>${l}</span></div>`).join("");
   const order = ["passport", "norm", "invented", "unknown"];
   $("bars").innerHTML = order.map(k => `<div style="width:${100 * (s.by_status[k] || 0) / s.total}%;background:var(--${k})" title="${stName(k)}: ${s.by_status[k]}"></div>`).join("");
   $("stlegend").innerHTML = order.map(k => `<span><i style="background:var(--${k})"></i>${stName(k)}: ${s.by_status[k] || 0}</span>`).join("");
-  $("filters").innerHTML = [null, ...order].map(k => `<button data-f="${k}" class="${statusFilter === k ? "on" : ""}">${k ? stName(k) : t("Все", "All")}</button>`).join("");
+  $("filters").innerHTML = [null, ...order].map(k => `<button data-f="${k}" class="${statusFilter === k ? "on" : ""}">${k ? stName(k) : "All"}</button>`).join("");
   $("filters").querySelectorAll("button").forEach(b => b.onclick = () => { statusFilter = b.dataset.f === "null" ? null : b.dataset.f; renderStatic(); renderMap(); });
-  $("honest").innerHTML = t(
-    `<p>Это геном-концепт. ${s.by_status.passport} генов взяты из паспорта H-01, ${s.by_status.norm} — нормы Англии (участок не выбран; Англия взята как один возможный участок), ${s.by_status.invented} придуманы, ${s.by_status.unknown} — в паспорте прямо сказано, что не задано.</p>
-     <p>Раскладка комнат — нарезка полос на сетке 1,2 м, а не архитектурное решение. Программа подогнана под норму NDSS: гостиная, кухня и прочее ужимаются, спальни нет. Лишние клетки пятна срезаются уступом у дальнего угла. Но сетка грубая, а коридор шириной в клетку берёт больше места, чем заложено. Если спальня не влезает, пятно подрастает на 6 % (до трёх раз), но это помогает не всегда. Разрезанные коридором комнаты склеиваются в один кусок. На 300 семенах: площадь в среднем на 22 % больше цели, у 54 % домов — больше чем на 20 % (проверка «компактность»); спальня меньше нормы у 27 %; комната без выхода в холл у 6 %; прихожая без наружной стены у 2 %; в одном доме (семя 39) гостиной не нашлось места. Проверки показывают, что не выполнено, а не прячут это.</p>
-     <p>Судьба — модель на придуманных числах: срок службы уплотнений, частота отказов датчиков, бури, сроки ремонта. Она показывает, <i>как</i> нервная система и общий запас модулей меняют жизнь дома, а не сколько лет он проживёт на самом деле.</p>
-     <p>Граф воплощения проверен кодом самого портала (<code>validateModel()</code> в <code>house-model/graph.js</code>).</p>`,
-    `<p>This is a concept genome. ${s.by_status.passport} genes come from the H-01 passport, ${s.by_status.norm} are English norms (the site is not chosen; England is taken as one possible site), ${s.by_status.invented} are invented, and for ${s.by_status.unknown} the passport says plainly that they are not yet fixed.</p>
+  $("honest").innerHTML = `<p>This is a concept genome. ${s.by_status.passport} genes come from the H-01 passport, ${s.by_status.norm} are English norms (the site is not chosen; England is taken as one possible site), ${s.by_status.invented} are invented, and for ${s.by_status.unknown} the passport says plainly that they are not yet fixed.</p>
      <p>The room layout slices bands on a 1.2 m grid; it is not an architectural design. The programme is fitted to the NDSS minimum: living room, kitchen and the like shrink, bedrooms do not. Extra footprint cells are cut as a step at the far corner. But the grid is coarse, and a one-cell corridor takes more space than allowed for. If a bedroom does not fit, the footprint grows by 6 % (up to three times), but this does not always help. Rooms cut in two by the corridor are merged back into one piece. Over 300 seeds: the median area is 22 % above target, 54 % of houses exceed it by more than 20 % (the “compact” check); a bedroom below the minimum in 27 %; a room with no door to the hall in 6 %; an entrance hall with no outside wall in 2 %; in one house (seed 39) the living room found no space. The checks show what is not met rather than hiding it.</p>
      <p>The fate is a model on invented numbers: seal life, sensor failure rate, storms, repair times. It shows <i>how</i> a nervous system and a shared reserve of modules change the life of the house, not how many years it will really last.</p>
-     <p>The embodiment graph is checked by the portal's own code (<code>validateModel()</code> in <code>house-model/graph.js</code>).</p>`);
+     <p>The embodiment graph is checked by the portal's own code (<code>validateModel()</code> in <code>house-model/graph.js</code>).</p>`;
   $("sources").innerHTML = Object.keys(D.sources).map(k => `<tr><td class="muted">${k}</td><td>${sourceLink(k)}</td></tr>`).join("");
 }
 
@@ -197,12 +189,12 @@ function renderMap() {
   }).join("");
   $("map").querySelectorAll(".g").forEach(el => el.onclick = () => { geneSel = el.dataset.g; renderMap(); });
   const g = geneById[geneSel || "5.1"];
-  const where = g.where ? `<p class="note"><b>${t("Где", "Where")}:</b> <code>${esc(g.where)}</code></p>` : "";
+  const where = g.where ? `<p class="note"><b>${"Where"}:</b> <code>${esc(g.where)}</code></p>` : "";
   $("genecard").innerHTML = `<h3 style="margin-top:0">${g.id} · ${esc(t(g.ru, g.en))}</h3>
     <p><span class="st ${g.status}">${stName(g.status)}</span> ${g.unit ? `<span class="muted">${esc(g.unit)}</span>` : ""}</p>
     <div class="opts">${valueText(g, pick[g.id])}</div>
-    ${isChoice(g) ? `<p class="note">${t("Выделено — что выбрало воплощение", "Highlighted: what embodiment")} ${H().seed} ${t("", "chose")}.</p>` : ""}
-    <p class="note"><b>${t("Источник", "Source")}:</b> ${sourceLink(g.source)}</p>${where}`;
+    ${isChoice(g) ? `<p class="note">${"Highlighted: what embodiment"} ${H().seed} ${t("", "chose")}.</p>` : ""}
+    <p class="note"><b>${"Source"}:</b> ${sourceLink(g.source)}</p>${where}`;
 }
 
 const KIND_COLOR = {
@@ -219,7 +211,7 @@ function planSVG(h) {
   let out = `<svg viewBox="0 0 ${(2 * W + gap + 2) * S} ${(Dd + 2) * S + 20}" xmlns="http://www.w3.org/2000/svg">
     <defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="var(--stair)"/><line x1="0" y1="0" x2="0" y2="6" stroke="var(--bg)" stroke-width="2"/></pattern></defs>`;
   h.floors.forEach((fl, f) => {
-    out += `<text x="${fx(f)}" y="20" style="font-size:13px;font-weight:600">${t(["Первый этаж", "Второй этаж"][f], ["Ground floor", "Upper floor"][f])}</text>`;
+    out += `<text x="${fx(f)}" y="20" style="font-size:13px;font-weight:600">${["Ground floor", "Upper floor"][f]}</text>`;
     fl.mask.forEach(([x, y]) => out += `<rect x="${X(f, x)}" y="${Y(y + 1)}" width="${S}" height="${S}" fill="var(--hall)" stroke="var(--line)" stroke-width="0.5"/>`);
     fl.rooms.forEach(r => {
       const col = KIND_COLOR[r.kind] || "#888";
@@ -239,7 +231,7 @@ function planSVG(h) {
       }
     });
     fl.stair.forEach(([x, y]) => out += `<rect x="${X(f, x)}" y="${Y(y + 1)}" width="${S}" height="${S}" fill="url(#hatch)"/>`);
-    // сети
+    // networks
     h.networks.forEach((n, i) => {
       if (!shownNets.has(n.key)) return;
       const off = (i - h.networks.length / 2) * 2.2;
@@ -249,7 +241,7 @@ function planSVG(h) {
     });
     if (f === 0) {
       out += `<circle cx="${X(0, h.riser[0] + 0.5)}" cy="${Y(h.riser[1] + 0.5)}" r="5" fill="none" stroke="var(--text)" stroke-width="1.5"/>`;
-      // панели F-01…F-12 по периметру
+      // panels F-01…F-12 around the perimeter
       h.panels.forEach((p, i) => {
         const col = i % 2 ? "var(--passport)" : "var(--norm)";
         p.edges.forEach(([x, y, side]) => {
@@ -269,75 +261,70 @@ function planSVG(h) {
     h.centres.filter(c => c.floor === f).forEach(c =>
       out += `<rect x="${X(f, c.cell[0] + 0.5) - 5}" y="${Y(c.cell[1] + 0.5) - 5}" width="10" height="10" fill="none" stroke="var(--unknown)" stroke-width="2"><title>${c.id}</title></rect>`);
   });
-  out += `<text x="${fx(1) + W * S}" y="20" text-anchor="end" style="fill:var(--muted)">${t("север ↑ · клетка 1,2 м", "north ↑ · cell 1.2 m")}</text>`;
+  out += `<text x="${fx(1) + W * S}" y="20" text-anchor="end" style="fill:var(--muted)">${"north ↑ · cell 1.2 m"}</text>`;
   return out + "</svg>";
 }
 
 function renderHouse() {
   const h = H(), c = h.choices, g = id => geneById[id];
-  const opt = id => { const o = g(id).value.options.find(o => o[0] === String(c[id])); return o ? t(o[1], o[2]) : c[id]; };
-  $("seeds").innerHTML = `<span class="muted">${t("Воплощение", "Embodiment")}:</span> ` +
-    D.houses.map((x, i) => `<button data-i="${i}" class="${i === houseIx ? "on" : ""}" title="${x.constitution_ok ? "" : t("нарушает Конституцию", "breaks the Constitution")}">${x.seed}${x.constitution_ok ? "" : " ✗"}</button>`).join("");
+  const opt = id => { const o = g(id).value.options.find(o => o[0] === String(c[id])); return o ? o[1] : c[id]; };
+  $("seeds").innerHTML = `<span class="muted">${"Embodiment"}:</span> ` +
+    D.houses.map((x, i) => `<button data-i="${i}" class="${i === houseIx ? "on" : ""}" title="${x.constitution_ok ? "" : "breaks the Constitution"}">${x.seed}${x.constitution_ok ? "" : " ✗"}</button>`).join("");
   $("seeds").querySelectorAll("button").forEach(b => b.onclick = () => { houseIx = +b.dataset.i; renderAll(); });
   const m = h.metrics, p = h.programme;
   $("hstats").innerHTML = [
-    [opt("3.3"), t("форма пятна", "footprint shape")], [`${p.bedrooms} / ${p.persons}`, t("спален / жильцов", "bedrooms / occupants")],
-    [`${fmt(m.gia)} m²`, t(`площадь (норма ${p.gia_min} m²)`, `floor area (minimum ${p.gia_min} m²)`)],
-    [opt("4.5"), t("каркас", "frame")], [opt("6.20"), t("тепло", "heat")], [opt("6.26"), t("вентиляция", "ventilation")],
-    [m.sensors, t("датчиков", "sensors")], [`${fmt(m.network_length, 0)} m`, t("длина сетей на плане", "network length on plan")]
+    [opt("3.3"), "footprint shape"], [`${p.bedrooms} / ${p.persons}`, "bedrooms / occupants"],
+    [`${fmt(m.gia)} m²`, `floor area (minimum ${p.gia_min} m²)`],
+    [opt("4.5"), "frame"], [opt("6.20"), "heat"], [opt("6.26"), "ventilation"],
+    [m.sensors, "sensors"], [`${fmt(m.network_length, 0)} m`, "network length on plan"]
   ].map(([v, l]) => `<div><b style="font-size:18px">${esc(v)}</b><span>${l}</span></div>`).join("");
   const reg = h.regulation.map(n => `<span class="tag">${n.gene}: ${esc(t(n.ru, n.en))}</span>`).join("");
-  $("regulation").innerHTML = (reg ? `<b>${t("Регуляция (согласование выборов)", "Regulation (choices made consistent)")}:</b> ${reg}` : "") +
-    (h.growth ? ` <span class="tag">${t(`пятно подросло ${h.growth} раз(а) на 6 %, чтобы программа поместилась`, `footprint grew ${h.growth}× by 6 % for the programme to fit`)}</span>` : "");
-  $("nets").innerHTML = `<span class="muted">${t("Сети", "Networks")}:</span> ` + h.networks.map(n =>
+  $("regulation").innerHTML = (reg ? `<b>${"Regulation (choices made consistent)"}:</b> ${reg}` : "") +
+    (h.growth ? ` <span class="tag">${`footprint grew ${h.growth}× by 6 % for the programme to fit`}</span>` : "");
+  $("nets").innerHTML = `<span class="muted">${"Networks"}:</span> ` + h.networks.map(n =>
     `<label><input type="checkbox" data-n="${n.key}" ${shownNets.has(n.key) ? "checked" : ""}> <span style="color:${NET_COLOR[n.key]}">■</span> ${esc(t(n.ru, n.en))} (${fmt(n.length, 0)} m)</label>`).join("");
   $("nets").querySelectorAll("input").forEach(i => i.onchange = () => { i.checked ? shownNets.add(i.dataset.n) : shownNets.delete(i.dataset.n); renderHouse(); });
   $("plan").innerHTML = planSVG(h);
   $("planlegend").innerHTML = [
-    [`<i style="background:url(#hatch);background:var(--stair)"></i>`, t("лестница", "stair")], [`<i style="background:var(--hall)"></i>`, t("холл", "hall")],
-    [`<i style="background:var(--norm)"></i><i style="background:var(--passport)"></i>`, t("панели F-01…F-12", "panels F-01…F-12")],
-    [`<i style="background:var(--unknown);border-radius:50%"></i>`, t("датчики влаги M-01…M-12", "moisture sensors M-01…M-12")],
-    [`<i style="background:var(--invented);border-radius:50%"></i>`, t("другие датчики", "other sensors")],
-    [`<i style="border:2px solid var(--unknown);background:none"></i>`, t("центры c1/c2", "centres c1/c2")],
-    [`<i style="background:var(--text)"></i>`, t(`колонны, шаг ${fmt(h.bay)} м`, `columns, ${fmt(h.bay)} m bay`)],
-    [`<i style="border:1.5px solid var(--text);border-radius:50%;background:none"></i>`, t("стояк сетей", "service riser")]
+    [`<i style="background:url(#hatch);background:var(--stair)"></i>`, "stair"], [`<i style="background:var(--hall)"></i>`, "hall"],
+    [`<i style="background:var(--norm)"></i><i style="background:var(--passport)"></i>`, "panels F-01…F-12"],
+    [`<i style="background:var(--unknown);border-radius:50%"></i>`, "moisture sensors M-01…M-12"],
+    [`<i style="background:var(--invented);border-radius:50%"></i>`, "other sensors"],
+    [`<i style="border:2px solid var(--unknown);background:none"></i>`, "centres c1/c2"],
+    [`<i style="background:var(--text)"></i>`, `columns, ${fmt(h.bay)} m bay`],
+    [`<i style="border:1.5px solid var(--text);border-radius:50%;background:none"></i>`, "service riser"]
   ].map(([i, l]) => `<span>${i}${l}</span>`).join("");
-  const groups = { constitution: t("Конституция", "Constitution"), programme: t("Программа", "Programme") };
+  const groups = { constitution: "Constitution", programme: "Programme" };
   $("checks").innerHTML = Object.entries(groups).map(([k, name]) => `<p style="margin:6px 0 2px"><b>${name}</b></p>` +
     h.checks.filter(x => x.group === k).map(x => `<div><span class="${x.ok ? "ok" : "bad"}">${x.ok ? "✓" : "✗"}</span> ${esc(t(x.ru, x.en))}${x.note ? ` <span class="note">— ${esc(x.note)}</span>` : ""}</div>`).join("")).join("") +
-    `<p class="note">${h.constitution_ok ? t("Конституция выполнена.", "The Constitution holds.") : t("Это воплощение нарушает Конституцию: в живой дом оно не допускается, пока владелец не утвердит новое правило.", "This embodiment breaks the Constitution: it is not admitted until the owner approves a new rule.")}</p>`;
-  $("portal").innerHTML = t(
-    `<p>Воплощение выгружено в формат портала <b>living-house-model 1.0</b>: ${h.portal.nodes} узлов, ${h.portal.links} связей. Граф проверен кодом портала.</p>
-     <p>Файл можно приложить к <a href="${D.passport.url}" target="_blank" rel="noopener">паспорту H-01</a> — помощник «Живой дом» откроет его на странице паспорта.</p>`,
-    `<p>The embodiment is exported in the portal format <b>living-house-model 1.0</b>: ${h.portal.nodes} nodes, ${h.portal.links} links. The graph is checked by the portal's code.</p>
-     <p>The file can be attached to the <a href="${D.passport.url}" target="_blank" rel="noopener">H-01 passport</a>; the Living House helper opens it on the passport page.</p>`) +
-    `<p><a class="button" href="${h.portal.file}" download>${t("Скачать", "Download")} ${h.portal.file.split("/").pop()}</a></p>`;
-  $("choices").innerHTML = `<table><tr><th>${t("Ген", "Gene")}</th><th></th><th>${t("Выбрано", "Chosen")}</th></tr>` +
+    `<p class="note">${h.constitution_ok ? "The Constitution holds." : "This embodiment breaks the Constitution: it is not admitted until the owner approves a new rule."}</p>`;
+  $("portal").innerHTML = `<p>The embodiment is exported in the portal format <b>living-house-model 1.0</b>: ${h.portal.nodes} nodes, ${h.portal.links} links. The graph is checked by the portal's code.</p>
+     <p>The file can be attached to the <a href="${D.passport.url}" target="_blank" rel="noopener">H-01 passport</a>; the Living House helper opens it on the passport page.</p>` +
+    `<p><a class="button" href="${h.portal.file}" download>${"Download"} ${h.portal.file.split("/").pop()}</a></p>`;
+  $("choices").innerHTML = `<table><tr><th>${"Gene"}</th><th></th><th>${"Chosen"}</th></tr>` +
     Object.keys(c).map(id => { const gg = g(id); const v = gg.value.options ? opt(id) : `${fmt(c[id])} ${gg.unit}`;
       return `<tr><td class="muted">${id}</td><td>${esc(t(gg.ru, gg.en))}</td><td>${esc(v)}</td></tr>`; }).join("") + "</table>";
 }
 
 function renderFate() {
   const h = H(), F = h.fates, c = h.choices;
-  $("fateintro").innerHTML = t(
-    `Дом воплощения ${h.seed} живёт 60 лет, месяц за месяцем: уплотнения швов стареют и начинают течь, за панелью копится скрытое повреждение, датчики отказывают, бывают бури, меняются владельцы. Три судьбы с одинаковыми случайностями, по ${D.fate_runs} жизней каждая. Числа судьбы придуманы (семейство H11): срок службы уплотнения в этом воплощении ${c["5.10"]} лет, отказов датчиков ${c["11.6"]} % в год, ремонт с заказом ${c["11.9"]} мес.`,
-    `The house of embodiment ${h.seed} lives 60 years month by month: joint seals age and start to leak, hidden damage builds up behind a panel, sensors fail, storms come, owners change. Three fates with the same chance events, ${D.fate_runs} lives each. Fate numbers are invented (family H11): seal life in this embodiment ${c["5.10"]} years, sensor failures ${c["11.6"]} % a year, repair with an ordered part ${c["11.9"]} months.`);
+  $("fateintro").innerHTML = `The house of embodiment ${h.seed} lives 60 years month by month: joint seals age and start to leak, hidden damage builds up behind a panel, sensors fail, storms come, owners change. Three fates with the same chance events, ${D.fate_runs} lives each. Fate numbers are invented (family H11): seal life in this embodiment ${c["5.10"]} years, sensor failures ${c["11.6"]} % a year, repair with an ordered part ${c["11.9"]} months.`;
   const rows = [
-    ["leaks", t("протечек и повреждений панелей", "leaks and panel damage")],
-    ["early", t("найдено рано (датчиком)", "found early (by a sensor)")],
-    ["late", t("найдено поздно (по следам)", "found late (by visible marks)")],
-    ["mean_leak_months", t("месяцев течёт одна протечка", "months one leak runs")],
-    ["mean_wait", t("месяцев ждать ремонта", "months waiting for repair")],
-    ["seals", t("заменено уплотнений", "seals replaced")],
-    ["cassettes", t("заменено кассет (повреждение зашло далеко)", "cassettes replaced (damage went deep)")],
-    ["sensors", t("заменено датчиков", "sensors replaced")],
-    ["owners", t("владельцев", "owners")],
-    ["history_lost", t("раз история дома утеряна", "times the house history was lost")],
-    ["log", t("записей в журнале", "log entries")]
+    ["leaks", "leaks and panel damage"],
+    ["early", "found early (by a sensor)"],
+    ["late", "found late (by visible marks)"],
+    ["mean_leak_months", "months one leak runs"],
+    ["mean_wait", "months waiting for repair"],
+    ["seals", "seals replaced"],
+    ["cassettes", "cassettes replaced (damage went deep)"],
+    ["sensors", "sensors replaced"],
+    ["owners", "owners"],
+    ["history_lost", "times the house history was lost"],
+    ["log", "log entries"]
   ];
   $("fatetable").innerHTML = `<table><tr><th></th>${["S0", "S1", "S2"].map(f => `<th class="num" style="color:var(--${f.toLowerCase()})">${f} · ${esc(t(F[f].ru, F[f].en))}</th>`).join("")}</tr>` +
     rows.map(([k, l]) => `<tr><td>${l}</td>${["S0", "S1", "S2"].map(f => `<td class="num">${fmt(F[f].mean[k])}</td>`).join("")}</tr>`).join("") + "</table>";
-  // график
+  // chart
   const W = 520, Hh = 220, pad = 34, years = F.S0.damage_curve.length;
   const max = Math.max(1, ...["S0", "S1", "S2"].flatMap(f => F[f].damage_curve));
   const px = i => pad + (W - pad - 10) * i / (years - 1), py = v => Hh - pad + 4 - (Hh - pad - 10) * v / max;
@@ -345,16 +332,15 @@ function renderFate() {
   for (let k = 0; k <= 4; k++) { const v = max * k / 4; svg += `<line x1="${pad}" x2="${W - 10}" y1="${py(v)}" y2="${py(v)}" stroke="var(--line)"/><text x="${pad - 4}" y="${py(v) + 3}" text-anchor="end" style="font-size:10px;fill:var(--muted)">${fmt(v, 0)}</text>`; }
   [0, 10, 20, 30, 40, 50, 60].forEach(y => { if (y <= years) svg += `<text x="${px(Math.max(0, y - 1))}" y="${Hh - 8}" text-anchor="middle" style="font-size:10px;fill:var(--muted)">${y}</text>`; });
   ["S0", "S1", "S2"].forEach(f => svg += `<polyline fill="none" stroke="var(--${f.toLowerCase()})" stroke-width="2" points="${F[f].damage_curve.map((v, i) => `${px(i)},${py(v)}`).join(" ")}"/>`);
-  $("fatechart").innerHTML = svg + `</svg><div class="legend">${["S0", "S1", "S2"].map(f => `<span><i style="background:var(--${f.toLowerCase()})"></i>${f} · ${esc(t(F[f].ru, F[f].en))}</span>`).join("")}</div><p class="note">${t("Ось: годы; единицы повреждения придуманы (ген 11.5).", "Axis: years; damage units are invented (gene 11.5).")}</p>`;
+  $("fatechart").innerHTML = svg + `</svg><div class="legend">${["S0", "S1", "S2"].map(f => `<span><i style="background:var(--${f.toLowerCase()})"></i>${f} · ${esc(t(F[f].ru, F[f].en))}</span>`).join("")}</div><p class="note">${"Axis: years; damage units are invented (gene 11.5)."}</p>`;
   $("fatepick").innerHTML = ["S0", "S1", "S2"].map(f => `<button data-f="${f}" class="${fateSel === f ? "on" : ""}">${f}</button>`).join("");
   $("fatepick").querySelectorAll("button").forEach(b => b.onclick = () => { fateSel = b.dataset.f; renderFate(); });
   const ev = F[fateSel].example.events;
-  $("events").innerHTML = ev.length ? ev.map(e => `${t("год", "year")} ${String(Math.floor((e.month - 1) / 12) + 1).padStart(2, " ")}, ${t("мес.", "month")} ${String((e.month - 1) % 12 + 1).padStart(2, " ")} · ${esc(t(e.ru, e.en))}`).join("<br>") :
-    t("Событий нет.", "No events.");
+  $("events").innerHTML = ev.length ? ev.map(e => `${"year"} ${String(Math.floor((e.month - 1) / 12) + 1).padStart(2, " ")}, ${"month"} ${String((e.month - 1) % 12 + 1).padStart(2, " ")} · ${esc(t(e.ru, e.en))}`).join("<br>") :
+    "No events.";
 }
 
 function renderAll() { renderStatic(); renderMap(); renderHouse(); renderFate(); }
-$("lang").onclick = () => { RU = !RU; localStorage.setItem("lt-lang", RU ? "ru" : "en"); renderAll(); };
 $("theme").onclick = () => { THEME = THEME === "dark" ? "light" : "dark"; localStorage.setItem("lt-theme", THEME); document.documentElement.dataset.theme = THEME; renderStatic(); };
 document.documentElement.dataset.theme = THEME;
 renderAll();

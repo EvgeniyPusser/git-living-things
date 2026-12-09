@@ -3,18 +3,18 @@ import assert from 'node:assert/strict';
 import { steps, specialFields } from '../tutorial.js';
 import { passportFields } from '../taxonomy.js';
 
-const pair = value => Array.isArray(value) && value.length === 2 && value[0] && value[1];
+const filled = value => typeof value === 'string' && value.trim().length > 0;
 
 test('tutorial: nine steps in the order of the living cells', () => {
   assert.deepEqual(steps.map(step => step.key),
     ['about', 'body', 'life', 'situations', 'healing', 'growth', 'rules', 'evidence', 'save']);
 });
-test('tutorial: every step has RU/EN label and question; steps 2–8 have at least two examples', () => {
+test('tutorial: every step has label and question; steps 2–8 have at least two examples', () => {
   for (const step of steps) {
-    assert.ok(pair(step.label) && pair(step.question), step.key);
+    assert.ok(filled(step.label) && filled(step.question), step.key);
     if (!['about', 'save'].includes(step.key)) {
       assert.ok(step.examples.length >= 2, step.key);
-      for (const example of step.examples) assert.ok(pair(example), step.key);
+      for (const example of step.examples) assert.ok(filled(example), step.key);
     }
   }
 });

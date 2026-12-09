@@ -5,15 +5,15 @@ import { SUGGESTED_FIELDS, suggestions, applySuggestion } from '../house-model/s
 import { fullLoopModel } from './fixtures/house.js';
 
 test('empty model suggests structure and names the missing sensors', () => {
-  const result = suggestions(starterModel(0), 0);
+  const result = suggestions(starterModel(0));
   assert.ok(Object.keys(result).includes('structureProject'));
   assert.match(result.structureProject, /W-1/);
-  assert.match(result.minimumSensors, /Не предусмотрено/);
+  assert.match(result.minimumSensors, /Not provided/);
   assert.ok(Object.keys(result).every(key => SUGGESTED_FIELDS.includes(key)));
 });
 
 test('full loop fixture fills the living sections', () => {
-  const result = suggestions(fullLoopModel(1), 1);
+  const result = suggestions(fullLoopModel(1));
   assert.match(result.homeostasisControl, /W-1/);
   assert.match(result.selfRecovery, /crack healing/i);
   assert.match(result.constitution, /safety/i);
@@ -29,7 +29,7 @@ test('applySuggestion never overwrites', () => {
 });
 
 test('only the root gap of each loop is reported', () => {
-  const result = suggestions(starterModel(0), 0);
+  const result = suggestions(starterModel(0));
   assert.equal(result.nervousSystem, undefined);
   assert.equal(result.selfRecovery, undefined);
 });

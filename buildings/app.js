@@ -504,7 +504,7 @@ function renderModelSpec(model) {
            <thead><tr><th>Parameter</th><th>Depends on</th><th>Rule</th><th>Kind</th><th>Checked on</th></tr></thead>
            <tbody>${rules
              .map((r) => {
-               const kind = r.kind === "distro" || r.kind === "распорядок"
+               const kind = r.kind === "distro"
                  ? `<span class="spec-kind spec-kind-run">daily routine</span>`
                  : `<span class="spec-kind spec-kind-body">built once</span>`;
                return `<tr>
@@ -555,7 +555,7 @@ function renderModelSpec(model) {
     runtimeBlind.innerHTML = blind.map((x) => `<li>${x}</li>`).join("");
   }
 
-  // --- датчики ---
+  // --- sensors ---
   const sensors = Array.isArray(model.sensors) ? model.sensors : [];
   show(runtimeSensorsBlock, sensors.length > 0);
   if (runtimeSensors) {
@@ -577,7 +577,7 @@ function renderModelSpec(model) {
       : "";
   }
 
-  // --- метрики ---
+  // --- metrics ---
   const metrics = Array.isArray(model.metrics) ? model.metrics : [];
   show(runtimeMetricsBlock, metrics.length > 0);
   if (runtimeMetrics) {
@@ -609,7 +609,7 @@ function renderModelSpec(model) {
     ].join("");
   }
 
-  // --- условия ---
+  // --- conditions ---
   const c = model.conditions || {};
   const rows = [
     ["Climate", c.climate],
@@ -623,7 +623,7 @@ function renderModelSpec(model) {
     runtimeConditions.innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("");
   }
 
-  // --- происхождение ---
+  // --- origin ---
   const lin = model.lineage || {};
   const hasLineage = Boolean(lin.version || lin.parent || (lin.changed || []).length);
   show(runtimeLineageBlock, hasLineage);
@@ -645,7 +645,7 @@ function renderModelSpec(model) {
       ${changed}`;
   }
 
-  // --- построенные объекты ---
+  // --- built objects ---
   const inst = Array.isArray(model.instances) ? model.instances : [];
   show(runtimeInstancesBlock, inst.length > 0);
   if (runtimeInstances) {

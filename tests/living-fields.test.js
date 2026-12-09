@@ -8,10 +8,10 @@ const moved = ['minimumSensors', 'nervousSystem', 'homeostasisMap', 'homeostasis
   'ownerConstitution', 'environmentInterface', 'damageScenarios', 'selfRecovery', 'morphogenesis', 'lifecyclePlan', 'verificationPack'];
 const added = ['situations', 'materialsChange', 'maintenance', 'wishes'];
 
-test('living fields: the house cells plus four new ones, RU and EN', () => {
+test('living fields: the house cells plus four new ones, English', () => {
   assert.deepEqual(Object.keys(livingFields).sort(), [...moved, ...added].sort());
   for (const [key, field] of Object.entries(livingFields)) {
-    for (const pair of [field.label, field.help]) assert.ok(pair.length === 2 && pair[0] && pair[1], key);
+    for (const value of [field.label, field.help]) assert.ok(typeof value === 'string' && value.trim(), key);
   }
 });
 test('living fields: general passport fields for every domain, no longer house-only', () => {

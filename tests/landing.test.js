@@ -12,10 +12,10 @@ const body = name => {
   return app.slice(start, end < 0 ? undefined : start + 1 + end);
 };
 
-test('landing: new strings in RU and EN', () => {
+test('landing: new strings are English', () => {
   for (const key of ['landingTitle', 'landingWorld', 'landingRegister', 'landingCatalog', 'landingHelp',
     'pathTitle', 'pathObject', 'pathGenome', 'pathCell', 'pathPersonality'])
-    assert.equal(strings[key]?.length, 2, key);
+    assert.ok(typeof strings[key] === 'string' && strings[key], key);
 });
 test('landing: one picture, register button, the path; old blocks gone', () => {
   const home = body('home');

@@ -55,21 +55,21 @@ export function render(svg, model, assessment, view) {
     const livingLink = a.living || b.living;
     out += '<line x1="' + a.x + '" y1="' + a.y + '" x2="' + b.x + '" y2="' + b.y + '" stroke="' + (livingLink ? 'var(--teal)' : 'var(--mut)') +
       '" stroke-opacity="' + (quiet ? 0.18 : livingLink ? 0.5 : 0.7) + '" stroke-width="' + (livingLink ? 1.2 : 2) + '"' +
-      (quiet ? ' stroke-dasharray="3 4"' : '') + '><title>' + esc(link.from + ' ' + label('link', link.type, lang) + ' ' + link.to) + '</title></line>';
+      (quiet ? ' stroke-dasharray="3 4"' : '') + '><title>' + esc(link.from + ' ' + label('link', link.type) + ' ' + link.to) + '</title></line>';
   }
   for (const node of model.nodes) {
     const p = pos[node.id];
     if (!p) continue;
     const color = colorOf[node.id];
     const selected = node.id === view.selected;
-    const name = node.name || (node.kind ? label('kind', node.kind, lang) : label('type', node.type, lang));
+    const name = node.name || (node.kind ? label('kind', node.kind) : label('type', node.type));
     const text = fit(p.w < 80 ? node.id : node.id + ' ' + name, p.w - 6);
     const fill = color ? COLOR[color] : p.living ? 'var(--panel)' : 'var(--line)';
     out += '<g class="node" data-id="' + esc(node.id) + '" tabindex="0" role="button" aria-label="' + esc(node.id + ' ' + name) + '">' +
       '<rect x="' + (p.x - p.w / 2) + '" y="' + (p.y - p.h / 2) + '" width="' + p.w + '" height="' + p.h + '" rx="' + (p.living ? p.h / 2 : 6) +
       '" fill="' + fill + '" stroke="' + (selected ? 'var(--ink)' : p.living ? 'var(--teal)' : 'none') + '" stroke-width="' + (selected ? 3 : 1.5) + '"/>' +
       '<text x="' + p.x + '" y="' + (p.y + 4) + '" text-anchor="middle"' + (color ? ' class="in"' : '') + '>' + esc(text) + '</text>' +
-      '<title>' + esc(node.id + ' · ' + label('type', node.type, lang) + (node.kind ? ' · ' + label('kind', node.kind, lang) : '') + (node.name ? ' · ' + node.name : '')) + '</title></g>';
+      '<title>' + esc(node.id + ' · ' + label('type', node.type) + (node.kind ? ' · ' + label('kind', node.kind) : '') + (node.name ? ' · ' + node.name : '')) + '</title></g>';
   }
   if (W >= 560) {
     const heads = tr('layers');

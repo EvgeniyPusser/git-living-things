@@ -1,33 +1,32 @@
 /* ============================================================
-   ВЕТКА ДОМОВ — Egregor Cloud
+   HOUSES BRANCH — Egregor Cloud
    ------------------------------------------------------------
-   Семь моделей. Формат как в models.js: по-английски, те же поля.
-   Вставлять в window.EGREGOR_MODELS, в конец массива.
+   Seven models. Same format as models.js, same fields.
+   Append to window.EGREGOR_MODELS.
 
-   track: "Living House" — если ветка называется иначе, заменить
-   во всех семи.
+   track: "Living House" — if the branch is named differently, change it
+   in all seven.
 
-   ПОРЯДОК НЕ СЛУЧАЙНЫЙ. Он по времени отклика, как у тела:
+   THE ORDER IS NOT ARBITRARY. It follows response time, as a body does:
 
-     0   тело           общий дом, к которому крепится остальное
-     1   нервы          секунды-минуты: почувствовать
-     2   кровь          часы-дни: перераспределить тепло
-     3   кожа           часы: лестница мер в холод, от дешёвых к дорогим
-     4   заживление     дни-недели: закрыть трещину
-     5   кость          месяцы-годы: нарастить там, где давит
-     6   одна сеть      замкнуть петлю: та же сеть чувствует и отвечает
+     0   body           the house itself, what everything else attaches to
+     1   nerves         seconds to minutes: sense it
+     2   blood          hours to days: move the heat around
+     3   skin           hours: a ladder of measures against cold, cheap ones first
+     4   healing        days to weeks: close the crack
+     5   bone           months to years: add material where the load presses
+     6   one network    close the loop: the same network senses and answers
 
-   Во всех instances пустые. Ни один дом не построен, и выдумывать
-   возвращённый опыт нельзя: instances заполняется только с объекта.
-   Единственная модель с измеренным результатом — про наследование
-   зимы, и там прямо сказано, что доказательство численное, не
-   построенное.
+   Every instances list is empty. Not one house is built, and returned
+   experience must not be invented: instances is filled from the object only.
+   The single model with a measured result is the one about inheriting a
+   winter, and it says plainly that the proof is numerical, not built.
    ============================================================ */
 
 window.EGREGOR_MODELS_HOUSES = [
 
   /* =========================================================
-     0. ТЕЛО
+     0. BODY
      ========================================================= */
   {
     id: "house-body-from-stock",
@@ -74,7 +73,7 @@ window.EGREGOR_MODELS_HOUSES = [
   },
 
   /* =========================================================
-     1. НЕРВЫ — секунды и минуты
+     1. NERVES — seconds and minutes
      ========================================================= */
   {
     id: "walls-that-feel",
@@ -125,7 +124,7 @@ window.EGREGOR_MODELS_HOUSES = [
   },
 
   /* =========================================================
-     2. КРОВЬ — часы и дни
+     2. BLOOD — hours and days
      ========================================================= */
   {
     id: "one-circulation-for-the-house",
@@ -173,8 +172,8 @@ window.EGREGOR_MODELS_HOUSES = [
   },
 
   /* =========================================================
-     3. КОЖА — лестница мер. Здесь живёт открытый вопрос
-        из нашей измеренной работы.
+     3. SKIN — a ladder of measures. The open question of our
+        measured work lives here.
      ========================================================= */
   {
     id: "house-that-regulates-like-skin",
@@ -231,7 +230,7 @@ window.EGREGOR_MODELS_HOUSES = [
   },
 
   /* =========================================================
-     4. ЗАЖИВЛЕНИЕ — дни и недели
+     4. HEALING — days and weeks
      ========================================================= */
   {
     id: "wall-that-closes-its-cracks",
@@ -284,7 +283,7 @@ window.EGREGOR_MODELS_HOUSES = [
   },
 
   /* =========================================================
-     5. КОСТЬ — месяцы и годы
+     5. BONE — months and years
      ========================================================= */
   {
     id: "structure-that-grows-where-it-is-loaded",
@@ -335,7 +334,7 @@ window.EGREGOR_MODELS_HOUSES = [
   },
 
   /* =========================================================
-     6. ОДНА СЕТЬ — замкнутая петля. Это и есть исходная мысль.
+     6. ONE NETWORK — the loop closed. This is the original idea.
      ========================================================= */
   {
     id: "one-network-senses-and-answers",
@@ -390,8 +389,8 @@ window.EGREGOR_MODELS_HOUSES = [
   },
 
   /* =========================================================
-     7. ИЗМЕРЕННОЕ. Версия 1.1 — потому что посчитано,
-        а не потому что придумано.
+     7. MEASURED. Version 1.1 because it was computed,
+        not because it was invented.
      ========================================================= */
   {
     id: "house-inherits-a-winter",

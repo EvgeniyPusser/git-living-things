@@ -1,8 +1,8 @@
--- Журнал жизни (spec 2026-12-08-life-log-design).
--- Журнал паспорта: повреждения, заживления, осмотры, ремонты, замены, испытания, публикации, вехи, исправления.
--- Пишет только владелец паспорта, записи не меняются и не удаляются (только вместе с паспортом).
--- Метка «Индекс» и передача паспорта создателю — только администратор (lt_admins) и только на своём паспорте.
--- Выполнить в Supabase → SQL Editor после 20261203120000_genomes.sql. Повторный запуск ничего не ломает.
+-- The life log (spec 2026-12-08-life-log-design).
+-- The log of a passport: damage, healings, inspections, repairs, replacements, tests, publications, milestones, corrections.
+-- Only the passport owner writes; entries are never changed or deleted (only together with the passport).
+-- The Index mark and handing a passport to its creator: an administrator (lt_admins) only, and only on their own passport.
+-- Run in Supabase → SQL Editor after 20261203120000_genomes.sql. Running it again breaks nothing.
 begin;
 
 alter table public.lt_passports add column if not exists indexed boolean not null default false;
@@ -31,7 +31,7 @@ drop policy if exists lt_read_log on public.lt_log;
 create policy lt_read_log on public.lt_log for select to anon, authenticated
   using (exists (select 1 from public.lt_passports p where p.id = passport));
 
--- Новая запись журнала. Ошибки: signIn, missing, forbidden, invalid, sourceRequired, rate.
+-- A new log entry. Errors: signIn, missing, forbidden, invalid, sourceRequired, rate.
 create or replace function public.lt_log_add(passport_id uuid, entry jsonb) returns uuid
 language plpgsql security definer set search_path = public, pg_temp as $$
 declare
@@ -75,7 +75,7 @@ begin
 end;
 $$;
 
--- Метка «Индекс»: собрано по открытым публикациям, авторы не проверяли.
+-- The Index mark: collected from open publications, not checked by the authors.
 create or replace function public.lt_index_set(passport_id uuid, mark boolean) returns void
 language plpgsql security definer set search_path = public, pg_temp as $$
 begin
@@ -88,7 +88,7 @@ begin
 end;
 $$;
 
--- Передача паспорта создателю по email его аккаунта на портале. Метка «Индекс» снимается.
+-- Handing a passport to its creator by the email of their portal account. The Index mark is removed.
 create or replace function public.lt_passport_transfer(passport_id uuid, target_email text) returns void
 language plpgsql security definer set search_path = public, pg_temp as $$
 declare

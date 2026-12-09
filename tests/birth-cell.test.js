@@ -29,10 +29,10 @@ test('birth cell data for H-01: 12 variants with conditions, core, shell, chips,
   }
   assert.equal(cell.variants.filter(v => !v.constitutionOk).length, 5, 'five variants break the Constitution');
 });
-test('birth cell strings in RU and EN', () => {
+test('birth cell strings are English', () => {
   for (const key of ['cellTitle', 'cellIntro', 'cellVariant', 'cellConditions', 'cellCore', 'cellShell', 'cellChips', 'cellChipsRule',
     'cellAdaptation', 'cellNoAdaptation', 'cellChecks', 'cellFate', 'cellPlan', 'cellVariability', 'cellHolds', 'cellNext', 'cellPrev'])
-    assert.equal(strings[key]?.length, 2, key);
+    assert.ok(typeof strings[key] === 'string' && strings[key], key);
 });
 test('birth cell tab: a link in the path tabs, drawn by birthCellPanel from cell.json', () => {
   assert.match(body('objectTabs'), /\?tab=cell/);

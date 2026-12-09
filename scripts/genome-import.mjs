@@ -1,8 +1,8 @@
-// Переносит геном объекта с genome.living-things.org в портал (spec 2026-12-03-genome-on-portal):
-// раскладывает гены по адресам (genome.js) и пишет
-//   supabase/genomes/<name>.sql   — вставка в lt_genomes (Женя выполняет в Supabase → SQL Editor);
-//   var/genomes/<passport>.json   — то же для локального сервера.
-// Запуск: node scripts/genome-import.mjs h-01
+// Brings an object’s genome over from genome.living-things.org into the portal (spec 2026-12-03-genome-on-portal):
+// it lays the genes out by address (genome.js) and writes
+//   supabase/genomes/<name>.sql   — the insert into lt_genomes, run by hand in Supabase → SQL Editor;
+//   var/genomes/<passport>.json   — the same thing for the local server.
+// Run: node scripts/genome-import.mjs h-01
 import { readFileSync, writeFileSync, mkdirSync, copyFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { visuals, cells, paths } from '../genome.js';
@@ -10,12 +10,12 @@ import { passportFields, domains } from '../taxonomy.js';
 import { steps } from '../tutorial.js';
 import { addressGenes } from '../genome.js';
 
-// Где стоят семейства: раздел зародыша и сотня внутри него (одобрено Женей 2026-12-03).
+// Where the families sit: the germ section and the hundred inside it (agreed 2026-12-03).
 export const objects = {
   'h-01': {
     data: '../living-things-genome/houses/h-01/data.js',
     passport: '1b9cae28-9df7-45bd-b57a-645e5a733876',
-    // Воплощения и судьба (расчёты) пока на genome.living-things.org — это уже ячейка рождения, следующий этап.
+    // Embodiments and fate (the calculations) still live on genome.living-things.org — that is the birth cell, the next stage.
     calculations: 'https://genome.living-things.org/houses/h-01/',
     place: {
       H1: ['emergence', 1], H2: ['emergence', 2], H3: ['emergence', 3], H4: ['emergence', 4], H5: ['emergence', 5],
@@ -25,8 +25,8 @@ export const objects = {
   }
 };
 
-// Страницы генома без паспорта на портале: только копия визуализации по скрытой ссылке, закрыта от поисковиков.
-// A58 — для проф. Schlangen (решение Жени 2026-12-03); паспорт A58 на портале — потом.
+// Genome pages with no passport on the portal: only a copy of the visualisation behind an unlisted link, closed to search engines.
+// A58 is for Prof. Schlangen (decided 2026-12-03); an A58 passport on the portal comes later.
 export const standalone = {
   a58: { source: '../living-things-genome/roads/a58', folder: 'genome/roads/a58/' }
 };
@@ -41,9 +41,9 @@ function copyStandalone(name) {
   console.log(name + ': page → ' + folder);
 }
 
-// Ячейка рождения: компактные варианты возникновения из уже посчитанных воплощений (embody.py, fate.py).
-// Чипы — правило Claude (предположение): чип на каждую деталь (колонна, кассета, датчик, центр, участок сети);
-// после крепления отпадают чипы крепления кассет оболочки; остальные держат связи при жизни объекта.
+// The birth cell: compact variants of coming into being, out of embodiments already computed (embody.py, fate.py).
+// The chips are Claude’s own assumption: a chip on every part (column, cassette, sensor, centre, network run);
+// once fastened, the chips that held the shell cassettes drop off; the rest keep their links for the life of the object.
 export function buildCell(name) {
   const source = JSON.parse(readFileSync(objects[name].data, 'utf8').match(/const D = (\{.*\})/)[1]);
   const genes = Object.fromEntries(source.genes.map(gene => [gene.id, gene]));
@@ -94,22 +94,22 @@ export function buildCell(name) {
   };
 }
 
-// Путь объекта (вкладка «Личность»): четыре множества и связи между ними.
-// Паспорт → геном — из данных: у гена «из паспорта» записано поле (where). Геном → морфогенез (по семействам)
-// и морфогенез → облик личности (по судьбе за 60 лет) — правило Claude, в интерфейсе так и подписано.
+// The path of the object (the Personality tab): four sets and the links between them.
+// Passport → genome comes from the data: a gene taken from the passport names its field (where). Genome → morphogenesis (by family)
+// and morphogenesis → appearance of the personality (by the 60-year fate) are Claude’s own rule, and the interface says so.
 const morphPoints = [
-  ['site', ['Участок и подключения', 'Site and connections'], ['H1']],
-  ['rooms', ['Комнаты', 'Rooms'], ['H2', 'H3']],
-  ['circulation', ['Холл и лестница', 'Hall and stair'], ['H3']],
-  ['columns', ['Колонны каркаса', 'Frame columns'], ['H4']],
-  ['cassettes', ['Сменные кассеты оболочки', 'Replaceable shell cassettes'], ['H5']],
-  ['networks', ['Сети', 'Networks'], ['H6']],
-  ['sensors', ['Датчики', 'Sensors'], ['H7']],
-  ['centres', ['Центры управления', 'Control centres'], ['H7']],
-  ['routines', ['Действия живого: диагностика, заживление, регуляция', 'Living routines: diagnosis, healing, regulation'], ['H8']],
-  ['rules', ['Правила в контроллере', 'Rules in the controller'], ['H9']],
-  ['registry', ['Реестр модулей и ревизий', 'Register of modules and revisions'], ['H10']],
-  ['schedule', ['Расписание жизни: осмотры, замены', 'Life schedule: inspections, replacements'], ['H11']]
+  ['site', 'Site and connections', ['H1']],
+  ['rooms', 'Rooms', ['H2', 'H3']],
+  ['circulation', 'Hall and stair', ['H3']],
+  ['columns', 'Frame columns', ['H4']],
+  ['cassettes', 'Replaceable shell cassettes', ['H5']],
+  ['networks', 'Networks', ['H6']],
+  ['sensors', 'Sensors', ['H7']],
+  ['centres', 'Control centres', ['H7']],
+  ['routines', 'Living routines: diagnosis, healing, regulation', ['H8']],
+  ['rules', 'Rules in the controller', ['H9']],
+  ['registry', 'Register of modules and revisions', ['H10']],
+  ['schedule', 'Life schedule: inspections, replacements', ['H11']]
 ];
 export function buildPath(name) {
   const source = JSON.parse(readFileSync(objects[name].data, 'utf8').match(/const D = (\{.*\})/)[1]);
@@ -121,7 +121,7 @@ export function buildPath(name) {
     if (where.startsWith('claims')) return 'claims';
     return where.replace(/^details\.buildings\./, '');
   };
-  const special = { claims: ['Свойства живого (заявления)', 'Living properties (claims)'], stage: ['Стадия разработки', 'Development stage'] };
+  const special = { claims: 'Living properties (claims)', stage: 'Development stage' };
   const labelOf = key => special[key] || passportFields[key] || domains.buildings.fields[key];
   const order = key => {
     const field = key === 'claims' ? 'claims' : Object.hasOwn(domains.buildings.fields, key) && !Object.hasOwn(passportFields, key) ? 'domainFields' : key;
@@ -152,22 +152,18 @@ export function buildPath(name) {
   const holds = houses.filter(h => h.constitution_ok).length;
   const adaptations = houses.reduce((sum, h) => sum + h.regulation.length, 0);
   const traits = [
-    { key: 'early', label: ['Замечает протечки рано', 'Notices leaks early'], morph: ['sensors', 'centres', 'networks'],
-      evidence: [r(mean('S1', 'early')) + ' из ' + r(mean('S1', 'leaks')) + ' протечек — рано; без нервной системы — ' + r(mean('S0', 'early')),
-        r(mean('S1', 'early')) + ' of ' + r(mean('S1', 'leaks')) + ' leaks found early; without a nervous system — ' + r(mean('S0', 'early'))] },
-    { key: 'heal', label: ['Заживает без разборки', 'Heals without taking itself apart'], morph: ['cassettes', 'routines', 'networks'],
-      evidence: [r(mean('S1', 'seals')) + ' уплотнений вместо замен; кассет заменено ' + r(mean('S1', 'cassettes')) + ' (без нервной системы — ' + r(mean('S0', 'cassettes')) + ')',
-        r(mean('S1', 'seals')) + ' seals renewed instead of replacements; cassettes replaced ' + r(mean('S1', 'cassettes')) + ' (without a nervous system — ' + r(mean('S0', 'cassettes')) + ')'] },
-    { key: 'rules', label: ['Держит свои правила', 'Keeps its rules'], morph: ['rules', 'circulation', 'rooms'],
-      evidence: ['Конституцию держат ' + holds + ' из ' + houses.length + ' воплощений', 'The Constitution holds in ' + holds + ' of ' + houses.length + ' embodiments'] },
-    { key: 'memory', label: ['Помнит и передаёт историю', 'Remembers and passes on its history'], morph: ['centres', 'registry'],
-      evidence: ['журнал: ' + r(mean('S1', 'log')) + ' записей за 60 лет; потерь истории при смене владельца — ' + r(mean('S1', 'history_lost')) + ' (без нервной системы — ' + r(mean('S0', 'history_lost')) + ')',
-        'log: ' + r(mean('S1', 'log')) + ' entries in 60 years; history lost on a change of owner — ' + r(mean('S1', 'history_lost')) + ' (without a nervous system — ' + r(mean('S0', 'history_lost')) + ')'] },
-    { key: 'adapt', label: ['Приспосабливается к месту', 'Adapts to its place'], morph: ['site', 'rooms', 'networks'],
-      evidence: [adaptations + ' подстроек генома в ' + houses.length + ' воплощениях; площадь ' + range(houses.map(h => r(h.metrics.gia))) + ' м²',
-        adaptations + ' adjustments of the genome in ' + houses.length + ' embodiments; area ' + range(houses.map(h => r(h.metrics.gia))) + ' m²'] },
-    { key: 'grow', label: ['Растёт и перестраивается', 'Grows and rebuilds'], morph: ['cassettes', 'registry', 'schedule'],
-      evidence: ['модулей роста ' + range(houses.map(h => h.growth)) + ' по воплощениям; оболочка сменная', 'growth modules ' + range(houses.map(h => h.growth)) + ' across embodiments; the shell is replaceable'] }
+    { key: 'early', label: 'Notices leaks early', morph: ['sensors', 'centres', 'networks'],
+      evidence: r(mean('S1', 'early')) + ' of ' + r(mean('S1', 'leaks')) + ' leaks found early; without a nervous system — ' + r(mean('S0', 'early')) },
+    { key: 'heal', label: 'Heals without taking itself apart', morph: ['cassettes', 'routines', 'networks'],
+      evidence: r(mean('S1', 'seals')) + ' seals renewed instead of replacements; cassettes replaced ' + r(mean('S1', 'cassettes')) + ' (without a nervous system — ' + r(mean('S0', 'cassettes')) + ')' },
+    { key: 'rules', label: 'Keeps its rules', morph: ['rules', 'circulation', 'rooms'],
+      evidence: 'The Constitution holds in ' + holds + ' of ' + houses.length + ' embodiments' },
+    { key: 'memory', label: 'Remembers and passes on its history', morph: ['centres', 'registry'],
+      evidence: 'log: ' + r(mean('S1', 'log')) + ' entries in 60 years; history lost on a change of owner — ' + r(mean('S1', 'history_lost')) + ' (without a nervous system — ' + r(mean('S0', 'history_lost')) + ')' },
+    { key: 'adapt', label: 'Adapts to its place', morph: ['site', 'rooms', 'networks'],
+      evidence: adaptations + ' adjustments of the genome in ' + houses.length + ' embodiments; area ' + range(houses.map(h => r(h.metrics.gia))) + ' m²' },
+    { key: 'grow', label: 'Grows and rebuilds', morph: ['cassettes', 'registry', 'schedule'],
+      evidence: 'growth modules ' + range(houses.map(h => h.growth)) + ' across embodiments; the shell is replaceable' }
   ];
   return { object: name, passport, genome, morph, traits };
 }
@@ -189,8 +185,8 @@ else if (process.argv[1]?.endsWith('genome-import.mjs')) {
   const json = JSON.stringify(genome);
   if (json.includes('$genome$')) throw new Error('dollar tag inside the data');
   writeFileSync('supabase/genomes/' + name + '.sql',
-    '-- Геном ' + name + ': ' + genome.genes.length + ' генов. Выполнить в Supabase → SQL Editor после миграции 20261203120000_genomes.sql.\n' +
-    '-- Повторный запуск обновляет гены и не трогает состояние и замечания.\n' +
+    '-- Genome ' + name + ': ' + genome.genes.length + ' genes. Run in Supabase → SQL Editor after migration 20261203120000_genomes.sql.\n' +
+    '-- Running it again updates the genes and leaves the state and the remarks alone.\n' +
     "insert into public.lt_genomes (passport, state, data) values ('" + passport + "', 'discussion', $genome$" + json + '$genome$::jsonb)\n' +
     'on conflict (passport) do update set data = excluded.data, updated = now();\n');
   // The visualisation page goes into the portal: language from ?lang or the portal's own setting, light theme by default,

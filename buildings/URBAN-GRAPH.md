@@ -1,27 +1,41 @@
-# Граф городской территории · v0.1
+# Graph of an urban territory · v0.1
 
-Локальный концептуальный прототип: `urban-graph.html`. Ссылка добавляется в навигацию и первый экран платформы. Никакая публикация или запись в Supabase не требуется.
+A local conceptual prototype: `urban-graph.html`. The link is added to the navigation and to the first screen of
+the platform. Nothing is published and nothing is written to Supabase.
 
-## Образ
+## The picture
 
-Шесть составных вершин представляют способности территории. Их `members` ссылаются на общий реестр объектов: дерево или насос не копируется при участии в нескольких способностях. `relations` хранит направленные типизированные связи объектов; `capabilityRelations` — межфункциональные зависимости. Пространственная принадлежность и участие в функции различаются.
+Six composite vertices stand for the capabilities of a territory. Their `members` point into one shared registry
+of objects: a tree or a pump is not copied when it takes part in several capabilities. `relations` holds directed,
+typed links between objects; `capabilityRelations` holds the dependencies between functions. Belonging to a place
+and taking part in a function are two different things.
 
-Граница модели включает внешнюю сеть и ремонт. Реальный внутренний граф отдельного дома ещё не реализован: намеченные элементы здания подписаны как следующий уровень. Составной показатель пока представлен набором критериев, без произвольного общего балла.
+The boundary of the model includes the external network and repair. The real internal graph of a single house is
+not implemented yet: the building elements that are sketched in are labelled as the next level down. The composite
+indicator is for now a set of criteria, with no arbitrary overall score.
 
-## Сценарии и данные
+## Scenarios and data
 
-12 га, 8 зданий, 1200 жителей и резервуар 80 м³ — условные исходные параметры. Нет измерений, геопривязки и утверждений о реальной территории. Сценарные состояния заданы вручную в `states`; это не решатель причинного графа. Незатронутые объекты показываются как проектные допущения, а не как проверенно исправные.
+12 hectares, 8 buildings, 1,200 residents and an 80 m³ tank are assumed starting figures. There are no
+measurements, no geo-referencing and no claims about any real territory. Scenario states are set by hand in
+`states`; this is not a solver over a causal graph. Objects a scenario does not touch are shown as design
+assumptions, not as verified sound.
 
-Дождь иллюстрирует связь дренажа, маршрутов и ремонта; потеря питания — зависимость насоса и освещения; жара — участие почвы и деревьев сразу в нескольких функциях. Достоверные количественные показатели потребуют физических моделей и данных.
+Rain illustrates how drainage, routes and repair hang together; a loss of power shows the pump and the lighting
+depending on it; heat shows soil and trees taking part in several functions at once. Trustworthy quantities will
+need physical models and data.
 
-Экспорт JSON включает полную структуру, все сценарные правила, выбранный сценарий, пустые наблюдения и историю. Это переносимый эскиз образа для Cloud DNA, не подключение к облачному хранилищу.
+The JSON export carries the full structure, every scenario rule, the chosen scenario, the empty observations and
+the history. It is a portable sketch of the picture for Cloud DNA, not a connection to cloud storage.
 
-## Продолжение
+## What comes next
 
-1. Выбрать реальную территорию и задать границы, объекты, источники фактов.
-2. Раскрыть одно здание в отдельный граф с теми же постоянными идентификаторами.
-3. Для зависимостей задать AND/OR, условия, задержки и единицы.
-4. Подключить наблюдения отдельно от проектных параметров и сценарных гипотез.
-5. Проверять количественные сценарии на калиброванных моделях.
+1. Choose a real territory and set its boundaries, objects and sources of fact.
+2. Open one building into a graph of its own, with the same permanent identifiers.
+3. Give the dependencies AND/OR, conditions, delays and units.
+4. Bring in observations separately from design parameters and scenario hypotheses.
+5. Check quantitative scenarios against calibrated models.
 
-Связанный исследовательский контекст: https://tcode.net.technion.ac.il/research/sustainable-urban-landscapes-computer-aided-sustainability-evaluation-for-landscape-design/ . Представленная здесь схема разработана для обсуждения Living Things; не воспроизводит данные или программный код Technion.
+Related research context: https://tcode.net.technion.ac.il/research/sustainable-urban-landscapes-computer-aided-sustainability-evaluation-for-landscape-design/ .
+The scheme presented here was developed for the Living Things discussion; it reproduces neither data nor software
+code from the Technion.

@@ -1,4 +1,4 @@
-// Living-loop assessment of each structural element (rules from the design, section «Оценка живости»).
+// Living-loop assessment of each structural element (rules from the design, section "Assessment of liveness").
 // Continuous loop: sense → nerves → centre → Constitution norm → actuator → element, plus constant healing.
 // Episodic loop: integrity sensing → centre → temporary measure → repair network with stock → repairer.
 import { NODE_TYPES, SENSOR_EPISODIC, findNode, isStructural } from './graph.js';

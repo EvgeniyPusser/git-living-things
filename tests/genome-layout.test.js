@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import { sectionBase, addressGenes, layoutGenome, geneValue } from '../genome.js';
 import { germ } from '../germ.js';
 
-const families = { H1: ['Участок', 'Site'], H7: ['Нервная система', 'Nervous system'] };
+const families = { H1: 'Site', H7: 'Nervous system' };
 const genes = [
-  { id: '1.1', family: 'H1', ru: 'Участок', en: 'Site', value: null, unit: '', status: 'unknown' },
-  { id: '7.1', family: 'H7', ru: 'Датчики', en: 'Sensors', value: 12, unit: '', status: 'passport' },
-  { id: '7.2', family: 'H7', ru: 'Показание', en: 'Reading', value: { options: [['dry', 'сухо', 'dry'], ['wet', 'мокро', 'wet']] }, unit: '', status: 'invented' }
+  { id: '1.1', family: 'H1', en: 'Site', value: null, unit: '', status: 'unknown' },
+  { id: '7.1', family: 'H7', en: 'Sensors', value: 12, unit: '', status: 'passport' },
+  { id: '7.2', family: 'H7', en: 'Reading', value: { options: [['dry', 'dry'], ['wet', 'wet']] }, unit: '', status: 'invented' }
 ];
 const place = { H1: ['emergence', 1], H7: ['functioning', 1] };
 
@@ -24,14 +24,14 @@ test('layout: all nine sections, empty ones included, families with labels', () 
   const layout = layoutGenome({ families, place, genes: addressGenes(genes, place) });
   assert.equal(layout.length, 9);
   assert.equal(layout[0].families[0].base, 1100);
-  assert.deepEqual(layout[0].families[0].label, ['Участок', 'Site']);
+  assert.equal(layout[0].families[0].label, 'Site');
   assert.equal(layout[1].families[0].genes.length, 2);
   assert.equal(layout[2].families.length, 0);
 });
-test('gene value: number, text, options and range read in both languages', () => {
-  assert.equal(geneValue({ value: 12, unit: 'шт' }, 0), '12 шт');
+test('gene value: number, text, options and range read as text', () => {
+  assert.equal(geneValue({ value: 12, unit: 'pcs' }, 0), '12 pcs');
   assert.equal(geneValue({ value: null, unit: '' }, 1), '—');
-  assert.equal(geneValue(genes[2], 0), 'сухо / мокро');
+  assert.equal(geneValue(genes[2], 0), 'dry / wet');
   assert.equal(geneValue({ value: { min: -25, max: 5, step: 5 }, unit: '°C' }, 1), '-25 … 5 °C');
 });
 

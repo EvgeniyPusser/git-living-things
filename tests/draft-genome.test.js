@@ -53,13 +53,13 @@ test('draft path: passport points and genes for the personality map, no rule-bas
   assert.ok(path.genome.flatMap(family => family.genes).every(gene => !gene.passport || path.passport.some(point => point.key === gene.passport)));
 });
 test('draft genome in the portal: strings and wiring', () => {
-  for (const key of ['genomeState_draft', 'genomeDraftNote', 'pathDraftNote']) assert.equal(strings[key]?.length, 2, key);
+  for (const key of ['genomeState_draft', 'genomeDraftNote', 'pathDraftNote']) assert.ok(typeof strings[key] === 'string' && strings[key], key);
   const app = readFileSync('app.js', 'utf8');
   assert.match(app, /draftGenome\(passport\)/);
   assert.match(app, /draftPath\(passport\)/);
 });
 test('draft genome: a written range becomes a gene area (min … max)', () => {
-  for (const [phrase, unit] of [['Battery kept between 15 and 35 °C', '°C'], ['Battery 15–35 °C', '°C'], ['Батарея от 15 до 35 °C', '°C']]) {
+  for (const [phrase, unit] of [['Battery kept between 15 and 35 °C', '°C'], ['Battery 15–35 °C', '°C'], ['Battery from 15 to 35 °C', '°C']]) {
     const genome = draftGenome({ id: 'x', domains: [], homeostasisMap: phrase, claims: [], details: {} });
     const gene = genome.genes.find(item => item.family === 'homeostasisMap');
     assert.deepEqual(gene.value, { min: 15, max: 35 }, phrase);

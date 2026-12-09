@@ -12,13 +12,13 @@ const body = name => {
   return app.slice(start, end < 0 ? undefined : start + 1 + end);
 };
 
-test('genome block: strings in RU and EN', () => {
+test('genome block: strings are English', () => {
   for (const key of ['genomeTitle', 'genomeStepPassport', 'genomeStepGenome', 'genomeStepTrap', 'genomeStepPersona',
     'genomeNone', 'genomeAhead', 'genomeGerm', 'genomeState_preparing', 'genomeState_discussion', 'genomeState_accepted',
     'genomeStatus_passport', 'genomeStatus_norm', 'genomeStatus_invented', 'genomeStatus_unknown', 'genomeEmpty',
     'genomeNotes', 'genomeNoteFor', 'genomeNoteGeneral', 'genomeSendNote', 'genomeAccept', 'genomeAcceptCheck',
     'genomeShow', 'genomeHide', 'genomePrivate', 'genomeCalculations', 'genomeAddress', 'genomeGene', 'genomeValue', 'genomeStatus'])
-    assert.equal(strings[key]?.length, 2, key);
+    assert.ok(typeof strings[key] === 'string' && strings[key], key);
 });
 test('genome block: the genome itself inside the passport, not a link to another site', () => {
   assert.ok(!existsSync('genomes.js'), 'genomes.js is gone');

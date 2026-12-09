@@ -9,61 +9,61 @@ export const SUGGESTED_FIELDS = ['structureProject', 'supplyProject', 'minimumSe
 // [ru, en] labels shared with the helper UI.
 export const LABELS = {
   type: {
-    site: ['Участок', 'Site'], building: ['Здание', 'Building'], storey: ['Этаж', 'Storey'], space: ['Помещение', 'Space'],
-    foundation: ['Фундамент', 'Foundation'], wall: ['Стена', 'Wall'], column: ['Колонна', 'Column'], beam: ['Балка', 'Beam'],
-    slab: ['Перекрытие', 'Slab'], roof: ['Крыша', 'Roof'], window: ['Окно', 'Window'], door: ['Дверь', 'Door'], stair: ['Лестница', 'Stair'],
-    sensor: ['Датчик', 'Sensor'], mobileSensor: ['Подвижный датчик', 'Mobile sensor'], chip: ['Чип', 'Chip'], centre: ['Центр', 'Centre'],
-    network: ['Сеть', 'Network'], reserve: ['Запас', 'Reserve'], material: ['Адаптивный материал', 'Adaptive material'],
-    device: ['Устройство', 'Device'], measure: ['Временная мера', 'Temporary measure'], robot: ['Робот', 'Robot']
+    site: 'Site', building: 'Building', storey: 'Storey', space: 'Space',
+    foundation: 'Foundation', wall: 'Wall', column: 'Column', beam: 'Beam',
+    slab: 'Slab', roof: 'Roof', window: 'Window', door: 'Door', stair: 'Stair',
+    sensor: 'Sensor', mobileSensor: 'Mobile sensor', chip: 'Chip', centre: 'Centre',
+    network: 'Network', reserve: 'Reserve', material: 'Adaptive material',
+    device: 'Device', measure: 'Temporary measure', robot: 'Robot'
   },
   kind: {
-    strain: ['деформация', 'strain'], crack: ['трещины', 'crack'], load: ['нагрузка', 'load'], tilt: ['наклон', 'tilt'],
-    integrity: ['целостность', 'integrity'], temperature: ['температура', 'temperature'], humidity: ['влажность', 'humidity'],
-    co2: ['CO₂', 'CO₂'], leak: ['протечка', 'leak'],
-    water: ['вода', 'water'], power: ['электричество', 'power'], gas: ['газ', 'gas'], air: ['воздух', 'air'],
-    repair: ['ремонтный материал', 'repair material'], data: ['данные', 'data'],
-    structural: ['строительный материал', 'structural material'], control: ['управляющий материал', 'control material'],
-    'thermal-conductivity': ['теплопроводность', 'thermal conductivity'], transparency: ['прозрачность', 'transparency'],
-    reflectance: ['отражение', 'reflectance'], 'crack-healing': ['залечивание трещин', 'crack healing'],
-    'leak-sealing': ['заделка протечек', 'leak sealing'],
-    heating: ['отопление', 'heating'], cooling: ['охлаждение', 'cooling'], ventilation: ['вентиляция', 'ventilation'],
-    dehumidifier: ['осушитель', 'dehumidifier'], valve: ['клапан', 'valve'], prop: ['подпорка', 'prop'], 'closed-zone': ['закрытая зона', 'closed zone']
+    strain: 'strain', crack: 'crack', load: 'load', tilt: 'tilt',
+    integrity: 'integrity', temperature: 'temperature', humidity: 'humidity',
+    co2: ['CO₂', 'CO₂'], leak: 'leak',
+    water: 'water', power: 'power', gas: 'gas', air: 'air',
+    repair: 'repair material', data: 'data',
+    structural: 'structural material', control: 'control material',
+    'thermal-conductivity': 'thermal conductivity', transparency: 'transparency',
+    reflectance: 'reflectance', 'crack-healing': 'crack healing',
+    'leak-sealing': 'leak sealing',
+    heating: 'heating', cooling: 'cooling', ventilation: 'ventilation',
+    dehumidifier: 'dehumidifier', valve: 'valve', prop: 'prop', 'closed-zone': 'closed zone'
   },
   link: {
-    supports: ['опирается на', 'rests on'], adjacent: ['примыкает к', 'adjoins'], contains: ['содержит', 'contains'],
-    observes: ['наблюдает', 'observes'], patrols: ['обходит', 'patrols'], transmits: ['передаёт в', 'transmits to'],
-    controls: ['управляет', 'controls'], actsOn: ['действует на', 'acts on'], serves: ['обслуживает', 'serves'],
-    feeds: ['питает', 'feeds'], heals: ['залечивает', 'heals']
+    supports: 'rests on', adjacent: 'adjoins', contains: 'contains',
+    observes: 'observes', patrols: 'patrols', transmits: 'transmits to',
+    controls: 'controls', actsOn: 'acts on', serves: 'serves',
+    feeds: 'feeds', heals: 'heals'
   },
-  priority: { safety: ['безопасность', 'safety'], health: ['здоровье', 'health'], comfort: ['комфорт', 'comfort'], economy: ['экономия', 'economy'] },
+  priority: { safety: 'safety', health: 'health', comfort: 'comfort', economy: 'economy' },
   gap: {
-    noSensor: ['датчик, который наблюдает элемент', 'a sensor observing the element'],
-    notConnected: ['связь датчика с центром', 'a link from the sensor to a centre'],
-    noNorm: ['норма Конституции для этого датчика', 'a Constitution limit for this sensor'],
-    noActuator: ['исполнитель, которым центр действует на элемент', 'an actuator the centre uses on the element'],
-    noHealing: ['непрерывное залечивание', 'continuous healing'],
-    noIntegritySensor: ['датчик целостности или обход подвижного датчика', 'an integrity sensor or a mobile sensor patrol'],
-    episodicNotConnected: ['связь датчика целостности с центром', 'a link from the integrity sensor to a centre'],
-    noTemporaryMeasure: ['временная мера: подпорка, закрытая зона или усиление соседа', 'a temporary measure: prop, closed zone or neighbour stiffening'],
-    noRepairNetwork: ['ремонтная сеть с запасом строительного материала', 'a repair network fed by structural material stock'],
-    noRepairer: ['робот у центра для ремонта', 'a repair robot controlled by the centre']
+    noSensor: 'a sensor observing the element',
+    notConnected: 'a link from the sensor to a centre',
+    noNorm: 'a Constitution limit for this sensor',
+    noActuator: 'an actuator the centre uses on the element',
+    noHealing: 'continuous healing',
+    noIntegritySensor: 'an integrity sensor or a mobile sensor patrol',
+    episodicNotConnected: 'a link from the integrity sensor to a centre',
+    noTemporaryMeasure: 'a temporary measure: prop, closed zone or neighbour stiffening',
+    noRepairNetwork: 'a repair network fed by structural material stock',
+    noRepairer: 'a repair robot controlled by the centre'
   },
   text: {
-    missing: ['Не предусмотрено', 'Not provided'], elements: ['Несущие элементы', 'Structural elements'],
-    centres: ['Центры', 'Centres'], priorities: ['Приоритеты', 'Priorities'], limit: ['Предел', 'Limit'],
-    forbid: ['Запрет', 'Prohibition'], principle: ['Принцип', 'Principle'], from: ['с', 'from'], to: ['до', 'to'],
-    stiffen: ['Усиление соседних элементов по ДНК: до', 'Neighbour stiffening allowed by DNA: up to'],
-    closedLoop: ['постоянный круг', 'continuous loop'], healing: ['залечивание', 'healing'], fed: ['питание', 'fed by']
+    missing: 'Not provided', elements: 'Structural elements',
+    centres: 'Centres', priorities: 'Priorities', limit: 'Limit',
+    forbid: 'Prohibition', principle: 'Principle', from: 'from', to: 'to',
+    stiffen: 'Neighbour stiffening allowed by DNA: up to',
+    closedLoop: 'continuous loop', healing: 'healing', fed: 'fed by'
   }
 };
 
-export const label = (group, key, lang) => LABELS[group]?.[key]?.[lang ? 1 : 0] ?? String(key);
+export const label = (group, key) => LABELS[group]?.[key] ?? String(key);
 
-// "W-1 Стена 1", "SN-1 (деформация)".
+// "W-1 Wall 1", "SN-1 (strain)".
 export function nodeText(node, lang) {
   if (!node) return '';
-  const kind = node.kind ? ' (' + label('kind', node.kind, lang) + ')' : '';
-  return node.id + (node.name ? ' ' + node.name : kind ? '' : ' ' + label('type', node.type, lang)) + kind;
+  const kind = node.kind ? ' (' + label('kind', node.kind) + ')' : '';
+  return node.id + (node.name ? ' ' + node.name : kind ? '' : ' ' + label('type', node.type)) + kind;
 }
 
 export function applySuggestion(current, text, mode) {
@@ -81,12 +81,12 @@ const GAP_FIELD = {
 };
 
 export function suggestions(m, lang = 0) {
-  const t = key => label('text', key, lang);
+  const t = key => label('text', key);
   const node = id => findNode(m, id);
   const show = id => nodeText(node(id), lang);
   const byType = type => m.nodes.filter(item => item.type === type);
   const out = Object.fromEntries(SUGGESTED_FIELDS.map(field => [field, []]));
-  const linkLine = link => show(link.from) + ' ' + label('link', link.type, lang) + ' ' + show(link.to) + '.';
+  const linkLine = link => show(link.from) + ' ' + label('link', link.type) + ' ' + show(link.to) + '.';
   const linksOf = (...types) => m.links.filter(link => types.includes(link.type));
 
   const structural = m.nodes.filter(isStructural);
@@ -96,7 +96,7 @@ export function suggestions(m, lang = 0) {
   for (const network of byType('network')) {
     const served = linksOf('serves').filter(link => link.from === network.id).map(link => link.to);
     const feeders = linksOf('feeds').filter(link => link.to === network.id).map(link => link.from);
-    out.supplyProject.push(nodeText(network, lang) + (served.length ? ': ' + label('link', 'serves', lang) + ' ' + served.join(', ') : '') +
+    out.supplyProject.push(nodeText(network, lang) + (served.length ? ': ' + label('link', 'serves') + ' ' + served.join(', ') : '') +
       (feeders.length ? '; ' + t('fed') + ': ' + feeders.join(', ') : '') + '.');
   }
   out.supplyProject.push(...byType('reserve').map(item => nodeText(item, lang) + '.'));
@@ -118,9 +118,9 @@ export function suggestions(m, lang = 0) {
   }
 
   const c = m.constitution;
-  out.constitution.push(t('priorities') + ': ' + c.priorities.map(key => label('priority', key, lang)).join(' → ') + '.');
+  out.constitution.push(t('priorities') + ': ' + c.priorities.map(key => label('priority', key)).join(' → ') + '.');
   for (const rule of c.rules) {
-    if (rule.kind === 'limit') out.constitution.push(t('limit') + ' ' + label('kind', rule.sensorKind, lang) + ': ' + rule.min + '…' + rule.max + '.');
+    if (rule.kind === 'limit') out.constitution.push(t('limit') + ' ' + label('kind', rule.sensorKind) + ': ' + rule.min + '…' + rule.max + '.');
     if (rule.kind === 'forbid') out.constitution.push(t('forbid') + ': ' + rule.action + ' ' + t('from') + ' ' + rule.from + ' ' + t('to') + ' ' + rule.to + '.');
     if (rule.kind === 'principle') out.constitution.push(t('principle') + ': ' + rule.text);
   }
@@ -139,7 +139,7 @@ export function suggestions(m, lang = 0) {
       if (gap) (gaps[gap] ||= []).push(item.id);
     }
   }
-  for (const [gap, ids] of Object.entries(gaps)) out[GAP_FIELD[gap]].push(t('missing') + ': ' + label('gap', gap, lang) + ' — ' + ids.join(', ') + '.');
+  for (const [gap, ids] of Object.entries(gaps)) out[GAP_FIELD[gap]].push(t('missing') + ': ' + label('gap', gap) + ' — ' + ids.join(', ') + '.');
 
   return Object.fromEntries(Object.entries(out).filter(([, lines]) => lines.length).map(([field, lines]) => [field, lines.join('\n')]));
 }

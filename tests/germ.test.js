@@ -10,10 +10,10 @@ test('germ v1: 7 sections, alphabet, evidence, in order', () => {
   assert.deepEqual(germ.slice(7).map(g => g.kind), ['alphabet', 'evidence']);
 });
 
-test('germ: every entry has RU and EN label and text', () => {
-  for (const g of germ) for (const pair of [g.label, g.text]) {
-    assert.equal(pair.length, 2, g.key);
-    assert.ok(pair[0] && pair[1], g.key);
+test('germ: every entry has English label and text', () => {
+  for (const g of germ) for (const value of [g.label, g.text]) {
+    assert.equal(typeof value, 'string', g.key);
+    assert.ok(value.trim(), g.key);
   }
 });
 
@@ -26,7 +26,7 @@ test('germ: every field named exists in taxonomy.js', () => {
 });
 
 test('germ: matches the platform table (spot check)', () => {
-  assert.deepEqual(germ[0].label, ['Возникновение', 'Emergence']);
-  assert.deepEqual(germ[7].text[1], 'minimum sensor set — what is not digitised can never be inherited');
+  assert.equal(germ[0].label, 'Emergence');
+  assert.equal(germ[7].text, 'minimum sensor set — what is not digitised can never be inherited');
   assert.deepEqual(germ[8].passportFields, ['verificationPack', 'dataProcedure', 'sources']);
 });

@@ -13,7 +13,7 @@ const headings = [
 
 const valid = [
   '# Card',
-  '> Кратко: 3 строки.',
+  '> In brief: three lines.',
   headings[0], 'Skin renews in about 28 days (https://example.org/skin).',
   headings[1], 'Facades are repainted every 10 years [INVENTED: estimate from practice].',
   headings[2], 'Gene 1201 → cell → trait "keeps its colour".',

@@ -37,7 +37,7 @@ async function call(cookie, method, path, body) {
 }
 const register = async (email, name) => (await call(null, 'POST', '/api/register', { email, name, password: 'long-enough-1' })).cookie;
 const passport = {
-  title: 'Soft hand', description: 'Heals cuts.', author: 'VUB (по публикациям)', domains: ['robotics'], details: {},
+  title: 'Soft hand', description: 'Heals cuts.', author: 'VUB (from publications)', domains: ['robotics'], details: {},
   type: 'hardware', level: 'whole', stage: 'experiment', status: 'published', visibility: 'public', relations: [], links: [],
   claims: [{ property: 'recovery', evidence: 'experiment', mechanism: 'm', effect: 'e', limits: 'l', feedback: 'f', proof: 'p' }]
 };

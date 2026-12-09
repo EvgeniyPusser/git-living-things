@@ -39,7 +39,6 @@ function preference(key, value) {
     // The portal also works when the browser blocks local storage.
   }
 }
-let language = preference('lt-language') === 'ru' ? 0 : 1;
 let dark = preference('lt-theme') === 'dark';
 let user = null;
 let generation = 0;
@@ -48,21 +47,24 @@ let scrollToHouse = false;
 let editorState = null;
 const comparison = new Set();
 
-const tr = key => strings[key]?.[language] || key;
-const name = (group, key) => group[key]?.[language] || '';
+// Data files hold one English string. Records already in the database may still hold a
+// [ru, en] pair, so en() takes the English half of a pair or the string itself.
+const en = value => Array.isArray(value) ? value[1] : value;
+const tr = key => en(strings[key]) || key;
+const name = (group, key) => en(group[key]) || '';
 const text = value => String(value ?? '').replace(/[&<>"']/g, char =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 const attr = text;
-const date = value => value ? new Intl.DateTimeFormat(language ? 'en-GB' : 'ru', { dateStyle: 'medium' }).format(new Date(value)) : tr('none');
+const date = value => value ? new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium' }).format(new Date(value)) : tr('none');
 const title = key => '<h2>' + tr(key) + '</h2>';
 const passportURL = id => '#/passport/' + encodeURIComponent(id);
 const button = (label, href, secondary = false) =>
   '<a class="button' + (secondary ? ' secondary' : '') + '" href="' + attr(href) + '">' + tr(label) + '</a>';
 // The Living House helper opened on its own (no passport): saves to a file on the computer.
 // The platform (platform/, the project's ideology): the last menu item and quiet grey notes where "why?" comes up.
-const platformURL = (anchor = '') => 'platform/?' + new URLSearchParams({ lang: language ? 'en' : 'ru' }) + (anchor ? '#' + anchor : '');
+const platformURL = (anchor = '') => 'platform/?' + new URLSearchParams({ lang: 'en' }) + (anchor ? '#' + anchor : '');
 const platformNote = (key, anchor) => '<p class="aside-link"><a href="' + attr(platformURL(anchor)) + '">' + tr(key) + '</a></p>';
-const houseHelperLink = () => '<a class="button secondary" href="' + attr('house-model/?' + new URLSearchParams({ lang: language ? 'en' : 'ru' })) +
+const houseHelperLink = () => '<a class="button secondary" href="' + attr('house-model/?' + new URLSearchParams({ lang: 'en' })) +
   '" target="_blank" rel="noopener">' + tr('houseHelperOpen') + '</a>';
 const houseHelperCallout = () => panel('houseHelperTitle', '<p class="muted">' + tr('houseHelperText') + '</p><div class="actions">' + houseHelperLink() + '</div>');
 const submit = (label, secondary = false, extra = '') =>
@@ -77,7 +79,7 @@ const input = (key, label, value = '', extra = '') =>
 const area = (key, label, value = '', extra = '') =>
   '<label>' + text(label) + '<textarea name="' + key + '" maxlength="4000" ' + extra + '>' + text(value) + '</textarea></label>';
 const options = (group, selected) => Object.entries(group).map(([key, label]) =>
-  '<option value="' + attr(key) + '"' + (key === selected ? ' selected' : '') + '>' + text(label[language]) + '</option>').join('');
+  '<option value="' + attr(key) + '"' + (key === selected ? ' selected' : '') + '>' + text(en(label)) + '</option>').join('');
 const select = (key, label, group, selected, placeholder = 'select') =>
   '<label>' + text(label) + '<select name="' + key + '" aria-label="' + attr(label) + '"><option value="">' + tr(placeholder) +
   '</option>' + options(group, selected) + '</select></label>';
@@ -151,8 +153,7 @@ function frame(route) {
     '<nav class="nav-end" aria-label="' + tr('accountSettings') + '">' +
     (user ? '<a class="account-name" href="#/account"' + current('account') + '>' + text(user.name) + '</a><button type="button" data-action="logout">' + tr('signOut') + '</button>'
       : '<a href="#/login"' + current('login') + '>' + tr('signIn') + '</a>') +
-    '<button type="button" lang="' + (language ? 'ru' : 'en') + '" data-action="language">' +
-    (language ? 'Русский' : 'English') + '</button><button type="button" data-action="theme">' +
+    '<button type="button" data-action="theme">' +
     tr(dark ? 'lightTheme' : 'darkTheme') + '</button></nav></div></header>';
   footer.innerHTML = '<footer class="foot"><div class="wrap"><span>Living Things · ' + tr('portal') + '</span><a href="#/about">' + tr('aboutTitle') + '</a><a href="#/guide">' + tr('guide') +
     '</a><a href="#/rules">' + tr('rulesTitle') + '</a><a href="' + attr(platformURL()) + '">' + tr('platformTitle') + '</a></div></footer>';
@@ -165,12 +166,12 @@ function exampleCards(keys) {
     const example = examples[key];
     const domain = exampleDomain(key);
     return '<article class="panel example-card"><a class="example-card-image" href="#/example/' + attr(key) +
-      '" aria-label="' + attr(example.title[language]) + '"><img' + (index >= 6 ? ' loading="lazy"' : '') +
+      '" aria-label="' + attr(en(example.title)) + '"><img' + (index >= 6 ? ' loading="lazy"' : '') +
       ' src="./' + attr(exampleImagePath(example)) + '" alt="' +
-      attr(example.imageAlt[language]) + '"></a><div class="example-card-body">' +
-      '<a class="example-domain" href="' + catalogURL('', { domain }) + '">' + text(domains[domain].label[language]) +
-      '</a><h3><a href="#/example/' + attr(key) + '">' + text(example.title[language]) + '</a></h3><p>' +
-      text(example.summary[language]) + '</p></div></article>';
+      attr(en(example.imageAlt)) + '"></a><div class="example-card-body">' +
+      '<a class="example-domain" href="' + catalogURL('', { domain }) + '">' + text(en(domains[domain].label)) +
+      '</a><h3><a href="#/example/' + attr(key) + '">' + text(en(example.title)) + '</a></h3><p>' +
+      text(en(example.summary)) + '</p></div></article>';
   }).join('') + '</div>';
 }
 const figure = (src, width, height, alt, caption) => '<figure class="page-figure"><img src="./' + attr(src) + '" width="' + width +
@@ -188,11 +189,11 @@ function whyRegistry() {
 }
 // The intro video: lives on About since the landing became a short introduction (spec 2026-12-03-landing-intro).
 function introVideo() {
-  const videoLanguage = language ? 'en' : 'ru';
+  const videoLanguage = 'en';
   return '<figure class="intro-video"><figcaption>' + tr('introVideo') + '</figcaption>' +
     '<div class="intro-video-player"><video controls playsinline preload="none" width="1280" height="720" poster="./assets/intro/poster.jpg" aria-label="' +
     attr(tr('introVideo')) + '" src="./assets/intro/living-things-' + videoLanguage + '.mp4">' +
-    '<track kind="captions" srclang="' + videoLanguage + '" label="' + (language ? 'English' : 'Русский') +
+    '<track kind="captions" srclang="' + videoLanguage + '" label="English' +
     '" src="./assets/intro/living-things-' + videoLanguage + '.vtt"></video>' +
     '<button class="intro-video-play" type="button" data-action="play-intro">' + tr('playIntro') + '</button></div>' +
     '<p class="intro-video-fallback" hidden>' + safeLink('./assets/intro/living-things-' + videoLanguage + '.mp4', tr('openIntroFile')) + '</p></figure>';
@@ -231,40 +232,40 @@ function researchLinks(groups, available, heading = 'researchMore', sources = []
   const listLinks = links => '<ul class="research-links">' + links.map(([label, url]) =>
     '<li>' + safeLink(url, label) + '</li>').join('') + '</ul>';
   const items = (groups || []).map(group => {
-    const related = group.links.map(([label, url]) => [tr(label), Array.isArray(url) ? url[language] : url])
+    const related = group.links.map(([label, url]) => [tr(label), Array.isArray(url) ? en(url) : url])
       .filter(([, url]) => !sourceURLs.has(url));
     if (!related.length) return '';
     const links = related
       .filter(([, url]) => !url.startsWith('/research/') || available.has(url));
-    return '<li class="tight"><h3>' + text(group.title[language]) + '</h3><p class="muted">' +
-      text(group.description[language]) + '</p>' + (links.length ? listLinks(links) :
+    return '<li class="tight"><h3>' + text(en(group.title)) + '</h3><p class="muted">' +
+      text(en(group.description)) + '</p>' + (links.length ? listLinks(links) :
         '<p class="muted">' + tr('researchLocalOnly') + '</p>') + '</li>';
   });
   if (sources.length) items.unshift('<li class="tight"><h3>' + tr('exampleSources') + '</h3>' + listLinks(sources) + '</li>');
   return '<details class="research"><summary>' + tr(heading) + '</summary><ul class="research-items">' + items.join('') + '</ul></details>';
 }
 function concreteChart() {
-  const formatMM = new Intl.NumberFormat(language ? 'en-GB' : 'ru', { style: 'unit', unit: 'millimeter', maximumFractionDigits: 2 });
+  const formatMM = new Intl.NumberFormat('en-GB', { style: 'unit', unit: 'millimeter', maximumFractionDigits: 2 });
   return '<figure class="guide-chart tight"><figcaption><strong>' + tr('guideChartTitle') + '</strong><p class="muted">' +
     tr('guideChartCondition').replace('%d', concreteStudy.immersionDays) + '</p></figcaption>' +
-    concreteStudy.widths.map(({ label, mm }) => '<div class="guide-measure"><div><span>' + text(label[language]) +
+    concreteStudy.widths.map(({ label, mm }) => '<div class="guide-measure"><div><span>' + text(en(label)) +
       '</span><strong>' + formatMM.format(mm) + '</strong></div><meter min="0" max="0.5" value="' + mm + '" aria-label="' +
-      attr(label[language]) + '" aria-valuetext="' + attr(formatMM.format(mm)) + '"></meter></div>').join('') +
+      attr(en(label)) + '" aria-valuetext="' + attr(formatMM.format(mm)) + '"></meter></div>').join('') +
     '<p>' + safeLink(concreteStudy.abstract, tr('guideReadStudy')) + '</p></figure>';
 }
 function houseProjectSample() {
   const flow = '<ol class="example-chain house-project-flow" aria-label="' + tr('houseProjectFlow') + '">' +
     ['houseDetect', 'houseCheck', 'houseApprove', 'houseRestore', 'houseVerify'].map(key => '<li>' + tr(key) + '</li>').join('') + '</ol>';
   const sections = houseProjectGroups.map(({ label, fields }) =>
-    '<section class="tight"><h3>' + text(label[language]) + '</h3><dl class="house-project-grid">' +
-    Object.entries(fields).map(([key, [field, prompt]]) => '<div><dt>' + text(field[language]) +
-      '</dt><dd><p class="muted">' + text(prompt[language]) + '</p><p>' + text(houseProjectExample[key][language]) +
+    '<section class="tight"><h3>' + text(en(label)) + '</h3><dl class="house-project-grid">' +
+    Object.entries(fields).map(([key, [field, prompt]]) => '<div><dt>' + text(en(field)) +
+      '</dt><dd><p class="muted">' + text(en(prompt)) + '</p><p>' + text(en(houseProjectExample[key])) +
       '</p></dd></div>').join('') + '</dl></section>').join('');
   return panel('houseProjectExample', '<p>' + tr('houseProjectExampleNote') + '</p>' + flow + sections);
 }
 function territoryContext(key) {
   if (!Object.hasOwn(territoryInterfaces, key)) return '';
-  const entries = territoryInterfaces[key].map(([label, explanation]) => [label[language], explanation[language]]);
+  const entries = territoryInterfaces[key].map(([label, explanation]) => [en(label), en(explanation)]);
   const note = key === 'factory' ? 'territoryFactory' : 'territorySketch';
   return panel('territoryLinks', '<p class="muted">' + tr(note) + '</p>' + descriptionList(entries) +
     '<div class="actions">' + button('territoryTests', testRegistryURL(key === 'factory' ? 'factory' : 'neighbourhood'), true) +
@@ -275,25 +276,25 @@ async function guide(params) {
   const key = Object.hasOwn(guideCases, selection) ? selection : 'buildings';
   const sample = examples[key];
   const route = guideCases[key];
-  const words = value => text(value[language]);
+  const words = value => text(en(value));
   const chooser = '<nav class="panel tight" aria-label="' + tr('guideChoose') + '">' + title('guideChoose') + '<div class="chips">' +
-    Object.entries(guideCases).map(([id, item]) => chip(item.label[language], '#/guide?' + new URLSearchParams({ object: id }),
+    Object.entries(guideCases).map(([id, item]) => chip(en(item.label), '#/guide?' + new URLSearchParams({ object: id }),
       key === id)).join('') + '</div></nav>';
   const sampleView = '<div class="panel example-intro guide-sample"><div class="tight">' + title('exampleTitle') +
     '<h3>' + words(sample.title) + '</h3><p>' + words(sample.summary) + '</p>' + descriptionList([
-      [tr('domain'), domains[exampleDomain(key)].label[language]], [tr('type'), name(types, sample.type)],
+      [tr('domain'), en(domains[exampleDomain(key)].label)], [tr('type'), name(types, sample.type)],
       [tr('level'), name(levels, sample.level)], [tr('stage'), name(stages, sample.stage)],
-      [tr('property'), name(properties, sample.property)], [tr('evidence'), sample.evidenceLabel?.[language] || name(evidence, sample.evidence)],
+      [tr('property'), name(properties, sample.property)], [tr('evidence'), en(sample.evidenceLabel) || name(evidence, sample.evidence)],
       [tr('exampleSource'), words(sample.source)]
     ]) + (key === 'buildings' ? concreteChart() : '') +
     '<div><a href="#/example/' + attr(key) + '">' + tr('guideFullExample') + '</a></div></div>' +
-    '<figure class="example-image"><img src="./' + attr(exampleImagePath(sample)) + '" alt="' + attr(sample.imageAlt[language]) +
+    '<figure class="example-image"><img src="./' + attr(exampleImagePath(sample)) + '" alt="' + attr(en(sample.imageAlt)) +
     '"><figcaption>' + (sample.imageCaption ? words(sample.imageCaption) :
       tr(sample.sourceImage ? 'exampleSourceImage' : 'exampleIllustration')) + '</figcaption></figure></div>';
   const limits = tr('guideFileLimits').replace('%f', attachmentLimits.fileMiB).replace('%p', attachmentLimits.passportMiB);
   const paragraph = value => '<p>' + value + '</p>';
   const design = sample.design ? descriptionList(Object.entries(sample.design).map(([field, value]) =>
-    [architectureFields[field].label[language], value[language]])) : paragraph(words(route.design));
+    [en(architectureFields[field].label), en(value)])) : paragraph(words(route.design));
   const verification = paragraph(words(sample.procedure)) + (key === 'buildings' ? '' : exampleResultsTable(sample)) +
     '<p><strong>' + tr(sample.stage === 'concept' ? 'exampleTarget' : 'exampleResult') + '</strong></p>' + paragraph(words(sample.outcome));
   const steps = [
@@ -309,7 +310,7 @@ async function guide(params) {
   const available = await localResearch();
   const sources = (route.references || []).concat(sample.links).filter(([, url]) => !url.startsWith('/research/') || available.has(url));
   const sourceList = sources.length ? panel('guideSources', '<ul class="compact-list">' + sources.map(([label, url]) =>
-    '<li>' + safeLink(url, label[language]) + '</li>').join('') + '</ul>') : '';
+    '<li>' + safeLink(url, en(label)) + '</li>').join('') + '</ul>') : '';
   const sections = [
     ['meaning', ['meaningText']], ['included', ['includedText', 'scopeText']],
     ['passportPurpose', ['passportText', 'evidenceText']], ['related', ['relationText']], ['findTitle', ['findText']]
@@ -322,8 +323,8 @@ async function guide(params) {
     '<details><summary>' + tr('guideReference') + '</summary><div class="stack guide guide-reference">' +
     sections.map(([heading, paragraphs]) => panel(heading, paragraphs.map(key => '<p>' + tr(key) + '</p>').join(''))).join('') +
     panel('architecture', '<p>' + tr('architectureHelp') + '</p><dl class="data">' +
-      Object.values(architectureFields).map(field => '<div><dt><strong>' + text(field.label[language]) +
-        '</strong></dt><dd>' + text(field.help[language]) + '</dd></div>').join('') + '</dl>') +
+      Object.values(architectureFields).map(field => '<div><dt><strong>' + text(en(field.label)) +
+        '</strong></dt><dd>' + text(en(field.help)) + '</dd></div>').join('') + '</dl>') +
     '</div></details>');
 }
 function catalogURL(params, change = {}) {
@@ -343,14 +344,14 @@ async function testRegistryView(params) {
   const groups = Object.entries(testRegistry);
   const filter = '<nav class="chips" aria-label="' + tr('testChoose') + '">' +
     chip(tr('testAll'), testRegistryURL(), !selected) + groups.map(([key, group]) =>
-      chip(group.label[language], testRegistryURL(key), key === selected)).join('') + '</nav>';
+      chip(en(group.label), testRegistryURL(key), key === selected)).join('') + '</nav>';
   const available = await localResearch();
   const registry = groups.filter(([key]) => !selected || selected === key).map(([, group]) => {
     const rows = group.tests.map(([id, label, inputs, output]) => '<tr><th scope="row"><span class="muted mono">' + text(id) +
-      '</span><br>' + text(label[language]) + '</th><td>' + text(inputs[language]) + '</td><td>' + text(output[language]) + '</td></tr>');
-    const sources = group.sources.map(([label, url]) => [label, Array.isArray(url) ? url[language] : url])
+      '</span><br>' + text(en(label)) + '</th><td>' + text(en(inputs)) + '</td><td>' + text(en(output)) + '</td></tr>');
+    const sources = group.sources.map(([label, url]) => [label, Array.isArray(url) ? en(url) : url])
       .filter(([, url]) => !url.startsWith('/research/') || available.has(url));
-    return '<section class="panel tight"><div class="page-top"><h2>' + text(group.label[language]) +
+    return '<section class="panel tight"><div class="page-top"><h2>' + text(en(group.label)) +
       '</h2><p class="muted">' + tr(group.status) + '</p></div>' +
       table([tr('testRegistry'), tr('testInput'), tr('testOutput')], rows, 'test-registry-table') +
       '<div class="actions"><a href="#/example/' + attr(group.example) + '">' + tr('testOpenExample') + '</a>' +
@@ -362,7 +363,7 @@ async function testRegistryView(params) {
 async function showCatalog(params) {
   const domainKey = params.get('domain');
   const domain = Object.hasOwn(domains, domainKey) ? domains[domainKey] : null;
-  const heading = domain?.label[language] || tr('allAreas');
+  const heading = domain?.en(label) || tr('allAreas');
   const base = catalogURL('', { domain: domain ? domainKey : '' });
   const hasFilters = filterKeys.some(key => params.get(key));
   const research = domain && domainResearch[domainKey];
@@ -376,7 +377,7 @@ async function showCatalog(params) {
     (comparison.size < 2 ? ' disabled' : '') + '>' + tr('compare') + ' <span id="compare-count">(' + comparison.size + ')</span></button></div>';
   const classification = panel('classification',
     '<nav class="chips" aria-label="' + tr('areas') + '">' + chip(tr('allAreas'), catalogURL(params, { domain: '' }), !domain) +
-    Object.keys(domains).map(key => chip(domains[key].label[language],
+    Object.keys(domains).map(key => chip(en(domains[key].label),
       catalogURL(params, { domain: key }), key === domainKey)).join('') + '</nav>' +
     '<nav class="chips" aria-label="' + tr('level') + '">' + chip(tr('allLevels'), catalogURL(params, { level: '' }), !params.get('level')) +
     Object.keys(levels).map(key => chip(name(levels, key), catalogURL(params, { level: key }), params.get('level') === key)).join('') + '</nav>');
@@ -400,7 +401,7 @@ async function showCatalog(params) {
     tr(hasFilters ? 'fewerFilters' : 'emptyContext') + '</p><div class="actions">' +
     (hasFilters ? button('reset', base, true) : button('create', createURL(domainKey), true)) + '</div></section>';
   return layout(crumbs(tr('catalog')) + '<div class="tight"><h1>' + heading + '</h1><p class="muted">' +
-    (domain?.description[language] || tr('catalogAbout')) + '</p></div>' +
+    (domain?.en(description) || tr('catalogAbout')) + '</p></div>' +
     (hasFilters ? '' : exampleGallery(keys)) + (domainKey === 'infrastructure' ? territoryContext('neighbourhood') : '') +
     researchLinks(research, available, worldHeadings[domainKey] || 'researchMore') + classification +
     '<div class="catalog-layout">' + filterForm + '<section class="tight">' + compare + listing +
@@ -410,7 +411,7 @@ async function compareView(params) {
   const ids = (params.get('ids') || '').split(',').slice(0, 4);
   const records = await api('passports?' + new URLSearchParams({ ids: ids.join(',') }));
   const values = [
-    ['id', item => item.id], ['domain', item => item.domains.map(key => domains[key]?.label[language]).filter(Boolean).join(', ')],
+    ['id', item => item.id], ['domain', item => item.domains.map(key => domains[key]?.en(label)).filter(Boolean).join(', ')],
     ['type', item => name(types, item.type)], ['level', item => name(levels, item.level)], ['stage', item => name(stages, item.stage)],
     ['description', item => item.description], ['author', item => item.author], ['organization', item => item.organization],
     ['property', item => item.claims.map(claim => {
@@ -421,7 +422,7 @@ async function compareView(params) {
   ];
   const result = records.length < 2 ? notice('compareInvalid', true) : table([tr('field'), ...records.map(item =>
     '<a href="' + passportURL(item.id) + '">' + text(item.title) + '</a>')], values.map(([label, read]) =>
-    '<tr><th scope="row">' + (passportFields[label]?.[language] || tr(label)) + '</th>' +
+    '<tr><th scope="row">' + (en(passportFields[label]) || tr(label)) + '</th>' +
     records.map(item => '<td class="preline">' + text(read(item) || tr('none')) + '</td>').join('') + '</tr>'), 'comparison-table');
   return layout(crumbs(catalogLink + tr('catalog') + '</a>', tr('comparison')) + '<h1>' + tr('comparison') + '</h1>' +
     result + '<div class="actions">' + button('backCatalog', '#/catalog', true) + '</div>');
@@ -436,7 +437,7 @@ function fieldValues(passport, keys) {
   return descriptionList(keys.map(key => [name(passportFields, key), passport[key]]));
 }
 function exampleResultsTable(example) {
-  const words = value => text(Array.isArray(value) ? value[language] : value);
+  const words = value => text(Array.isArray(value) ? en(value) : value);
   return example.rows ? table(example.columnsLabel.map(words), example.rows.map(row =>
     '<tr><th scope="row">' + words(row[0]) + '</th>' + row.slice(1).map(value => '<td>' + words(value) + '</td>').join('') + '</tr>'),
     'example-results') : '';
@@ -445,14 +446,14 @@ async function exampleView(key) {
   if (!Object.hasOwn(examples, key)) throw new Error('missing');
   const example = examples[key];
   const domain = exampleDomain(key);
-  const words = value => text(Array.isArray(value) ? value[language] : value);
+  const words = value => text(Array.isArray(value) ? en(value) : value);
   const available = await localResearch();
   const domainLink = '<a href="' + catalogURL('', { domain }) + '">' + words(domains[domain].label) + '</a>';
   const details = descriptionList([
     [tr('type'), name(types, example.type)], [tr('level'), name(levels, example.level)],
     [tr('stage'), name(stages, example.stage)], [tr('property'), name(properties, example.property)],
-    [tr('evidence'), example.evidenceLabel?.[language] || name(evidence, example.evidence)],
-    [tr('exampleSource'), example.source[language]]
+    [tr('evidence'), en(example.evidenceLabel) || name(evidence, example.evidence)],
+    [tr('exampleSource'), en(example.source)]
   ]);
   const image = '<figure class="example-image"><img src="./' + attr(exampleImagePath(example)) + '" alt="' +
     words(example.imageAlt) + '"><figcaption>' + (example.imageCaption ? words(example.imageCaption) :
@@ -460,9 +461,9 @@ async function exampleView(key) {
   const relationsBlock = example.related ? '<ol class="example-chain">' +
     example.related.map(item => '<li>' + words(item) + '</li>').join('') + '</ol>' : '';
   const design = example.design ? panel('architecture', descriptionList(Object.entries(example.design).map(([field, value]) =>
-    [architectureFields[field].label[language], value[language]]))) : '';
+    [en(architectureFields[field].label), en(value)]))) : '';
   const sourceLinks = example.links.filter(([, url]) => !url.startsWith('/research/') || available.has(url))
-    .map(([label, url]) => [label[language], url]);
+    .map(([label, url]) => [en(label), url]);
   const relatedResearch = (domainResearch[domain] || []).filter(group => (group.examples || [domain]).includes(key));
   return layout(crumbs(catalogLink + tr('catalog') + '</a>', domainLink, tr('exampleTitle')) +
     '<div class="panel example-intro"><div class="tight"><p class="eyebrow">' + tr('exampleTitle') + '</p><h1>' + words(example.title) +
@@ -493,28 +494,28 @@ function genomePanel(passport, genome) {
   const notes = genome.notes || [];
   const notesFor = address => notes.filter(note => note.address === address);
   const noteList = list => list.length ? '<ul class="genome-notes">' + list.map(note => '<li><b>' + text(note.name) + '</b> <span class="muted">' +
-    text(new Date(note.created).toLocaleString(language ? 'en' : 'ru')) + '</span><p class="preline">' + text(note.body) + '</p></li>').join('') + '</ul>' : '';
+    text(new Date(note.created).toLocaleString('en-GB')) + '</span><p class="preline">' + text(note.body) + '</p></li>').join('') + '</ul>' : '';
   const sections = layoutGenome(data).map(({ section, base, families }) => {
     const germSection = germ.find(item => item.key === section);
     const count = families.reduce((sum, family) => sum + family.genes.length, 0);
     const step = feedingStep(germSection);
-    const empty = '<p class="muted">' + tr('genomeEmpty') + (step ? ' «' + text(step.label[language]) + '»' +
+    const empty = '<p class="muted">' + tr('genomeEmpty') + (step ? ' «' + text(en(step.label)) + '»' +
       (passport.editable ? ' — <a href="#/edit/' + attr(encodeURIComponent(passport.id)) + '">' + tr('edit') + '</a>' : '') : '') + '</p>';
     // A section with remarks stays open, so a remark just sent is in view.
     const discussed = families.some(family => family.genes.some(gene => notesFor(gene.address).length));
     return '<details class="genome-section"' + (count ? '' : ' data-empty') + (discussed ? ' open' : '') + '><summary><span class="genome-address">' + base + '</span> ' +
-      text(germSection.label[language]) + ' <span class="muted">· ' + count + '</span></summary>' + (count ? families.map(family =>
-        '<h4><span class="genome-address">' + family.base + '</span> ' + text(family.label[language]) + '</h4>' +
+      text(en(germSection.label)) + ' <span class="muted">· ' + count + '</span></summary>' + (count ? families.map(family =>
+        '<h4><span class="genome-address">' + family.base + '</span> ' + text(en(family.label)) + '</h4>' +
         '<div class="table-scroll" tabindex="0"><table class="genome-genes"><thead><tr><th>' + tr('genomeAddress') + '</th><th>' + tr('genomeGene') +
         '</th><th>' + tr('genomeValue') + '</th><th>' + tr('genomeStatus') + '</th></tr></thead><tbody>' + family.genes.map(gene =>
           '<tr id="gene-' + gene.address + '"><td class="genome-address">' + gene.address + '<br><span class="muted">' + text(gene.alias) + '</span></td><td>' +
-          text(language ? gene.en : gene.ru) + noteList(notesFor(gene.address)) + '</td><td>' + text(geneValue(gene, language)) + '</td><td>' +
+          text(gene.en || gene.ru) + noteList(notesFor(gene.address)) + '</td><td>' + text(geneValue(gene, 1)) + '</td><td>' +
           '<span class="gene-status gene-' + attr(gene.status) + '">' + tr('genomeStatus_' + (genomeStatuses.includes(gene.status) ? gene.status : 'unknown')) + '</span>' +
           (genome.canDiscuss ? ' <button type="button" class="link" data-action="genome-note-gene" data-address="' + gene.address + '">' + tr('genomeNoteFor') + '</button>' : '') +
           '</td></tr>').join('') + '</tbody></table></div>').join('') : empty) + '</details>';
   }).join('');
   const options = '<option value="">' + tr('genomeNoteGeneral') + '</option>' + data.genes.map(gene =>
-    '<option value="' + gene.address + '">' + gene.address + ' · ' + text(language ? gene.en : gene.ru) + '</option>').join('');
+    '<option value="' + gene.address + '">' + gene.address + ' · ' + text(gene.en || gene.ru) + '</option>').join('');
   const discussion = genome.canDiscuss ? '<div class="tight genome-discussion"><h3>' + tr('genomeNotes') + '</h3>' + noteList(notesFor(null)) +
     '<form class="tight" data-form="genome-note" data-id="' + attr(passport.id) + '"><label>' + tr('genomeGene') + '<select name="address">' + options +
     '</select></label>' + area('message', tr('genomeNotes'), '', 'required') + formStatus + '<div class="actions">' + submit('genomeSendNote') + '</div></form></div>' : '';
@@ -529,9 +530,9 @@ function genomePanel(passport, genome) {
   return panel('genomeTitle', '<p>' + tr('genomeState') + ': <b>' + state + '</b> · ' + data.genes.length + ' · ' + totals + '</p>' +
     (genome.state === 'draft' ? '<p class="notice">' + tr('genomeDraftNote') + '</p>' : '') +
     (!genome.public ? '<p class="muted">' + tr('genomePrivate') + '</p>' : '') +
-    (data.object === 'h-01' ? '<p class="notice"><a href="./genome/walls/f-01/?lang=' + (language ? 'en' : 'ru') + '">' + tr('genomeWallF01') + '</a></p>' +
-      '<p class="notice"><a href="./atlas/h-01/?lang=' + (language ? 'en' : 'ru') + '">' + tr('atlasH01') + '</a></p>' : '') +
-    (visual ? '<iframe class="genome-visual" title="' + attr(tr('genomeTitle')) + '" src="./' + attr(visual) + '?lang=' + (language ? 'en' : 'ru') +
+    (data.object === 'h-01' ? '<p class="notice"><a href="./genome/walls/f-01/?lang=' + 'en' + '">' + tr('genomeWallF01') + '</a></p>' +
+      '<p class="notice"><a href="./atlas/h-01/?lang=' + 'en' + '">' + tr('atlasH01') + '</a></p>' : '') +
+    (visual ? '<iframe class="genome-visual" title="' + attr(tr('genomeTitle')) + '" src="./' + attr(visual) + '?lang=en' +
       '" loading="lazy"></iframe>' : '') +
     '<details class="genome-list"' + (opened ? ' open' : '') + '><summary>' + tr(genome.state === 'draft' ? 'genomeListDraft' : 'genomeListForNotes') + '</summary><div class="genome-sections">' +
     sections + '</div></details>' + discussion + ownerActions +
@@ -560,7 +561,7 @@ function cellPlan(variant, grid) {
     const at = ([x, y]) => [x * size, y * size];
     const rooms = floor.rooms.map((room, number) => room.cells.map(cell => {
       const [x, y] = at(cell);
-      return '<rect x="' + x + '" y="' + y + '" width="' + size + '" height="' + size + '" class="plan-room plan-room-' + (number % 6) + '"><title>' + text(room.label[language]) + '</title></rect>';
+      return '<rect x="' + x + '" y="' + y + '" width="' + size + '" height="' + size + '" class="plan-room plan-room-' + (number % 6) + '"><title>' + text(en(room.label)) + '</title></rect>';
     }).join('')).join('');
     const edge = ([x, y, side]) => {
       const [left, top] = at([x, y]);
@@ -597,18 +598,18 @@ function birthCellPanel(cell) {
     '</p><p><b>' + tr('cellHolds') + ': ' + all.filter(v => v.constitutionOk).length + ' / ' + all.length + '</b></p><ol class="cell-strip">' +
     all.map((v, number) => '<li><button type="button" data-action="cell-variant" data-index="' + number + '" class="' + (v.constitutionOk ? 'holds' : 'breaks') +
       '"' + (number === index ? ' aria-current="true"' : '') + '>' + (number + 1) + '</button></li>').join('') + '</ol></div>';
-  const conditions = descriptionList(variant.conditions.map(item => [item.label[language], item.value[language]]));
-  const core = descriptionList([[tr('cellColumns'), variant.core.columns], [tr('cellNetworks'), variant.core.networks.map(n => n.label[language]).join(', ') +
-    ' · ' + variant.core.networkLength + ' m'], [tr('cellSensors'), variant.core.sensors], [tr('cellCentres'), variant.core.centres.map(c => c.id + ' · ' + c.label[language]).join('; ')]]);
+  const conditions = descriptionList(variant.conditions.map(item => [en(item.label), en(item.value)]));
+  const core = descriptionList([[tr('cellColumns'), variant.core.columns], [tr('cellNetworks'), variant.core.networks.map(n => en(n.label)).join(', ') +
+    ' · ' + variant.core.networkLength + ' m'], [tr('cellSensors'), variant.core.sensors], [tr('cellCentres'), variant.core.centres.map(c => c.id + ' · ' + en(c.label)).join('; ')]]);
   const shell = descriptionList([[tr('cellPanels'), variant.shell.panels]]);
   const chips = '<p class="cell-chips">' + variant.chips.assembly + ' → ' + tr('cellChipsShed') + ' ' + variant.chips.shed + ' → ' + tr('cellChipsLife') + ' ' +
     variant.chips.life + '</p><p class="muted">' + tr('cellChipsRule') + '</p>';
-  const adaptation = variant.adaptations.length ? '<ul>' + variant.adaptations.map(item => '<li>' + text(item.label[language]) +
+  const adaptation = variant.adaptations.length ? '<ul>' + variant.adaptations.map(item => '<li>' + text(en(item.label)) +
     ' <span class="muted">(' + item.gene + ')</span></li>').join('') + '</ul>' : '<p class="muted">' + tr('cellNoAdaptation') + '</p>';
   const checks = '<ul class="cell-checks">' + variant.checks.map(check => '<li class="' + (check.ok ? 'ok' : 'fail') + '">' + (check.ok ? '✓ ' : '✗ ') +
-    text(check.label[language]) + '</li>').join('') + '</ul>';
+    text(en(check.label)) + '</li>').join('') + '</ul>';
   const fates = '<table class="cell-fates"><thead><tr><th></th><th>' + tr('cellLeaks') + '</th><th>' + tr('cellEarly') + '</th><th>' + tr('cellLate') +
-    '</th><th>' + tr('cellRepairs') + '</th></tr></thead><tbody>' + Object.values(variant.fates).map(fate => '<tr><th scope="row">' + text(fate.label[language]) +
+    '</th><th>' + tr('cellRepairs') + '</th></tr></thead><tbody>' + Object.values(variant.fates).map(fate => '<tr><th scope="row">' + text(en(fate.label)) +
     '</th><td>' + Math.round(fate.leaks) + '</td><td>' + Math.round(fate.early) + '</td><td>' + Math.round(fate.late) + '</td><td>' + Math.round(fate.repairs) +
     '</td></tr>').join('') + '</tbody></table>';
   const nav = '<div class="actions"><button type="button" class="secondary" data-action="cell-variant" data-index="' + ((index + all.length - 1) % all.length) + '">' +
@@ -641,13 +642,13 @@ function personalityPanel(path) {
       const dotY = top + 18 + Math.floor(index / 24) * 11;
       geneXY[gene.address] = [x, dotY];
       return '<circle class="path-gene gene-' + attr(gene.status) + '" data-action="path-point" data-kind="g" data-key="' + gene.address + '" data-g="' + gene.address +
-        '" data-f="' + attr(family.key) + '" cx="' + x + '" cy="' + dotY + '" r="4"><title>' + gene.address + ' · ' + text(gene.label[language]) + '</title></circle>';
+        '" data-f="' + attr(family.key) + '" cx="' + x + '" cy="' + dotY + '" r="4"><title>' + gene.address + ' · ' + text(en(gene.label)) + '</title></circle>';
     }).join('');
     const height = 26 + Math.ceil(family.genes.length / 24) * 11;
     familyY[family.key] = top + height / 2;
     y += height + 6;
     return '<g><text class="path-family" data-action="path-point" data-kind="f" data-key="' + attr(family.key) + '" data-f="' + attr(family.key) + '" x="' +
-      columns.g + '" y="' + (top + 8) + '">' + text(family.genes[0].address - 1 - ((family.genes[0].address - 1) % 100)) + ' · ' + text(family.label[language]) + '</text>' + dots + '</g>';
+      columns.g + '" y="' + (top + 8) + '">' + text(family.genes[0].address - 1 - ((family.genes[0].address - 1) % 100)) + ' · ' + text(en(family.label)) + '</text>' + dots + '</g>';
   }).join('');
   const height = Math.max(y, 46 + path.passport.length * row) + 20;
   const spread = (list, index) => 50 + index * ((height - 100) / Math.max(1, list.length - 1));
@@ -667,9 +668,9 @@ function personalityPanel(path) {
     '" data-' + kind + '="' + attr(key) + '"><circle cx="' + x + '" cy="' + yy + '" r="6"/><text x="' + (anchor === 'end' ? x - 10 : x + 10) + '" y="' + (yy + 4) +
     '" text-anchor="' + anchor + '">' + text(label) + (extra ? ' <tspan class="path-size">' + text(extra) + '</tspan>' : '') + '</text></g>';
   const cut = value => value.length > 46 ? value.slice(0, 45) + '…' : value;
-  const passportNodes = path.passport.map(point => node('p', point.key, columns.p, passportY[point.key], cut(point.label[language]), '', 'end')).join('');
-  const morphNodes = path.morph.map(point => node('m', point.key, columns.m, morphY[point.key], point.label[language], point.size)).join('');
-  const traitNodes = path.traits.map(trait => node('t', trait.key, columns.t, traitY[trait.key], trait.label[language])).join('');
+  const passportNodes = path.passport.map(point => node('p', point.key, columns.p, passportY[point.key], cut(en(point.label)), '', 'end')).join('');
+  const morphNodes = path.morph.map(point => node('m', point.key, columns.m, morphY[point.key], en(point.label), point.size)).join('');
+  const traitNodes = path.traits.map(trait => node('t', trait.key, columns.t, traitY[trait.key], en(trait.label))).join('');
   const heads = [[tr('pathPassport'), 20], [tr('pathGenomeSet'), columns.g], [tr('pathMorph'), columns.m - 10], [tr('pathAppearance'), columns.t - 10]]
     .map(([label, x]) => '<text class="path-head" x="' + x + '" y="18">' + label + '</text>').join('');
   const cloud = '<rect class="path-cloud" x="' + (columns.t - 30) + '" y="28" width="' + (width - columns.t + 24) + '" height="' + (height - 40) + '" rx="40"/>' +
@@ -677,8 +678,8 @@ function personalityPanel(path) {
   const svg = '<div class="table-scroll path-scroll" tabindex="0"><svg class="path-map" viewBox="0 0 ' + width + ' ' + height + '" width="100%" preserveAspectRatio="xMinYMin meet"' +
     ' role="img" aria-label="' + attr(tr('pathTitleFull')) + '">' + cloud + heads + '<g class="path-lines">' + lines.join('') + '</g>' + familyBlocks + passportNodes +
     morphNodes + traitNodes + '</svg></div>';
-  const traits = '<ul class="path-traits">' + path.traits.map(trait => '<li data-t="' + attr(trait.key) + '"><b>' + text(trait.label[language]) + '</b> — ' +
-    text(trait.evidence[language]) + '</li>').join('') + '</ul>';
+  const traits = '<ul class="path-traits">' + path.traits.map(trait => '<li data-t="' + attr(trait.key) + '"><b>' + text(en(trait.label)) + '</b> — ' +
+    text(en(trait.evidence)) + '</li>').join('') + '</ul>';
   return panel('pathTitleFull', (path.object === 'draft' ? '<p class="notice">' + tr('pathDraftNote') + '</p>' : '<p>' + tr('pathIntro') + '</p>') +
     '<p class="muted">' + tr('pathClickHint') + '</p>' + svg +
     '<p class="muted">' + tr('pathRuleNote') + '</p><h3>' + tr('pathAppearance') + '</h3>' + traits +
@@ -728,7 +729,7 @@ function highlightPath(kind, key) {
 function passportSheet(passport) {
   const identity = [[name(passportFields, 'author'), passport.author], [name(passportFields, 'organization'), passport.organization],
     [tr('type'), name(types, passport.type)], [tr('level'), name(levels, passport.level)], [tr('stage'), name(stages, passport.stage)],
-    [tr('domain'), passport.domains.map(key => domains[key]?.label[language]).filter(Boolean).join(', ')]];
+    [tr('domain'), passport.domains.map(key => domains[key]?.en(label)).filter(Boolean).join(', ')]];
   const more = '<button type="button" class="link" data-action="appendix">' + tr('sheetMore') + '</button>';
   const row = (cell, label, value, span) => '<tr>' + (span ? '<th scope="rowgroup" rowspan="' + span + '">' + text(cell) + '</th>' : '') +
     '<td>' + text(label) + '</td><td>' + text(shortText(value)) + (String(value ?? '').trim().length > shortText(value).length ? ' ' + more : '') + '</td></tr>';
@@ -739,11 +740,11 @@ function passportSheet(passport) {
       if (key === 'claims') for (const claim of passport.claims) rows.push([name(properties, claim.property) || tr('claim'),
         [claim.mechanism, claim.effect].filter(Boolean).join(' → ') + (claim.evidence ? ' [' + name(evidence, claim.evidence) + ']' : '')]);
       else if (key === 'domainFields') for (const domainKey of passport.domains) for (const [field, label] of Object.entries(domains[domainKey]?.fields || {})) {
-        if (!Object.hasOwn(livingFields, field)) rows.push([label[language], passport.details?.[domainKey]?.[field]]);
+        if (!Object.hasOwn(livingFields, field)) rows.push([en(label), passport.details?.[domainKey]?.[field]]);
       }
       else if (Object.hasOwn(passportFields, key) && !['license', 'changes'].includes(key)) rows.push([name(passportFields, key), valueOf(key)]);
     }
-    return rows.map(([label, value], index) => row(step.label[language], label, value, index ? 0 : rows.length)).join('');
+    return rows.map(([label, value], index) => row(en(step.label), label, value, index ? 0 : rows.length)).join('');
   }).join('');
   return '<section class="panel tight passport-sheet"><h2>' + tr('sheetTitle') + '</h2>' +
     (passport.description ? '<p>' + text(passport.description) + '</p>' : '') + descriptionList(identity) +
@@ -754,7 +755,7 @@ function passportContent(passport, genome = null) {
   const identity = [
     [tr('id'), passport.id], [tr('version'), passport.version], [tr('updated'), date(passport.updated)],
     [name(passportFields, 'author'), passport.author], [name(passportFields, 'organization'), passport.organization],
-    [tr('domain'), passport.domains.map(key => domains[key]?.label[language]).filter(Boolean).join(', ')],
+    [tr('domain'), passport.domains.map(key => domains[key]?.en(label)).filter(Boolean).join(', ')],
     [tr('type'), name(types, passport.type)], [tr('level'), name(levels, passport.level)], [tr('stage'), name(stages, passport.stage)],
     [tr('visibility'), tr(passport.visibility)], [tr('status'), tr(passport.status)]
   ];
@@ -765,20 +766,20 @@ function passportContent(passport, genome = null) {
     if (!Object.hasOwn(domains, key)) return '';
     const values = Object.entries(fields).filter(([field, value]) => value && !Object.hasOwn(houseProjectFields, field) &&
       !Object.hasOwn(livingFields, field));
-    return values.length ? '<div class="tight"><h3>' + domains[key].label[language] + '</h3>' +
-      descriptionList(values.map(([field, value]) => [domains[key].fields[field]?.[language], value])) + '</div>' : '';
+    return values.length ? '<div class="tight"><h3>' + en(domains[key].label) + '</h3>' +
+      descriptionList(values.map(([field, value]) => [en(domains[key].fields[field]), value])) + '</div>' : '';
   }).join('');
   const houseFields = passport.details.buildings || {};
   const houseProject = houseProjectGroups.map(({ label, fields }) => {
     const values = Object.entries(fields).filter(([key]) => houseFields[key]);
-    return values.length ? '<div class="tight"><h3>' + text(label[language]) + '</h3>' +
-      descriptionList(values.map(([key, [field]]) => [field[language], houseFields[key]])) + '</div>' : '';
+    return values.length ? '<div class="tight"><h3>' + text(en(label)) + '</h3>' +
+      descriptionList(values.map(([key, [field]]) => [en(field), houseFields[key]])) + '</div>' : '';
   }).join('');
   return panel('identity', (passport.description ? '<p class="preline">' + text(passport.description) + '</p>' : '') + descriptionList(identity)) +
     panel('living', claims || '<p class="muted">' + tr('noClaims') + '</p>') +
     (Object.keys(architectureFields).some(key => passport[key]) ? panel('architecture', fieldValues(passport, Object.keys(architectureFields))) : '') +
     (Object.keys(livingFields).some(key => livingValue(passport, key)) ? panel('livingCells',
-      descriptionList(Object.entries(livingFields).map(([key, field]) => [field.label[language], livingValue(passport, key)]))) : '') +
+      descriptionList(Object.entries(livingFields).map(([key, field]) => [en(field.label), livingValue(passport, key)]))) : '') +
     panel('engineering', fieldValues(passport, engineeringKeys) + specific) +
     (houseProject ? panel('houseProject', houseProject) : '') +
     panel('origins', fieldValues(passport, originKeys));
@@ -843,7 +844,7 @@ async function passportView(id, version, tab) {
     'href="' + fileURL(file) + '" download';
   const files = [...links, ...data.files.map(file => '<li><a ' + fileLink(file) + '>' +
     text(file.name) + '</a> · ' + text(name(attachmentCategories, file.category)) +
-    (file.revision ? ' · ' + text(file.revision) : '') + ' · ' + new Intl.NumberFormat(language ? 'en' : 'ru', {
+    (file.revision ? ' · ' + text(file.revision) : '') + ' · ' + new Intl.NumberFormat('en-GB', {
       style: 'unit', unit: file.size < 1000 ? 'byte' : 'kilobyte', maximumFractionDigits: 1
     }).format(file.size < 1000 ? file.size : file.size / 1000) +
     (passport.editable ? ' ' + removeButton(endpoint + '/files/' + encodeURIComponent(file.id), 'reload') : '') + '</li>')];
@@ -853,7 +854,7 @@ async function passportView(id, version, tab) {
   const upload = passport.editable ? '<form class="tight" data-form="file" data-id="' + attr(id) + '">' +
     '<p class="muted">' + tr('fileGuide') + '</p><div class="grid-2">' + select('category', tr('fileCategory'), attachmentCategories, 'other') +
     input('revision', tr('fileRevision'), '', 'maxlength="100"') + '</div>' +
-    input('file', tr('file') + ' (≤ ' + attachmentLimits.fileMiB + (language ? ' MiB)' : ' МиБ)'), '', 'type="file" required') +
+    input('file', tr('file') + ' (≤ ' + attachmentLimits.fileMiB + ' MiB)', '', 'type="file" required') +
     formStatus + '<div>' + submit('upload', true) + '</div></form>' : '';
   const versions = data.versions.map(item => '<li><a href="' + passportURL(id) + '/version/' + item.version + '">' +
     tr('version') + ' ' + item.version + '</a> · ' + date(item.updated) +
@@ -967,10 +968,10 @@ const access = { public: strings.public, private: strings.private };
 function houseProjectEditor(details = {}) {
   return '<div class="stack" data-house-project hidden><p>' + tr('houseProjectEditorNote') + ' ' +
     '<a href="#/guide?object=house" rel="noopener" target="_blank">' + tr('houseOpenSample') + '</a></p>' +
-    houseProjectGroups.map(({ label, fields }) => '<fieldset class="grid-2"><legend>' + text(label[language]) + '</legend>' +
+    houseProjectGroups.map(({ label, fields }) => '<fieldset class="grid-2"><legend>' + text(en(label)) + '</legend>' +
       Object.entries(fields).map(([key, [field, prompt]]) => '<div class="architecture-field">' +
-        area('detail.buildings.' + key, field[language], details[key], 'aria-describedby="house-' + key + '"') +
-        '<p class="muted" id="house-' + key + '">' + text(prompt[language]) + '</p>' + houseVariant(key) + '</div>').join('') + '</fieldset>').join('') + '</div>';
+        area('detail.buildings.' + key, en(field), details[key], 'aria-describedby="house-' + key + '"') +
+        '<p class="muted" id="house-' + key + '">' + text(en(prompt)) + '</p>' + houseVariant(key) + '</div>').join('') + '</fieldset>').join('') + '</div>';
 }
 // Text drafted from the passport's Living House model. Shown under a field only on request; nothing is
 // put into the field unless the client presses Insert or Append, and Insert never replaces own text.
@@ -985,7 +986,7 @@ async function loadHouseVariants(id, files) {
   if (!id || !files?.some(file => houseModelFile.test(file.name))) return {};
   try {
     const model = await latestHouseModel(id);
-    return validateModel(model).ok ? suggestions(model, language) : {};
+    return validateModel(model).ok ? suggestions(model, 1) : {};
   } catch {
     return {}; // No variants: the editor works exactly as without a model.
   }
@@ -995,7 +996,7 @@ async function loadHouseVariants(id, files) {
 function editorFields(passport, candidates) {
   const chosen = passport.domains || [];
   const domainEditor = Object.entries(domains).map(([key, config]) => '<label class="check"><input type="checkbox" name="domains" value="' + key +
-    '"' + (chosen.includes(key) ? ' checked' : '') + '>' + config.label[language] + '</label>').join('');
+    '"' + (chosen.includes(key) ? ' checked' : '') + '>' + en(config.label) + '</label>').join('');
   const helped = (key, label, help, value, extra = '') => '<div class="architecture-field">' +
     area(key, label, value, 'aria-describedby="' + key + '-help"') + '<p class="muted" id="' + key + '-help">' + text(help) + '</p>' + extra + '</div>';
   const fields = {
@@ -1005,7 +1006,7 @@ function editorFields(passport, candidates) {
     description: '<div class="wide">' + passportArea(passport, 'description') + '</div>',
     domains: '<fieldset class="tight wide"><legend>' + tr('domain') + '</legend><div class="grid-2">' + domainEditor + '</div></fieldset>',
     domainFields: '<div class="wide stack">' + Object.entries(domains).map(([key, domain]) =>
-      '<fieldset class="tight" data-domain-fields="' + key + '"' + (chosen.includes(key) ? '' : ' hidden disabled') + '><legend>' + domain.label[language] +
+      '<fieldset class="tight" data-domain-fields="' + key + '"' + (chosen.includes(key) ? '' : ' hidden disabled') + '><legend>' + en(domain.label) +
       '</legend><div class="grid-2">' + Object.keys(domain.fields).filter(field => !Object.hasOwn(houseProjectFields, field)).map(field =>
         area('detail.' + key + '.' + field, name(domain.fields, field), passport.details?.[key]?.[field])).join('') + '</div>' +
       (key === 'buildings' ? '<div class="notice house-helper-note"><p>' + tr('houseHelperEditor') + '</p>' + houseHelperLink() + '</div>' +
@@ -1020,9 +1021,9 @@ function editorFields(passport, candidates) {
     visibility: select('visibility', tr('visibility'), access, passport.visibility || 'private') + '<p class="muted">' + tr('accessHelp') + '</p>'
   };
   for (const key of ['type', 'level', 'stage']) fields[key] = select(key, tr(key), taxonomy[key], passport[key]);
-  for (const [key, field] of Object.entries(architectureFields)) fields[key] = helped(key, field.label[language], field.help[language], passport[key]);
+  for (const [key, field] of Object.entries(architectureFields)) fields[key] = helped(key, en(field.label), en(field.help), passport[key]);
   for (const [key, field] of Object.entries(livingFields))
-    fields[key] = helped(key, field.label[language], field.help[language], livingValue(passport, key), houseVariant(key));
+    fields[key] = helped(key, en(field.label), en(field.help), livingValue(passport, key), houseVariant(key));
   for (const key of Object.keys(passportFields)) fields[key] ??= passportArea(passport, key);
   return fields;
 }
@@ -1030,22 +1031,22 @@ function editorFields(passport, candidates) {
 function genomeMap() {
   return '<aside class="genome-map panel tight" aria-labelledby="genome-map-heading"><h2 id="genome-map-heading">' + tr('genomeTitle') +
     '</h2><p class="muted">' + tr('genomeMapHelp') + '</p><ol>' + germ.map(section => '<li data-germ="' + attr(section.key) + '">' +
-    text(section.label[language]) + '</li>').join('') + '</ol></aside>';
+    text(en(section.label)) + '</li>').join('') + '</ol></aside>';
 }
 function tutorialSections(passport, candidates) {
   const fields = editorFields(passport, candidates);
   const isNew = !passport.id;
-  const stepLabel = (step, index) => (index + 1) + '. ' + text(step.label[language]);
+  const stepLabel = (step, index) => (index + 1) + '. ' + text(en(step.label));
   const overview = '<section class="panel tight step" data-step="overview"><h2>' + tr('tutorialOverview') + '</h2><p>' + tr('tutorialIntro') +
     '</p><ol class="path">' + pathStep('object', 'pathObject') + pathStep('genome', 'pathGenome') + pathStep('cell', 'pathCell') +
     pathStep('personality', 'pathPersonality') + '</ol><ol class="tutorial-plan">' + tutorialSteps.map(step => '<li><b>' +
-    text(step.label[language]) + '</b> — ' + text(step.question[language]) + '</li>').join('') + '</ol>' +
+    text(en(step.label)) + '</b> — ' + text(en(step.question)) + '</li>').join('') + '</ol>' +
     '<div class="actions"><button class="primary" type="button" data-action="step" data-step="' + tutorialSteps[0].key + '">' +
     tr('tutorialStart') + '</button></div></section>';
   const sections = tutorialSteps.map((step, index) => '<section class="panel tight step" data-step="' + attr(step.key) + '" hidden><h2>' +
-    stepLabel(step, index) + '</h2><p class="step-question">' + text(step.question[language]) + '</p>' +
+    stepLabel(step, index) + '</h2><p class="step-question">' + text(en(step.question)) + '</p>' +
     (step.examples.length ? '<div class="step-examples"><p class="eyebrow">' + tr('tutorialExamples') + '</p><ul>' +
-      step.examples.map(example => '<li>' + text(example[language]) + '</li>').join('') + '</ul></div>' : '') +
+      step.examples.map(example => '<li>' + text(en(example)) + '</li>').join('') + '</ul></div>' : '') +
     (step.key === 'body' ? '<p class="muted">' + tr('livingCellsHelp') + '</p>' : '') +
     '<div class="grid-2">' + step.fields.map(key => fields[key]).join('') + '</div></section>').join('');
   const list = '<nav class="step-list panel tight" aria-label="' + attr(tr('tutorialSteps')) + '"><ol>' +
@@ -1134,7 +1135,7 @@ function syncEditor(form) {
   }
   const type = current.get('type');
   form.querySelector('[name=characteristics]').closest('label').firstChild.textContent =
-    type === 'software' ? (language ? 'Architecture and technical characteristics' : 'Архитектура и технические характеристики')
+    type === 'software' ? 'Architecture and technical characteristics'
       : name(passportFields, 'characteristics');
 }
 function editorPage(passport, candidates) {
@@ -1222,7 +1223,7 @@ async function render({ focus = false, keepScroll = false } = {}) {
   const [path = '', query = ''] = currentHash.replace(/^#\/?/, '').split('?');
   const [route, id, action, version] = path.split('/');
   const params = new URLSearchParams(query);
-  document.documentElement.lang = language ? 'en' : 'ru';
+  document.documentElement.lang = 'en';
   frame(route);
   const previousScroll = window.scrollY;
   const researchOpen = keepScroll && main.querySelector('details.research')?.open;
@@ -1560,7 +1561,7 @@ document.addEventListener('click', async event => {
     return;
   }
   if (action === 'open-house-model' && houseContext) {
-    const src = 'house-model/?' + new URLSearchParams({ portal: '1', lang: language ? 'en' : 'ru', ...(houseContext.editable ? {} : { readonly: '1' }) });
+    const src = 'house-model/?' + new URLSearchParams({ portal: '1', lang: 'en', ...(houseContext.editable ? {} : { readonly: '1' }) });
     control.parentElement.innerHTML = '<iframe class="house-frame" data-passport="' + attr(houseContext.id) + '" src="' + attr(src) +
       '" title="' + attr(tr('houseModel')) + '" sandbox="allow-scripts allow-same-origin allow-downloads allow-forms allow-modals"' +
       ' referrerpolicy="no-referrer" loading="lazy"></iframe>';
@@ -1605,16 +1606,6 @@ document.addEventListener('click', async event => {
     preference('lt-theme', dark ? 'dark' : 'light');
     applyTheme();
     control.textContent = tr(dark ? 'lightTheme' : 'darkTheme');
-  }
-  if (action === 'language') {
-    const form = main.querySelector('[data-form=passport]');
-    if (form && editorState) {
-      editorState.passport = editorData(form, editorState.passport.status);
-    }
-    language = 1 - language;
-    preference('lt-language', language ? 'en' : 'ru');
-    await render({ keepScroll: true });
-    header.querySelector('[data-action=language]').focus({ preventScroll: true });
   }
   if (action === 'logout') {
     try {

@@ -12,7 +12,7 @@ export const KIND_FAMILY = {
 };
 export const MODULE_TYPES = ['grow', 'remove', 'attach', 'move', 'fuse', 'rebuild'];
 const STATUSES = ['passport', 'norm', 'invented', 'unknown'];
-const RULE = /(^|[\s,.;:«"(])(если|if)\s/i;
+const RULE = /(^|[\s,.;:"(])(if)\s/i;
 
 const familyOf = id => Math.floor(id / 100) * 100;
 
@@ -60,7 +60,7 @@ function checkModule(e, byId, problems) {
   for (const id of serves) {
     if (byId.get(id)?.layer !== 'goal') problems.push(`${e.id}: serves ${id} which is not a goal`);
   }
-  const text = [e.ru, e.en, ...list(e, 'ability', problems)].join(' \n ');
+  const text = [e.en, ...list(e, 'ability', problems)].join(' \n ');
   if (RULE.test(text)) problems.push(`${e.id}: behaviour rule in text`);
 }
 

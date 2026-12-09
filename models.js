@@ -97,7 +97,7 @@ window.EGREGOR_MODELS = [
     type: "Sensor System",
     stage: "Technical branch",
     track: "Construction",
-    origin: "Alive Things/Конструкция",
+    origin: "Alive Things/Structure",
     summary:
       "A sensor layer for load-bearing structures that captures vibration, humidity, stress, and other vital signals.",
     tags: ["sensors", "structure", "monitoring", "signals"],
@@ -115,7 +115,7 @@ window.EGREGOR_MODELS = [
     type: "Infrastructure",
     stage: "Draft",
     track: "Water",
-    origin: "Alive Things/Водопровод",
+    origin: "Alive Things/Water supply",
     summary:
       "An early branch for turning water circulation into part of a living house metabolism.",
     tags: ["water", "metabolism", "circulation", "house"],
@@ -133,7 +133,7 @@ window.EGREGOR_MODELS = [
     type: "Infrastructure",
     stage: "Draft",
     track: "Waste",
-    origin: "Alive Things/Канализование",
+    origin: "Alive Things/Drainage",
     summary:
       "A closed-loop sanitation concept where waste becomes a resource inside a regenerative architecture.",
     tags: ["waste", "closed loop", "regeneration", "infrastructure"],

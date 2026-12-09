@@ -12,18 +12,18 @@ function valid() {
   return {
     object: 'T-01', partOf: 'H-01', schema: 1,
     families: {
-      8200: ['Каналы', 'Channels'], 8300: ['Рецепторы', 'Receptors'], 8400: ['Ферменты', 'Enzymes'],
-      4100: ['Заделка трещин', 'Crack sealing']
+      8200: 'Channels', 8300: 'Receptors', 8400: 'Enzymes',
+      4100: 'Crack sealing'
     },
     entries: [
-      { id: 8201, layer: 'protein', kind: 'channel', ru: 'сосуды', en: 'vessels', ability: ['подают', 'feed'], values: [], from: '' },
-      { id: 8301, layer: 'protein', kind: 'receptor', ru: 'чип', en: 'chip', ability: ['чувствует', 'senses'], values: [v(0.25)], from: '' },
-      { id: 8401, layer: 'protein', kind: 'enzyme', ru: 'минерал', en: 'mineral', ability: ['заживляет', 'heals'],
+      { id: 8201, layer: 'protein', kind: 'channel', en: 'vessels', ability: 'feed', values: [], from: '' },
+      { id: 8301, layer: 'protein', kind: 'receptor', en: 'chip', ability: 'senses', values: [v(0.25)], from: '' },
+      { id: 8401, layer: 'protein', kind: 'enzyme', en: 'mineral', ability: 'heals',
         values: [v(0.46, 'norm', 'https://example.org/x')], from: '' },
-      { id: 8402, layer: 'protein', kind: 'enzyme', ru: 'смола', en: 'resin', ability: ['заживляет', 'heals'],
+      { id: 8402, layer: 'protein', kind: 'enzyme', en: 'resin', ability: 'heals',
         values: [v({ min: 1, max: 30, step: 1 })], from: '' },
-      { id: 4101, layer: 'goal', tag: 'free', changedBy: 'object', ru: 'целостность', en: 'integrity', values: [], from: '' },
-      { id: 4102, layer: 'module', type: 'fuse', ru: 'срастить трещину', en: 'fuse a crack',
+      { id: 4101, layer: 'goal', tag: 'free', changedBy: 'object', en: 'integrity', values: [], from: '' },
+      { id: 4102, layer: 'module', type: 'fuse', en: 'fuse a crack',
         parts: [8301, 8201, { oneOf: [8401, 8402] }, 'OPEN'], signal: { receptor: 8301 }, serves: [4101], values: [], from: '' }
     ]
   };
@@ -44,7 +44,7 @@ test('duplicate id', () => {
 });
 
 test('protein outside 8000', () => {
-  const g = valid(); g.entries.push({ id: 4150, layer: 'protein', kind: 'enzyme', ru: 'a', en: 'a', ability: ['a', 'a'], values: [] });
+  const g = valid(); g.entries.push({ id: 4150, layer: 'protein', kind: 'enzyme', en: 'a', ability: ['a', 'a'], values: [] });
   has(g, 'protein 4150 outside section 8000');
 });
 
@@ -53,7 +53,7 @@ test('kind does not match family', () => {
 });
 
 test('goal or module in section 8000', () => {
-  const g = valid(); g.entries.push({ id: 8105, layer: 'goal', tag: 'free', changedBy: 'object', ru: 'a', en: 'a', values: [] });
+  const g = valid(); g.entries.push({ id: 8105, layer: 'goal', tag: 'free', changedBy: 'object', en: 'a', values: [] });
   has(g, '8105: goals and modules belong in 1000-7999');
 });
 
@@ -62,12 +62,12 @@ test('entry on family base', () => {
 });
 
 test('unknown family', () => {
-  const g = valid(); g.entries.push({ id: 5101, layer: 'goal', tag: 'free', changedBy: 'object', ru: 'a', en: 'a', values: [] });
+  const g = valid(); g.entries.push({ id: 5101, layer: 'goal', tag: 'free', changedBy: 'object', en: 'a', values: [] });
   has(g, '5101: family 5100 not named');
 });
 
 test('module before goal in a family', () => {
-  const g = valid(); g.entries.push({ id: 4103, layer: 'goal', tag: 'free', changedBy: 'object', ru: 'a', en: 'a', values: [] });
+  const g = valid(); g.entries.push({ id: 4103, layer: 'goal', tag: 'free', changedBy: 'object', en: 'a', values: [] });
   has(g, '4100: goals must come before modules');
 });
 
@@ -120,7 +120,7 @@ test('range min > max', () => {
 });
 
 test('rule in module text', () => {
-  const g = valid(); entry(g, 4102).ru = 'если трещина, то срастить'; has(g, '4102: behaviour rule in text');
+  const g = valid(); entry(g, 4102).en = 'if a crack, then fuse it'; has(g, '4102: behaviour rule in text');
   const h = valid(); entry(h, 4102).en = 'if crack then fuse'; has(h, '4102: behaviour rule in text');
 });
 

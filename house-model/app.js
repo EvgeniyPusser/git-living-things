@@ -34,8 +34,8 @@ function nodeForm(step) {
   const type = state.formType && step.types.includes(state.formType) ? state.formType : step.types[0];
   const kinds = NODE_TYPES[type].kinds;
   return '<form class="row" data-form="node"><label>' + tr('type') + '<select name="type" data-act="form-type">' +
-    step.types.map(t => option(t, label('type', t, lang()), t === type)).join('') + '</select></label>' +
-    (kinds ? '<label>' + tr('kind') + '<select name="kind">' + kinds.map(k => option(k, label('kind', k, lang()))).join('') + '</select></label>' : '') +
+    step.types.map(t => option(t, label('type', t), t === type)).join('') + '</select></label>' +
+    (kinds ? '<label>' + tr('kind') + '<select name="kind">' + kinds.map(k => option(k, label('kind', k))).join('') + '</select></label>' : '') +
     '<label>' + tr('nodeName') + '<input name="name" maxlength="80"></label><button>' + tr('add') + '</button></form>';
 }
 
@@ -43,7 +43,7 @@ function linkForm(step) {
   const type = state.linkType && step.links.includes(state.linkType) ? state.linkType : step.links[0];
   const nodes = list => state.model.nodes.filter(node => fits(node, list)).map(node => option(node.id, nodeText(node, lang()))).join('');
   return '<form class="row" data-form="link"><label>' + tr('linkType') + '<select name="type" data-act="link-type">' +
-    step.links.map(t => option(t, label('link', t, lang()), t === type)).join('') + '</select></label>' +
+    step.links.map(t => option(t, label('link', t), t === type)).join('') + '</select></label>' +
     '<label>' + tr('from') + '<select name="from">' + nodes(LINK_TYPES[type].from) + '</select></label>' +
     '<label>' + tr('to') + '<select name="to">' + nodes(LINK_TYPES[type].to) + '</select></label><button>' + tr('add') + '</button></form>';
 }
@@ -54,22 +54,22 @@ function lists(step) {
   const remove = (act, value) => editable ? ' <button class="small" data-act="' + act + '" data-value="' + esc(value) + '">' + tr('remove') + '</button>' : '';
   return '<h3>' + tr('nodes') + '</h3>' + (nodes.length ? '<ul>' + nodes.map(node => '<li><a href="#" data-act="select" data-value="' + esc(node.id) + '">' +
     esc(nodeText(node, lang())) + '</a>' + remove('remove-node', node.id) + '</li>').join('') + '</ul>' : '<p class="mut">' + tr('none') + '</p>') +
-    '<h3>' + tr('links') + '</h3>' + (links.length ? '<ul>' + links.map(({ link, index }) => '<li>' + esc(link.from + ' ' + label('link', link.type, lang()) + ' ' + link.to) +
+    '<h3>' + tr('links') + '</h3>' + (links.length ? '<ul>' + links.map(({ link, index }) => '<li>' + esc(link.from + ' ' + label('link', link.type) + ' ' + link.to) +
     remove('remove-link', index) + '</li>').join('') + '</ul>' : '<p class="mut">' + tr('none') + '</p>');
 }
 
 function brainPanel() {
   const c = state.model.constitution;
-  const rule = r => r.kind === 'limit' ? tr('limit') + ': ' + label('kind', r.sensorKind, lang()) + ' ' + r.min + '…' + r.max
+  const rule = r => r.kind === 'limit' ? tr('limit') + ': ' + label('kind', r.sensorKind) + ' ' + r.min + '…' + r.max
     : r.kind === 'forbid' ? tr('forbid') + ': ' + r.action + ' ' + tr('fromTime') + ' ' + r.from + ' ' + tr('toTime') + ' ' + r.to : tr('principle') + ': ' + r.text;
   const dis = editable ? '' : ' disabled';
   return '<h3>' + tr('dna') + '</h3><label>' + tr('stiffen') + '<input type="number" min="0" max="100" step="5" data-act="dna" value="' +
     esc(state.model.dna.stiffenMaxPercent) + '"' + dis + '></label>' +
-    '<h3>' + tr('constitution') + ': ' + tr('priorities') + '</h3><ol>' + c.priorities.map((p, i) => '<li>' + esc(label('priority', p, lang())) +
+    '<h3>' + tr('constitution') + ': ' + tr('priorities') + '</h3><ol>' + c.priorities.map((p, i) => '<li>' + esc(label('priority', p)) +
     (i && editable ? ' <button class="small" data-act="priority-up" data-value="' + i + '">' + tr('up') + '</button>' : '') + '</li>').join('') + '</ol>' +
     '<h3>' + tr('rules') + '</h3>' + (c.rules.length ? '<ul>' + c.rules.map((r, i) => '<li>' + esc(rule(r)) +
     (editable ? ' <button class="small" data-act="remove-rule" data-value="' + i + '">' + tr('remove') + '</button>' : '') + '</li>').join('') + '</ul>' : '<p class="mut">' + tr('none') + '</p>') +
-    (editable ? '<form class="row" data-form="limit"><label>' + tr('sensorKind') + '<select name="sensorKind">' + SENSOR_CONTINUOUS.map(k => option(k, label('kind', k, lang()))).join('') +
+    (editable ? '<form class="row" data-form="limit"><label>' + tr('sensorKind') + '<select name="sensorKind">' + SENSOR_CONTINUOUS.map(k => option(k, label('kind', k))).join('') +
     '</select></label><label>' + tr('min') + '<input name="min" type="number" step="any" required></label><label>' + tr('max') +
     '<input name="max" type="number" step="any" required></label><button>' + tr('limit') + '</button></form>' +
     '<form class="row" data-form="forbid"><label>' + tr('action') + '<select name="action">' + ACTIONS.map(a => option(a, a)).join('') + '</select></label><label>' +
@@ -92,7 +92,7 @@ function assessmentPanel() {
   const texts = suggestions(state.model, lang());
   return '<ul class="assess">' + items.map(item => '<li><span class="pill ' + item.color + '">' + tr(item.color) + '</span> <a href="#" data-act="select" data-value="' +
     esc(item.id) + '">' + esc(nodeText(findNode(state.model, item.id), lang())) + '</a>' +
-    (item.gaps.length ? '<div class="mut">' + item.gaps.map(gap => esc(label('gap', gap, lang()))).join('; ') + '</div>' : '') + '</li>').join('') + '</ul>' +
+    (item.gaps.length ? '<div class="mut">' + item.gaps.map(gap => esc(label('gap', gap))).join('; ') + '</div>' : '') + '</li>').join('') + '</ul>' +
     '<h3>' + tr('passportText') + '</h3>' + Object.entries(texts).map(([field, text]) => '<details><summary>' + esc(fields[field]) + '</summary><pre>' + esc(text) + '</pre></details>').join('');
 }
 
@@ -102,7 +102,7 @@ function card() {
   const head = '<h2>' + esc(nodeText(node, lang())) + '</h2>';
   if (!isStructural(node)) {
     const links = state.model.links.filter(link => link.from === node.id || link.to === node.id);
-    return head + '<ul>' + links.map(link => '<li>' + esc(link.from + ' ' + label('link', link.type, lang()) + ' ' + link.to) + '</li>').join('') + '</ul>';
+    return head + '<ul>' + links.map(link => '<li>' + esc(link.from + ' ' + label('link', link.type) + ' ' + link.to) + '</li>').join('') + '</ul>';
   }
   const result = assessElement(state.model, node.id);
   const cond = tr('cond');
@@ -134,7 +134,6 @@ function render() {
   $('open-label').textContent = tr('open');
   $('reset').hidden = !editable;
   $('reset').textContent = state.armed ? tr('confirmReset') : tr('reset');
-  $('lang').textContent = lang() ? 'Русский' : 'English';
   $('theme').textContent = getTheme() === 'dark' ? tr('light') : tr('dark');
   $('readonly').hidden = !bridge.readonly;
   $('readonly').textContent = tr('readonly');
@@ -217,7 +216,6 @@ document.addEventListener('change', event => {
 });
 
 $('name').addEventListener('change', event => { state.model.meta.name = event.target.value.trim(); });
-$('lang').onclick = () => { setLang(lang() ? 0 : 1); render(); };
 $('theme').onclick = () => { setTheme(getTheme() === 'dark' ? 'light' : 'dark'); render(); };
 $('reset').onclick = () => {
   if (!state.armed) { state.armed = true; return render(); }

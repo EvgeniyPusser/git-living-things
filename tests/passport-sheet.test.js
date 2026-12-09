@@ -12,9 +12,9 @@ const body = name => {
   return app.slice(start, end < 0 ? undefined : start + 1 + end);
 };
 
-test('passport sheet: strings in RU and EN', () => {
+test('passport sheet: strings are English', () => {
   for (const key of ['tabPassport', 'sheetTitle', 'sheetCell', 'sheetParameter', 'sheetValue', 'sheetMore', 'appendixA', 'genomeListForNotes'])
-    assert.equal(strings[key]?.length, 2, key);
+    assert.ok(typeof strings[key] === 'string' && strings[key], key);
 });
 test('passport sheet: a table by the cells of a living thing, short values, full text in appendix A', () => {
   const sheet = body('passportSheet');
@@ -38,7 +38,9 @@ test('genome tab: the H-01 visualisation inside the portal, remarks below', () =
   const page = readFileSync('genome/houses/h-01/index.html', 'utf8');
   assert.ok(existsSync('genome/houses/h-01/data.js'));
   assert.doesNotMatch(page, /roads\/a58/);
-  assert.match(page, /get\("lang"\)/);
+  // The page no longer takes a language from the portal: it is English and nothing else
+  // (Jenia, 2026-12-09). Nothing may put it back.
+  assert.doesNotMatch(page, /get\("lang"\)|lt-lang|RU/);
   assert.match(body('genomePanel'), /<iframe class="genome-visual"/);
   assert.match(readFileSync('scripts/dev-server.mjs', 'utf8'), /'\/genome\/houses\/h-01\/data\.js'/);
 });

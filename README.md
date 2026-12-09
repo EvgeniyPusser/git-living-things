@@ -1,63 +1,100 @@
 # Living Things
 
-Двуязычный научно-технический портал для описания технических систем и компонентов по их свойствам Living Things.
+An engineering and research registry for describing technical systems and components by their Living Things
+properties: objects that sense their own condition, adapt, heal damage and pass experience on.
 
-## Запуск
+## Running it
 
-Требуется Node.js 24 или новее. Установка пакетов не нужна.
+Node.js 24 or newer. No packages to install.
 
 ```sh
 npm start
 ```
 
-Откройте http://127.0.0.1:4173. Чистая база создаётся автоматически в `var/portal.sqlite`. Сервер обслуживает интерфейс и API с одного адреса. Все клиенты этого сервера работают с одной базой в SQLite.
+Open http://127.0.0.1:4173. An empty database is created for you in `var/portal.sqlite`. One server serves both
+the interface and the API from one address, and every client of that server works against the same SQLite file.
 
-Тесты: `npm test`.
+Tests: `npm test`.
 
-## Помощник «Живой дом»
+## The Living House helper
 
-Необязательный помощник для паспортов домов, папка `house-model/`. Клиент собирает дом как граф частей и связей без размеров: тело (по IFC и BOT), датчики и нервы, центры, ДНК и Конституцию, сети и запасы, исполнители и заживление. Для каждого несущего элемента помощник проверяет два круга — постоянное поддержание и разовый ремонт — и показывает, чего не хватает.
+An optional helper for house passports, in `house-model/`. The author builds the house as a graph of parts and
+links, with no dimensions: body (following IFC and BOT), sensors and nerves, centres, DNA and Constitution,
+networks and reserves, actuators and healing. For every load-bearing element the helper checks two loops —
+continuous upkeep and one-off repair — and shows what is missing.
 
-- В паспорте с областью «Здания» панель «Модель живого дома» открывает помощник во фрейме. Сохраняет только владелец: модель прикладывается к паспорту файлом `*.living-house.json`. Остальные видят её только для чтения.
-- В форме паспорта под разделами проекта дома появляется «Вариант из модели дома». Клиент вставляет его, дописывает или пишет своё. «Вставить» не заменяет уже написанный текст.
-- Отдельно помощник открывается по адресу `/house-model/` и сохраняет модель файлом на компьютер.
-- Формат файла: `house-model/FORMAT.md`. Логика без интерфейса (`graph.js`, `check.js`, `suggest.js`) покрыта тестами.
-- Сценарии, катастрофы и испытания на этом графе — следующий этап.
+- In a passport whose area is "Buildings", the "Living house model" panel opens the helper in a frame. Only the
+  owner can save: the model is attached to the passport as a `*.living-house.json` file. Everyone else sees it
+  read-only.
+- In the passport form, under the house project sections, a "Variant from the house model" appears. The author
+  inserts it, adds to it, or writes their own. "Insert" never replaces text that is already there.
+- On its own the helper opens at `/house-model/` and saves the model as a file on the author's computer.
+- File format: `house-model/FORMAT.md`. The logic behind the interface (`graph.js`, `check.js`, `suggest.js`) is
+  covered by tests.
+- Scenarios, disasters and tests run on that graph are the next stage.
 
-## Хранение и доступ
+## Storage and access
 
-- Регистрация создаёт аккаунт в базе. Пароли хранятся в виде хешей scrypt, сессии используют HttpOnly cookie.
-- Черновики и закрытые паспорта доступны владельцу аккаунта. Опубликованный паспорт с публичным доступом доступен всем посетителям. Изменения и загрузка вложений доступны владельцу, комментарии могут оставлять вошедшие пользователи с доступом к паспорту.
-- Права проверяются сервером и распространяются на каталог, сравнение, связанные объекты, вложения и историю версий. В публичной истории видны версии, сохранённые с публичным доступом и статусом публикации.
-- Вложения хранятся в той же базе. Допускается до 50 МиБ на файл и до 250 МиБ на паспорт. При загрузке можно указать тип файла и ревизию. Модели DWG, DXF и IFC доступны для скачивания, а фотографии PNG, JPEG и WebP можно показать в паспорте. Внешние ссылки должны использовать HTTP или HTTPS.
-- Справочники областей, типов, уровней, стадий и отношений находятся в `taxonomy.js`. Для новой области добавьте название, описание, поля и, при необходимости, ссылки на инструменты.
+- Registration creates an account in the database. Passwords are stored as scrypt hashes; sessions use an
+  HttpOnly cookie.
+- Drafts and closed passports are visible to the account that owns them. A published passport with public access
+  is visible to every visitor. Editing and uploading are the owner's; comments can be left by signed-in users who
+  can see the passport.
+- Permissions are checked on the server and cover the catalog, comparison, related objects, attachments and
+  version history. Public history shows the versions that were saved with public access and published status.
+- Attachments live in the same database: up to 50 MiB per file and 250 MiB per passport. On upload you can state
+  the file category and the revision. DWG, DXF and IFC models can be downloaded; PNG, JPEG and WebP images can be
+  shown in the passport. External links must use HTTP or HTTPS.
+- The vocabularies of areas, types, levels, stages and relations are in `taxonomy.js`. For a new area, add its
+  name, description, fields and, if needed, links to tools.
 
-## Развёртывание
+## Deployment
 
-Для общего доступа нужен хост с Node.js 24+, HTTPS и постоянным диском. Запустите один экземпляр приложения за HTTPS-прокси. Параметры процесса:
+For shared access you need a host with Node.js 24+, HTTPS and a persistent disk. Run one instance of the
+application behind an HTTPS proxy. Process settings:
 
-| Переменная | Назначение |
+| Variable | Purpose |
 | --- | --- |
-| `HOST` | Адрес прослушивания, по умолчанию `127.0.0.1` |
-| `PORT` | Порт приложения, по умолчанию `4173` |
-| `LIVING_THINGS_ORIGIN` | Внешний HTTPS-адрес без завершающей косой черты, например `https://portal.example.org`. Включает Secure для cookie и используется при проверке источника запросов на запись. |
-| `LIVING_THINGS_DB` | Путь к файлу SQLite на постоянном диске |
-| `LIVING_THINGS_TRUST_PROXY` | `1`, если приложение работает за HTTPS-прокси. Тогда ограничение попыток входа считается по адресу клиента из последней записи `X-Forwarded-For`, а не по адресу прокси. Без прокси не включайте: заголовок может подделать сам клиент. |
+| `HOST` | Listening address, `127.0.0.1` by default |
+| `PORT` | Application port, `4173` by default |
+| `LIVING_THINGS_ORIGIN` | The external HTTPS address with no trailing slash, for example `https://portal.example.org`. It turns on Secure for cookies and is used to check the origin of write requests. |
+| `LIVING_THINGS_DB` | Path to the SQLite file on the persistent disk |
+| `LIVING_THINGS_TRUST_PROXY` | `1` when the application runs behind an HTTPS proxy. Sign-in attempts are then counted against the client address from the last `X-Forwarded-For` entry instead of the proxy's. Do not turn it on without a proxy: the client can forge that header. |
 
-Настройте резервное копирование через механизм снимков SQLite или копируйте базу после остановки процесса.
+Set up backups through SQLite's snapshot mechanism, or copy the database after stopping the process.
 
-### Публичный сайт на GitHub Pages
+### The public site on GitHub Pages
 
-Версия на `https://portal.living-things.org/` (адрес `https://evgeniypusser.github.io/git-living-things/` перенаправляет туда) использует Supabase Auth, Data API и приватный бакет вложений. Локальный сервер использует SQLite. Публичный клиент Supabase подключён в `supabase-backend.js`.
+The version at `https://portal.living-things.org/` (`https://evgeniypusser.github.io/git-living-things/`
+redirects there) uses Supabase Auth, the Data API and a private attachment bucket. The local server uses SQLite.
+The public Supabase client is wired up in `supabase-backend.js`.
 
-1. В проекте Supabase включите Data API. Миграция в `supabase/migrations/` создаёт таблицы и хранилище с правилами доступа. Если включён **Deploy to production** для `main`, GitHub-интеграция применит миграцию при отправке ветки.
-2. В **Authentication → URL Configuration** установите **Site URL** на `https://portal.living-things.org/`. В разрешённые редиректы добавьте `https://portal.living-things.org/**` и `https://evgeniypusser.github.io/git-living-things/**` для возврата после подтверждения email.
-3. Настройте SMTP Supabase для писем подтверждения внешним пользователям. Проверьте форму регистрации и загрузку файла с отдельного тестового аккаунта на публичном сайте.
+1. In the Supabase project, enable the Data API. The migration in `supabase/migrations/` creates the tables and
+   the storage together with their access rules. With **Deploy to production** enabled for `main`, the GitHub
+   integration applies the migration when the branch is pushed.
+2. In **Authentication → URL Configuration** set **Site URL** to `https://portal.living-things.org/`. Add
+   `https://portal.living-things.org/**` and `https://evgeniypusser.github.io/git-living-things/**` to the allowed
+   redirects, so confirmation emails come back to the site.
+3. Set up Supabase SMTP for the confirmation emails external users receive. Then check the registration form and a
+   file upload from a separate test account on the public site.
 
-Хранилища SQLite и Supabase создаются отдельно. Для переноса существующих локальных аккаунтов и паспортов потребуется отдельный импорт.
+The SQLite and Supabase stores are created independently. Moving existing local accounts and passports over would
+need a separate import.
 
-Локальные аккаунты создаются сразу. Старые страницы прототипа хранятся в репозитории. Новый портал не импортирует их демонстрационные записи.
+Local accounts are created immediately. Older prototype pages are kept in the repository; the new portal does not
+import their demonstration records.
 
-Ссылки на программы и статьи находятся в соответствующих предметных разделах. Материалы соседних проектов доступны при открытии портала на `localhost` или `127.0.0.1`. Чтобы открыть локальные версии рукописей о концепции Living Things и морфогенезе, укажите путь к папке архива `ARTICLE` в переменной `LIVING_THINGS_ARTICLE_DIR` при запуске сервера.
+Links to software and papers sit in the subject sections they belong to. Material from neighbouring projects is
+available when the portal is opened on `localhost` or `127.0.0.1`. To open the local copies of the manuscripts on
+the Living Things concept and on morphogenesis, give the path to the `ARTICLE` archive folder in
+`LIVING_THINGS_ARTICLE_DIR` when starting the server.
 
-В каждом предметном разделе ссылка «Посмотреть пример» показывает путь от паспорта и источника данных до процедуры и результата. Там можно скачать шаблон CSV. При создании своего объекта из примера портал заполняет только предметную область, тип и уровень.
+In every subject section the "See the example" link shows the path from passport and data source through to
+procedure and result, and a CSV template can be downloaded there. When a new object is created from an example,
+the portal fills in only the subject area, the type and the level.
+
+## Language
+
+The portal is English only. Nothing a visitor meets is in any other language: not the page language, not the tags
+search engines and link previews read, and never the visitor's own browser language. `tests/no-russian-face.test.js`
+fails if that changes.
