@@ -65,6 +65,25 @@
   .stage .hint { position: absolute; left: .7rem; bottom: .5rem; font-size: .8rem; color: #2c3d48;
     background: rgba(255, 255, 255, .7); padding: .1rem .5rem; border-radius: .3rem; }
   [hidden] { display: none !important; }
+  .start { grid-auto-flow: row; }
+  button.quiet { background: rgba(255, 255, 255, .75); font-size: .9rem; box-shadow: none; }
+  .part-label { position: absolute; transform: translate(-50%, -140%); pointer-events: none;
+    font: 600 .8rem/1.2 ui-monospace, monospace; color: #3a2400; background: #ffe2a8;
+    border: 1px solid #e0a64a; padding: .1rem .4rem; border-radius: .3rem; white-space: nowrap; }
+  .player .sep { width: 1px; align-self: stretch; background: var(--line); margin: 0 .2rem; }
+  @media (max-width: 40rem) { .player .sep { display: none; } }
+  .growing { display: grid; grid-template-columns: 1fr; gap: 1rem; margin-top: 1rem; }
+  @media (min-width: 52rem) { .growing { grid-template-columns: 1.15fr 1fr; } }
+  .chapter-title { font-weight: 650; font-size: 1.05rem; margin-bottom: .3rem; }
+  ul.lines { margin: 0 0 .8rem; padding-left: 1.1rem; display: grid; gap: .2rem; }
+  .part-card { border-left: 3px solid #e0a64a; background: #fff8ea; padding: .55rem .8rem; border-radius: .3rem;
+    margin-bottom: .8rem; }
+  .part-title { font: 600 .9rem/1.4 ui-monospace, monospace; margin-bottom: .3rem; }
+  .part-card ul.lines { margin: 0; font-size: .92rem; }
+  .side { display: grid; gap: .6rem; align-content: start; }
+  .mini p { margin: .2rem 0 0; }
+  .small { font-size: .85rem; }
+  .share-row { grid-template-columns: 9rem 1fr 3.5rem; }
   button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); font-weight: 600; }
 </style>
 </head>
@@ -76,49 +95,63 @@
   numbers. Every number in the result is traced to one of three origins, and there is no fourth.</p>
 
   <div class="panel">
-    <h2>The house as it was drawn</h2>
+    <h2>The house grows from its genome</h2>
     <p class="muted">Schependomlaan, Nijmegen: a housing block of 23.5 × 23.5 m and 15 m high, built by
-    Hendriks Bouw en Ontwikkeling to a design modelled by ROOT. Every wall, window, door and slab below is
-    the architects' own geometry, in their own surface colours. The sky, the sun, the lawn and the trees are ours.</p>
+    Hendriks Bouw en Ontwikkeling to a design modelled by ROOT. Below, it is built again out of 29 genes,
+    part by part, floor by floor — slowly, so you can read what each part is and where its numbers came
+    from. Every wall, window and slab is the architects' own geometry; the sky, the sun, the lawn and the
+    trees are ours.</p>
     <div class="stage" id="stage">
       <div class="start" id="start">
-        <button id="show3d" type="button">Show the house in 3D</button>
-        <span class="muted mono" id="stage-status">under 1 MB</span>
+        <button id="grow3d" type="button">Grow the house from its genome</button>
+        <button id="show3d" type="button" class="quiet">Show the finished house</button>
+        <span class="muted mono" id="stage-status">under 1 MB · about two minutes</span>
       </div>
     </div>
-    <div class="controls" id="looks" hidden>
-      <button id="look-natural" type="button" aria-pressed="true">As built</button>
-      <button id="look-origins" type="button" aria-pressed="false">Where each part came from</button>
-      <span class="status" id="look-note"></span>
-    </div>
-  </div>
-
-  <div class="panel">
-    <h2>The house</h2>
-    <p class="muted" id="about">Loading…</p>
-    <div class="views">
-      <div><canvas id="plan" width="900" height="560"></canvas><p class="muted mono">Plan</p></div>
-      <div><canvas id="section" width="700" height="560"></canvas><p class="muted mono">Section</p></div>
-    </div>
-    <div class="legend">
-      <span class="g">placed by the rule</span>
-      <span class="m">fitted to its neighbours</span>
-      <span class="e">exception: carried in the genome</span>
-    </div>
-    <div class="controls">
+    <div class="controls player" id="player">
+      <button id="play" type="button">Grow</button>
+      <button id="slower" type="button" aria-label="Slower">Slower</button>
+      <button id="faster" type="button" aria-label="Faster">Faster</button>
+      <span class="status" id="speed">speed ×1</span>
+      <button id="skip" type="button">To the end</button>
+      <span class="sep"></span>
       <button id="again" type="button">Grow it again</button>
       <button id="rough" type="button">Grow it with assembly tolerance</button>
-      <span class="status" id="status"></span>
+      <span class="sep"></span>
+      <button id="look-natural" type="button" aria-pressed="false" hidden>As built</button>
+      <button id="look-origins" type="button" aria-pressed="false" hidden>Where each part came from</button>
     </div>
+    <div class="growing">
+      <div class="story">
+        <p class="chapter-title" id="chapter-title">Press <strong>Grow</strong> to watch the house being built again from its genome.</p>
+        <ul class="lines" id="chapter-lines"></ul>
+        <div class="part-card" id="part" hidden>
+          <p class="part-title" id="part-title"></p>
+          <ul class="lines" id="part-lines"></ul>
+        </div>
+        <div class="legend">
+          <span class="g">the gene placed it</span>
+          <span class="m">fitted to what already stands</span>
+          <span class="e">no rule reached it: carried in the genome</span>
+        </div>
+        <p class="muted small">Click any part of the house to read its story.</p>
+      </div>
+      <div class="side">
+        <div class="mini"><canvas id="plan" width="900" height="560"></canvas><p class="muted mono">Plan — from above</p></div>
+        <div class="mini"><canvas id="section" width="700" height="560"></canvas><p class="muted mono">Section — from the side</p></div>
+        <div class="shares">
+          <div class="share-row"><span>From the gene</span><span class="bar"><i class="gene" id="bar-gene"></i></span><span class="figure" id="fig-gene">—</span></div>
+          <div class="share-row"><span>From morphogenesis</span><span class="bar"><i class="morphogenesis" id="bar-morphogenesis"></i></span><span class="figure" id="fig-morphogenesis">—</span></div>
+          <div class="share-row"><span>From the site</span><span class="bar"><i class="noise" id="bar-noise"></i></span><span class="figure" id="fig-noise">—</span></div>
+        </div>
+        <p class="status" id="status"></p>
+      </div>
+    </div>
+    <p class="muted small" id="about">Loading…</p>
   </div>
 
   <div class="panel">
-    <h2>Where the house came from</h2>
-    <div class="shares">
-      <div class="share-row"><span>From the gene</span><span class="bar"><i class="gene" id="bar-gene"></i></span><span class="figure" id="fig-gene">—</span></div>
-      <div class="share-row"><span>From morphogenesis</span><span class="bar"><i class="morphogenesis" id="bar-morphogenesis"></i></span><span class="figure" id="fig-morphogenesis">—</span></div>
-      <div class="share-row"><span>From noise</span><span class="bar"><i class="noise" id="bar-noise"></i></span><span class="figure" id="fig-noise">—</span></div>
-    </div>
+    <h2>How to read the three shares</h2>
     <p class="muted" style="margin-top:.9rem">The gene says where a part belongs. Morphogenesis is what
     the situation decided: the gap a part actually found, because the parts already standing carry
     their own adjustments. Noise is assembly tolerance, and it is off unless you turn it on — the

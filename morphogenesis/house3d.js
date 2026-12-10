@@ -1,7 +1,11 @@
 // The house as it was drawn, in three dimensions: the real geometry of every part, in the
 // architect's own surface colours, under a sky with a sun. Loaded only when the visitor asks.
 // Data: schependomlaan/house.json + house.bin.gz, made by scripts/model-mesh.mjs from the design model.
-// No orbit library: dragging turns the house, the wheel or a pinch brings it closer.
+// No orbit library: dragging turns the house, a click on the house and the wheel, or a pinch, bring it closer.
+//
+// It can also be grown: every part buds out of its own centre in the order the genome grew it,
+// glowing while it grows and then taking the colour of where its numbers came from. At the end the
+// colours of origin give way to the architects' own colours — the object the genome became.
 
 const THREE_SRC = '../house-model/vendor/three.min.js';
 
@@ -34,19 +38,39 @@ async function loadHouse() {
 }
 
 const ORIGIN_RGB = { gene: [0x1f, 0x7a, 0x6a], morphogenesis: [0xc9, 0x74, 0x2c], exception: [0xb3, 0x32, 0x1f],
-  unread: [0xc8, 0xcd, 0xd0] };
+  unread: [0xb8, 0xbe, 0xc2] };
+
+// The colour of a grown part: from green to orange in the proportion its own numbers came from the
+// gene and from morphogenesis; red if no rule reached it.
+export function originColour(part) {
+  if (part.by === 'exception') return ORIGIN_RGB.exception;
+  const g = part.tally.gene, m = part.tally.morphogenesis;
+  const t = g + m ? m / (g + m) : 0;
+  return ORIGIN_RGB.gene.map((c, k) => Math.round(c + (ORIGIN_RGB.morphogenesis[k] - c) * t));
+}
 
 // Builds one geometry per surface colour: few draw calls, and colour is a material, so glass can be glass.
 function build(THREE, house) {
   const { meta, positions, indices } = house;
   const groups = new Map();
+  const boxes = new Map();   // the box of each part, over all its colours, so it can bud from its centre
   let v = 0, i = 0;
+  const { min, step } = meta;
+  const at = (k) => min[k % 3] + (positions[k] + 32768) * step;
   for (const [el, , colour, vCount, iCount] of meta.chunks) {
     if (!groups.has(colour)) groups.set(colour, []);
     groups.get(colour).push({ el, v, vCount, i, iCount });
+    let box = boxes.get(el);
+    if (!box) boxes.set(el, box = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity]);
+    for (let k = v * 3; k < (v + vCount) * 3; k += 1) {
+      const value = at(k), a = k % 3;
+      if (value < box[a]) box[a] = value;
+      if (value > box[a + 3]) box[a + 3] = value;
+    }
     v += vCount; i += iCount;
   }
-  const { min, step } = meta;
+  const centres = new Map([...boxes].map(([el, b]) =>
+    [el, new THREE.Vector3((b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2)]));
   const meshes = [];
   for (const [colour, parts] of groups) {
     const rgba = meta.colors[colour];
@@ -54,12 +78,15 @@ function build(THREE, house) {
     const vTotal = parts.reduce((s, p) => s + p.vCount, 0);
     const iTotal = parts.reduce((s, p) => s + p.iCount, 0);
     const pos = new Float32Array(vTotal * 3);
+    const centre = new Float32Array(vTotal * 3);
     const idx = new Uint32Array(iTotal);
     const owner = new Int32Array(vTotal);
     let pv = 0, pi = 0;
     for (const p of parts) {
-      for (let k = 0; k < p.vCount * 3; k += 1) {
-        pos[pv * 3 + k] = min[k % 3] + (positions[p.v * 3 + k] + 32768) * step;
+      const c = centres.get(p.el);
+      for (let k = 0; k < p.vCount; k += 1) {
+        for (let a = 0; a < 3; a += 1) pos[(pv + k) * 3 + a] = at((p.v + k) * 3 + a);
+        centre[(pv + k) * 3] = c.x; centre[(pv + k) * 3 + 1] = c.y; centre[(pv + k) * 3 + 2] = c.z;
       }
       for (let k = 0; k < p.iCount; k += 1) idx[pi + k] = indices[p.i + k] + pv;
       owner.fill(p.el, pv, pv + p.vCount);
@@ -67,26 +94,65 @@ function build(THREE, house) {
     }
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geometry.setAttribute('centre', new THREE.BufferAttribute(centre, 3));
+    geometry.setAttribute('ownerId', new THREE.BufferAttribute(Float32Array.from(owner), 1));
+    geometry.setAttribute('birth', new THREE.BufferAttribute(new Float32Array(vTotal), 1));
     geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(vTotal * 3), 3));
     geometry.setIndex(new THREE.BufferAttribute(idx, 1));
     const glass = rgba[3] < 255;
-    const material = new THREE.MeshStandardMaterial({
+    const params = {
       color: new THREE.Color().setRGB(rgba[0] / 255, rgba[1] / 255, rgba[2] / 255).convertSRGBToLinear(),
       flatShading: true, roughness: glass ? 0.08 : 0.85, metalness: glass ? 0.1 : 0,
       transparent: glass, opacity: glass ? 0.38 : 1, side: THREE.DoubleSide, depthWrite: !glass
-    });
+    };
+    const material = new THREE.MeshStandardMaterial(params);
     const mesh = new THREE.Mesh(geometry, material);
     mesh.castShadow = !glass;
     mesh.receiveShadow = true;
-    mesh.userData = { owner, natural: material, glass };
+    mesh.userData = { owner, natural: material, glass, params };
     meshes.push(mesh);
   }
-  return meshes;
+  return { meshes, centres };
+}
+
+// The growing material: the natural one, taught to bud each part out of its centre once its birth
+// has come, to glow while it grows, and to mix the colour of origin with the architects' colour.
+function growingMaterial(THREE, params, shared, glass) {
+  const material = new THREE.MeshStandardMaterial({ ...params, vertexColors: !glass });
+  const own = { uMix: { value: glass ? 1 : 0 } };
+  material.onBeforeCompile = shader => {
+    Object.assign(shader.uniforms, shared, own);
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', `#include <common>
+        attribute float birth; attribute vec3 centre; attribute float ownerId;
+        uniform float uNow; uniform float uSpan; uniform float uHi;
+        varying float vGlow;`)
+      .replace('#include <begin_vertex>', `
+        vec3 transformed = vec3(position);
+        float age = uNow - birth;
+        float s = clamp(age / uSpan, 0.0, 1.0);
+        s = s * s * (3.0 - 2.0 * s);
+        transformed = centre + (transformed - centre) * s;
+        vGlow = age >= 0.0 ? 1.0 - s : 0.0;
+        if (abs(ownerId - uHi) < 0.5) vGlow = max(vGlow, 0.9);`);
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>
+        uniform float uMix; varying float vGlow;`)
+      .replace('#include <color_fragment>', `
+        #if defined( USE_COLOR )
+          diffuseColor.rgb = mix( vColor, diffuseColor.rgb, uMix );
+        #endif
+        diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 1.0, 0.78, 0.45 ), vGlow * 0.8 );`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        totalEmissiveRadiance += vec3( 1.0, 0.55, 0.2 ) * vGlow * 0.55;`);
+  };
+  material.userData.own = own;
+  return material;
 }
 
 // A few trees of our own, drawn plainly, so the house stands in a garden and not in a void.
 // Placed by a fixed rule (no randomness), outside the house's footprint.
-function trees(THREE, size, radius) {
+function trees(THREE, size) {
   const group = new THREE.Group();
   const bark = new THREE.MeshStandardMaterial({ color: new THREE.Color(0x6b4f3a).convertSRGBToLinear(), roughness: 1 });
   const leaves = [0x5f8f45, 0x6f9a4c, 0x4f7f3e, 0x86a957].map(c =>
@@ -126,8 +192,13 @@ export async function showHouse(container, status) {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   container.appendChild(renderer.domElement);
 
+  const label = document.createElement('span');
+  label.className = 'part-label';
+  label.hidden = true;
+  container.appendChild(label);
+
   const scene = new THREE.Scene();
-  const meshes = build(THREE, house);
+  const { meshes, centres } = build(THREE, house);
   const root = new THREE.Group();
   meshes.forEach(m => root.add(m));
   scene.add(root);
@@ -136,6 +207,7 @@ export async function showHouse(container, status) {
   const box = new THREE.Box3().setFromObject(root);
   const centre = box.getCenter(new THREE.Vector3());
   root.position.set(-centre.x, -box.min.y, -centre.z);
+  root.updateMatrixWorld();
   const size = box.getSize(new THREE.Vector3());
   const radius = Math.max(size.x, size.z) * 0.75;
   // the lawn fades into the sky, so no edge of the world is seen
@@ -159,10 +231,11 @@ export async function showHouse(container, status) {
   ground.position.y = -0.02;
   ground.receiveShadow = true;
   scene.add(ground);
-  scene.add(trees(THREE, size, radius));
+  scene.add(trees(THREE, size));
 
   const camera = new THREE.PerspectiveCamera(35, width() / height(), 0.5, radius * 40);
-  const view = { yaw: -0.75, pitch: 0.27, distance: radius * 2.45 * Math.max(1, 1.45 / (width() / height())), target: new THREE.Vector3(0, size.y * 0.4, 0) };
+  const view = { yaw: -0.75, pitch: 0.27, distance: radius * 2.45 * Math.max(1, 1.45 / (width() / height())),
+    target: new THREE.Vector3(0, size.y * 0.4, 0) };
   const place = () => {
     const cp = Math.cos(view.pitch);
     camera.position.set(view.target.x + view.distance * cp * Math.sin(view.yaw),
@@ -171,17 +244,35 @@ export async function showHouse(container, status) {
     camera.lookAt(view.target);
   };
 
+  // growing state, shared by every growing material
+  const shared = { uNow: { value: 1e9 }, uSpan: { value: 1 }, uHi: { value: -1 } };
+  let growing = null;   // the growing materials, once made
+  let highlighted = null;
+
   let dirty = true;
   let spinning = true;
-  const frame = () => {
+  let resumeAt = 0;
+  const frame = (now) => {
+    if (!spinning && resumeAt && now > resumeAt && !pointers.size) { spinning = true; resumeAt = 0; }
     if (spinning) { view.yaw += 0.0016; dirty = true; }
-    if (dirty) { place(); renderer.render(scene, camera); dirty = false; }
+    if (dirty) {
+      place();
+      renderer.render(scene, camera);
+      dirty = false;
+      if (highlighted !== null && centres.has(highlighted)) {
+        const p = centres.get(highlighted).clone().applyMatrix4(root.matrixWorld).project(camera);
+        label.style.left = ((p.x + 1) / 2 * width()) + 'px';
+        label.style.top = ((1 - p.y) / 2 * height()) + 'px';
+        label.hidden = p.z > 1;
+      }
+    }
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);
 
   // drag to turn, pinch to come closer; the wheel zooms only after the visitor has touched the
-  // house, so scrolling the page past it never gets caught
+  // house, so scrolling the page past it never gets caught. The house turns again a few seconds
+  // after it is let go.
   const canvas = renderer.domElement;
   canvas.style.touchAction = 'pan-y';
   let engaged = false;
@@ -189,13 +280,23 @@ export async function showHouse(container, status) {
   canvas.style.cursor = 'grab';
   const pointers = new Map();
   let pinch = 0;
-  canvas.addEventListener('pointerdown', e => { engaged = true; pointers.set(e.pointerId, e); spinning = false; canvas.setPointerCapture(e.pointerId); });
-  canvas.addEventListener('pointerup', e => { pointers.delete(e.pointerId); pinch = 0; });
-  canvas.addEventListener('pointercancel', e => { pointers.delete(e.pointerId); pinch = 0; });
+  let travelled = 0;
+  const pickHandlers = [];
+  const letGo = e => { pointers.delete(e.pointerId); pinch = 0; resumeAt = performance.now() + 6000; };
+  canvas.addEventListener('pointerdown', e => {
+    engaged = true; travelled = 0; pointers.set(e.pointerId, e); spinning = false; resumeAt = 0;
+    canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener('pointerup', e => {
+    letGo(e);
+    if (travelled < 5) pick(e);
+  });
+  canvas.addEventListener('pointercancel', letGo);
   canvas.addEventListener('pointermove', e => {
     if (!pointers.has(e.pointerId)) return;
     const last = pointers.get(e.pointerId);
     pointers.set(e.pointerId, e);
+    travelled += Math.abs(e.clientX - last.clientX) + Math.abs(e.clientY - last.clientY);
     if (pointers.size === 2) {
       const [a, b] = [...pointers.values()];
       const d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
@@ -210,8 +311,25 @@ export async function showHouse(container, status) {
   const zoom = f => { view.distance = Math.min(radius * 6, Math.max(radius * 0.6, view.distance * f)); dirty = true; };
   canvas.addEventListener('wheel', e => {
     if (!engaged) return;
-    e.preventDefault(); spinning = false; zoom(e.deltaY > 0 ? 1.1 : 0.9);
+    e.preventDefault(); spinning = false; resumeAt = performance.now() + 6000; zoom(e.deltaY > 0 ? 1.1 : 0.9);
   }, { passive: false });
+
+  // A click (not a drag) on a part names it. Only parts already grown can be picked.
+  const raycaster = new THREE.Raycaster();
+  function pick(e) {
+    const rect = canvas.getBoundingClientRect();
+    const pointer = new THREE.Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1,
+      -((e.clientY - rect.top) / rect.height) * 2 + 1);
+    raycaster.setFromCamera(pointer, camera);
+    const hits = raycaster.intersectObjects(meshes.filter(m => m.visible), false);
+    for (const hit of hits) {
+      const vertex = hit.face.a;
+      if (growing && hit.object.geometry.getAttribute('birth').getX(vertex) > shared.uNow.value) continue;
+      const id = hit.object.userData.owner[vertex];
+      pickHandlers.forEach(fn => fn(id));
+      return;
+    }
+  }
 
   window.addEventListener('resize', () => {
     renderer.setSize(width(), height());
@@ -220,41 +338,74 @@ export async function showHouse(container, status) {
     dirty = true;
   });
 
-  // Colour by origin: the parts the grown genome placed, coloured like the plan and the section.
-  let originMaterial = null;
+  const setShadows = on => meshes.forEach(m => { m.castShadow = on && !m.userData.glass; });
+
   const api = {
+    // The architects' house, as it stands.
     natural() {
       meshes.forEach(m => { m.material = m.userData.natural; m.visible = true; });
+      setShadows(true);
+      api.highlight(null);
       dirty = true;
     },
-    origins(placed) {
-      // Each part is mixed from green to orange in the proportion its own numbers came from the
-      // gene and from morphogenesis (its tally); a part no rule reached is red.
-      const byId = new Map();
-      for (const part of placed) {
-        let rgb = ORIGIN_RGB.exception;
-        if (part.by !== 'exception') {
-          const g = part.tally.gene, m = part.tally.morphogenesis;
-          const t = g + m ? m / (g + m) : 0;
-          rgb = ORIGIN_RGB.gene.map((c, k) => Math.round(c + (ORIGIN_RGB.morphogenesis[k] - c) * t));
-        }
-        byId.set(Number(String(part.id).replace('#', '')), rgb);
-      }
-      originMaterial ||= new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.9,
-        side: THREE.DoubleSide });
+    // Ready the growing: each part gets its turn (its place in the order of growth) and its colour
+    // of origin. Parts the genome did not grow come last, in grey.
+    prepare(placed) {
+      const turn = new Map();
+      const colour = new Map();
+      placed.forEach((part, index) => {
+        const id = Number(String(part.id).replace('#', ''));
+        turn.set(id, index);
+        colour.set(id, originColour(part).map(c => new THREE.Color().setRGB(c / 255, 0, 0).convertSRGBToLinear().r));
+      });
+      const last = placed.length + 40;
+      const grey = ORIGIN_RGB.unread.map(c => new THREE.Color().setRGB(c / 255, 0, 0).convertSRGBToLinear().r);
+      growing ||= new Map();
       for (const m of meshes) {
-        const { owner, glass } = m.userData;
-        const colour = m.geometry.getAttribute('color');
+        const { owner, glass, params } = m.userData;
+        const birth = m.geometry.getAttribute('birth');
+        const tint = m.geometry.getAttribute('color');
         for (let k = 0; k < owner.length; k += 1) {
-          const rgb = byId.get(owner[k]) || ORIGIN_RGB.unread;
-          colour.setXYZ(k, ...rgb.map(c => new THREE.Color().setRGB(c / 255, 0, 0).convertSRGBToLinear().r));
+          birth.setX(k, turn.has(owner[k]) ? turn.get(owner[k]) : last);
+          tint.setXYZ(k, ...(colour.get(owner[k]) || grey));
         }
-        colour.needsUpdate = true;
-        m.material = originMaterial;
-        m.visible = !glass;
+        birth.needsUpdate = true;
+        tint.needsUpdate = true;
+        if (!growing.has(m)) growing.set(m, growingMaterial(THREE, params, shared, glass));
+        m.material = growing.get(m);
+        m.visible = true;
       }
+      return last;
+    },
+    // How far the growing has come (in parts) and how many parts are budding at once.
+    setNow(now, span = 12) {
+      shared.uNow.value = now;
+      shared.uSpan.value = Math.max(1, span);
+      setShadows(false);
       dirty = true;
     },
+    // 0: colours of origin; 1: the architects' colours.
+    setMix(mix) {
+      for (const material of growing?.values() || []) if (!material.transparent) material.userData.own.uMix.value = mix;
+      dirty = true;
+    },
+    // The whole house in its colours of origin, grown.
+    origins(placed) {
+      api.prepare(placed);
+      api.setNow(1e9);
+      api.setMix(0);
+      setShadows(true);
+      meshes.forEach(m => { if (m.userData.glass) m.visible = false; });
+    },
+    finish() { setShadows(true); dirty = true; },
+    highlight(id) {
+      highlighted = id;
+      shared.uHi.value = id === null ? -1 : id;
+      label.hidden = id === null;
+      if (id !== null) label.textContent = '#' + id;
+      dirty = true;
+    },
+    onPick(fn) { pickHandlers.push(fn); },
     spin(on) { spinning = on; }
   };
   return api;

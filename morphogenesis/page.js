@@ -1,12 +1,13 @@
 // The demonstration: a real house grown from its genome, drawn while it grows, with the three
 // origins counted as the parts go in. Plan 2026-12-09-gene-to-object, task 8.
 //
-// Flat on purpose — a plan and a section. The point of this page is the measurement, not a picture,
-// and growing a whole building in three dimensions in the browser is a different piece of work.
+// A plan and a section grow alongside the house in three dimensions (house3d.js), and the words
+// under them (story.js) say what is being built and where each part's numbers came from.
 import { genome } from './schependomlaan/genome.js';
 import { values } from './genes.js';
 import { grow } from './grow.js';
 import { showHouse } from './house3d.js';
+import { chapters, chapterText, partText } from './story.js';
 
 const $ = id => document.getElementById(id);
 const COLOUR = { gene: '#1f7a6a', morphogenesis: '#c9742c', exception: '#b3321f' };
@@ -26,7 +27,7 @@ const fmt = (value, digits = 0) => value.toLocaleString('en-GB', {
   minimumFractionDigits: digits, maximumFractionDigits: digits
 });
 
-function draw(canvas, parts, box, axes) {
+function draw(canvas, parts, box, axes, current) {
   const context = canvas.getContext('2d');
   const [across, up] = axes;
   const spanAcross = box.max[across] - box.min[across];
@@ -46,6 +47,14 @@ function draw(canvas, parts, box, axes) {
     context.fillRect(toX(part.placement[across]), toY(part.placement[up]) - h, w, h);
   }
   context.globalAlpha = 1;
+  if (current) {
+    const spanKey = { x: 'length', y: 'width', z: 'height' };
+    const w = Math.max(3, current.size[spanKey[across]] * scale);
+    const h = Math.max(3, current.size[spanKey[up]] * scale);
+    context.lineWidth = 3;
+    context.strokeStyle = '#e0a64a';
+    context.strokeRect(toX(current.placement[across]) - 2, toY(current.placement[up]) - h - 2, w + 4, h + 4);
+  }
 }
 
 function shares(tallies) {
@@ -101,39 +110,215 @@ function envelopeFound(parts, gene) {
   return { area, count, withoutLayers, floorArea: gene.floorArea };
 }
 
-// The house in three dimensions, loaded only when asked for.
+// ---- The growing, told slowly --------------------------------------------------------------
+// One player drives everything at once: the house in 3D, the plan and the section, the three
+// shares and the words. It replays the result of grow() in the order the parts grew.
+
+const CHAPTER_SECONDS = 16;      // how long one floor takes at speed ×1
+const PAUSE_SECONDS = 3.2;       // the chapter's words stand alone before it grows
+const TICK_SECONDS = 1.1;        // a new part is told this often
+const FINALE_SECONDS = 4;        // colours of origin give way to the architects' colours
+const SPEEDS = [0.25, 0.5, 1, 2, 4, 8];
+
+const list = (node, lines) => { node.innerHTML = lines.map(line => '<li>' + line + '</li>').join(''); };
+
+let model = null;
+let gene = null;
 let house = null;
-let lastGrown = null;
-const look = which => {
+let loading = null;
+const state = { grown: null, chapters: [], prefix: [], i: 0, playing: false, speed: 2, phase: 'idle',
+  hold: 0, tick: 0, finale: 0, chapter: -1, picked: null, byId: new Map() };
+
+function tallyAt(index) {
+  return state.prefix[Math.max(0, Math.min(index, state.prefix.length - 1))];
+}
+
+function drawUpTo(index, current) {
+  const shown = state.grown.placed.slice(0, index);
+  const box = model.building.bbox;
+  draw($('plan'), shown, box, ['x', 'y'], current);
+  draw($('section'), shown, box, ['x', 'z'], current);
+  shares(tallyAt(index));
+  $('status').textContent = fmt(index) + ' of ' + fmt(state.grown.placed.length) + ' parts';
+}
+
+function tellPart(part, picked = false) {
+  if (!part) { $('part').hidden = true; return; }
+  const story = partText(part, gene);
+  $('part').hidden = false;
+  $('part-title').textContent = (picked ? 'You picked ' : 'Now: ') + story.title;
+  list($('part-lines'), story.lines);
+  if (house) house.highlight(Number(String(part.id).replace('#', '')));
+}
+
+function tellChapter(index) {
+  state.chapter = index;
+  const words = chapterText(state.chapters[index], index + 1, state.chapters.length);
+  $('chapter-title').textContent = words.title;
+  list($('chapter-lines'), words.lines);
+}
+
+function setGrown(options = {}) {
+  state.grown = grow(genome, model, options);
+  state.chapters = chapters(state.grown.placed);
+  const running = { gene: 0, morphogenesis: 0, noise: 0 };
+  state.prefix = [{ ...running }];
+  for (const part of state.grown.placed) {
+    for (const source of Object.keys(running)) running[source] += part.tally[source];
+    state.prefix.push({ ...running });
+  }
+  state.byId = new Map(state.grown.placed.map(part => [Number(String(part.id).replace('#', '')), part]));
+}
+
+function start(options) {
+  if (options) setGrown(options);
+  state.i = 0; state.chapter = -1; state.phase = 'pause'; state.hold = 0; state.tick = 0; state.finale = 0;
+  tellChapter(0);
+  tellPart(null);
+  if (house) { house.prepare(state.grown.placed); house.setNow(-1); house.setMix(0); house.highlight(null); }
+  setLook(null);
+  drawUpTo(0);
+  play(true);
+}
+
+function play(on) {
+  state.playing = on;
+  $('play').textContent = on ? 'Pause' : state.phase === 'done' || state.phase === 'idle' ? 'Grow' : 'Go on';
+}
+
+function setSpeed(step) {
+  const at = Math.max(0, Math.min(SPEEDS.length - 1, SPEEDS.indexOf(SPEEDS[state.speed]) + step));
+  state.speed = at;
+  const v = SPEEDS[at];
+  $('speed').textContent = 'speed ×' + (v === 0.25 ? '¼' : v === 0.5 ? '½' : v);
+}
+
+function finishGrowing() {
+  state.phase = 'done';
+  state.i = state.grown.placed.length;
+  drawUpTo(state.i);
+  if (house) { house.setNow(1e9); house.setMix(1); house.natural(); }
+  tellPart(null);
+  const total = state.prefix.at(-1);
+  const numbers = total.gene + total.morphogenesis + total.noise;
+  $('chapter-title').textContent = 'The house stands.';
+  list($('chapter-lines'), [
+    fmt(state.grown.placed.length) + ' parts grown out of ' + fmt(genome.length) + ' genes, floor by floor.',
+    fmt(numbers) + ' numbers in the object: ' + Math.round(total.gene / numbers * 100) + '% from the gene, '
+      + Math.round(total.morphogenesis / numbers * 100) + '% fitted to what already stood'
+      + (total.noise ? ', ' + Math.round(total.noise / numbers * 100) + '% slipped on site' : '') + '.',
+    fmt(state.grown.exceptions.length) + ' parts no rule could reach — almost all of them in the foundation.',
+    'The colours of origin have given way to the architects’ own: the genome has become this object.'
+  ]);
+  setLook('natural');
+  play(false);
+}
+
+let last = 0;
+function tick(now) {
+  const dt = Math.min(0.1, (now - (last || now)) / 1000) * SPEEDS[state.speed];
+  last = now;
+  if (state.playing && state.grown) {
+    const n = state.grown.placed.length;
+    if (state.phase === 'pause') {
+      state.hold += dt;
+      if (state.hold >= PAUSE_SECONDS) state.phase = 'grow';
+    } else if (state.phase === 'grow') {
+      const chapter = state.chapters[state.chapter];
+      const rate = Math.max(6, (chapter.to - chapter.from) / CHAPTER_SECONDS);
+      state.i = Math.min(chapter.to, state.i + rate * dt);
+      state.tick += dt;
+      const index = Math.floor(state.i);
+      const current = state.grown.placed[Math.max(0, index - 1)];
+      if (state.tick >= TICK_SECONDS && !state.picked) { state.tick = 0; tellPart(current); }
+      drawUpTo(index, current);
+      if (house) house.setNow(state.i, Math.max(4, rate * 0.9));
+      if (state.i >= chapter.to) {
+        if (state.chapter + 1 < state.chapters.length) { tellChapter(state.chapter + 1); state.phase = 'pause'; state.hold = 0; }
+        else { state.phase = 'finale'; state.finale = 0; if (house) house.setNow(n + 60, 30); }
+      }
+    } else if (state.phase === 'finale') {
+      state.finale += dt;
+      if (house) house.setMix(Math.min(1, state.finale / FINALE_SECONDS));
+      if (state.finale >= FINALE_SECONDS) finishGrowing();
+    }
+  }
+  requestAnimationFrame(tick);
+}
+
+function setLook(which) {
   $('look-natural').setAttribute('aria-pressed', String(which === 'natural'));
   $('look-origins').setAttribute('aria-pressed', String(which === 'origins'));
-  if (which === 'natural') { house.natural(); $('look-note').textContent = ''; return; }
-  if (!lastGrown) { $('look-note').textContent = 'the house is still growing below — a moment'; return; }
-  house.origins(lastGrown.placed);
-  $('look-note').textContent = 'each part from green (its numbers came from the gene) to orange (fitted to its neighbours) · red: carried in the genome · grey: not grown · glass hidden';
-};
-$('show3d').addEventListener('click', async () => {
-  $('show3d').disabled = true;
-  try {
-    house = await showHouse($('stage'), text => { $('stage-status').textContent = text; });
+}
+
+async function ensureHouse() {
+  if (house) return house;
+  loading ||= showHouse($('stage'), text => { $('stage-status').textContent = text; }).then(h => {
+    house = h;
     $('start').remove();
     const hint = document.createElement('span');
     hint.className = 'hint';
-    hint.textContent = 'drag to turn · click, then scroll to come closer · pinch on a phone';
+    hint.textContent = 'drag to turn · click a part to read it · click, then scroll to come closer';
     $('stage').appendChild(hint);
-    $('looks').hidden = false;
-  } catch (error) {
-    $('stage-status').textContent = 'Could not show the house: ' + error.message;
-    $('show3d').disabled = false;
+    $('look-natural').hidden = false;
+    $('look-origins').hidden = false;
+    house.onPick(id => {
+      const part = state.byId.get(id);
+      state.picked = id;
+      setTimeout(() => { if (state.picked === id) state.picked = null; }, 6000);
+      if (part) return tellPart(part, true);
+      house.highlight(id);
+      $('part').hidden = false;
+      $('part-title').textContent = 'You picked #' + id;
+      list($('part-lines'), ['This part is in the drawing, but our reader of the model skips its kind (pipework, loose equipment, parts without a size), so the genome did not grow it. It appears at the end, in grey.']);
+    });
+    return h;
+  }).catch(error => {
+    $('stage-status').textContent = 'Could not show the house in 3D: ' + error.message + ' — the plan and the section still grow.';
+    loading = null;
     console.error(error);
-  }
-});
-$('look-natural').addEventListener('click', () => house && look('natural'));
-$('look-origins').addEventListener('click', () => house && look('origins'));
+    return null;
+  });
+  return loading;
+}
+
+function wire() {
+  $('grow3d').addEventListener('click', async () => {
+    $('grow3d').disabled = true; $('show3d').disabled = true;
+    await ensureHouse();
+    if (state.grown) start(); else state.wantStart = true;
+  });
+  $('show3d').addEventListener('click', async () => {
+    $('grow3d').disabled = true; $('show3d').disabled = true;
+    if (await ensureHouse()) { house.natural(); setLook('natural'); }
+  });
+  $('play').addEventListener('click', async () => {
+    if (!state.grown) return;
+    if (state.phase === 'idle' || state.phase === 'done') { await ensureHouse(); return start(); }
+    play(!state.playing);
+  });
+  $('slower').addEventListener('click', () => setSpeed(-1));
+  $('faster').addEventListener('click', () => setSpeed(1));
+  $('skip').addEventListener('click', () => { if (state.grown) finishGrowing(); });
+  $('again').addEventListener('click', async () => { await ensureHouse(); start({}); });
+  $('rough').addEventListener('click', async () => { await ensureHouse(); start({ noise: 5, seed: Date.now() % 1000 }); });
+  $('look-natural').addEventListener('click', () => {
+    if (!house) return;
+    if (state.phase !== 'done' && state.phase !== 'idle') finishGrowing();
+    house.natural(); setLook('natural');
+  });
+  $('look-origins').addEventListener('click', () => {
+    if (!house || !state.grown) return;
+    if (state.phase !== 'done' && state.phase !== 'idle') finishGrowing();
+    house.origins(state.grown.placed); setLook('origins');
+  });
+  setSpeed(0);
+}
 
 async function main() {
-  const model = await (await fetch('./schependomlaan/model.json')).json();
-  const gene = values(genome);
+  wire();
+  model = await (await fetch('./schependomlaan/model.json')).json();
+  gene = values(genome);
   $('about').textContent = model.building.storeys + ' storeys, ' + fmt(model.elements.length)
     + ' parts read out of the building model, grown again from a genome of '
     + fmt(genome.length) + ' genes.';
@@ -143,65 +328,41 @@ async function main() {
     + name + '</strong><br><span class="muted">' + text + '</span></li>').join('');
   $('ladder').innerHTML = ladder;
 
-  function run(options = {}) {
-    const grown = grow(genome, model, options);
-    const box = model.building.bbox;
-    const summary = grown.ledger.summary();
-    const running = { gene: 0, morphogenesis: 0, noise: 0 };
-    const shown = [];
-    let i = 0;
+  // The finished painting first, so the page is not empty before anyone presses Grow.
+  setGrown({});
+  drawUpTo(state.grown.placed.length);
+  tables(state.grown);
+  requestAnimationFrame(tick);
+  if (state.wantStart) start();
+}
 
-    const step = () => {
-      const batch = Math.max(8, Math.round(grown.placed.length / 110));
-      for (let n = 0; n < batch && i < grown.placed.length; n += 1, i += 1) {
-        const part = grown.placed[i];
-        shown.push(part);
-        for (const source of ['gene', 'morphogenesis', 'noise']) running[source] += part.tally[source];
-      }
-      draw($('plan'), shown, box, ['x', 'y']);
-      draw($('section'), shown, box, ['x', 'z']);
-      shares(running);
-      $('status').textContent = fmt(i) + ' of ' + fmt(grown.placed.length) + ' parts';
-      if (i < grown.placed.length) requestAnimationFrame(step);
-      else finish(grown, summary);
-    };
-    requestAnimationFrame(step);
-  }
+function tables(grown) {
+  const summary = grown.ledger.summary();
+  const object = summary.total;
+  table($('numbers'), [
+    ['Genes written', fmt(genome.length), 'the genome as a person reads it'],
+    ['Numbers in the genome', fmt(grown.genomeNumbers),
+      'including ' + fmt(grown.exceptions.length * 3) + ' carried for the '
+      + fmt(grown.exceptions.length) + ' parts no rule reached'],
+    ['Numbers in the object', fmt(object), 'every number the growing produced'],
+    ['Compression', fmt(object / grown.genomeNumbers) + '×', 'object over genome, counted in numbers'],
+    ['In bits', fmt(summary.bits.total / 8 / 1024, 1) + ' KiB',
+      'at a quantisation of ' + summary.bits.step + ' ' + summary.bits.unit + ', which the figure depends on']
+  ]);
 
-  function finish(grown, summary) {
-    lastGrown = grown;
-    if (house && $('look-origins').getAttribute('aria-pressed') === 'true') house.origins(grown.placed);
-    const object = summary.total;
-    table($('numbers'), [
-      ['Genes written', fmt(genome.length), 'the genome as a person reads it'],
-      ['Numbers in the genome', fmt(grown.genomeNumbers),
-        'including ' + fmt(grown.exceptions.length * 3) + ' carried for the '
-        + fmt(grown.exceptions.length) + ' parts no rule reached'],
-      ['Numbers in the object', fmt(object), 'every number the growing produced'],
-      ['Compression', fmt(object / grown.genomeNumbers) + '×', 'object over genome, counted in numbers'],
-      ['In bits', fmt(summary.bits.total / 8 / 1024, 1) + ' KiB',
-        'at a quantisation of ' + summary.bits.step + ' ' + summary.bits.unit + ', which the figure depends on']
-    ]);
-
-    const envelope = envelopeFound(model.elements, gene);
-    table($('work'), [
-      ['Envelope the model yields', fmt(envelope.area) + ' m²',
-        'from the building’s own computed areas, over ' + fmt(envelope.count) + ' parts'],
-      ['Floor area', fmt(envelope.floorArea) + ' m²', 'the slabs of the model add up to this'],
-      ['Envelope over floor', (envelope.area / envelope.floorArea).toFixed(2),
-        'a real building of this size stands well above 1; this model yields a fraction of its surface'],
-      ['External walls with materials', fmt(133) + ' of ' + fmt(643),
-        'the rest carry no layers, so no U-value can be computed for them'],
-      ['Heat loss of this house', 'not stated',
-        'it would rest on the fraction above, and would be wrong by an unknown amount'],
-      ['The method itself', '65 W/K', 'a 10 × 10 × 3 m box: 65 W/K by hand, 65 W/K from the code']
-    ]);
-    $('status').textContent = fmt(grown.placed.length) + ' parts · ' + grown.stopped;
-  }
-
-  $('again').addEventListener('click', () => run());
-  $('rough').addEventListener('click', () => run({ noise: 5, seed: Date.now() % 1000 }));
-  run();
+  const envelope = envelopeFound(model.elements, gene);
+  table($('work'), [
+    ['Envelope the model yields', fmt(envelope.area) + ' m²',
+      'from the building’s own computed areas, over ' + fmt(envelope.count) + ' parts'],
+    ['Floor area', fmt(envelope.floorArea) + ' m²', 'the slabs of the model add up to this'],
+    ['Envelope over floor', (envelope.area / envelope.floorArea).toFixed(2),
+      'a real building of this size stands well above 1; this model yields a fraction of its surface'],
+    ['External walls with materials', fmt(133) + ' of ' + fmt(643),
+      'the rest carry no layers, so no U-value can be computed for them'],
+    ['Heat loss of this house', 'not stated',
+      'it would rest on the fraction above, and would be wrong by an unknown amount'],
+    ['The method itself', '65 W/K', 'a 10 × 10 × 3 m box: 65 W/K by hand, 65 W/K from the code']
+  ]);
 }
 
 main().catch(error => {

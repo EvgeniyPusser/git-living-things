@@ -70,3 +70,24 @@ test('the house in 3D: served, stamped, loaded only on request, and light', asyn
   assert.equal(bin.length, meta.vertices * 6 + meta.indices * 2, 'house.bin.gz does not match house.json');
   assert.ok(page.includes('Creative Commons Attribution 4.0'), 'the derived geometry needs its attribution');
 });
+
+test('the growing is told in chapters, floor by floor, from the grown result itself', async () => {
+  const { grow } = await import('../morphogenesis/grow.js');
+  const { values } = await import('../morphogenesis/genes.js');
+  const { genome } = await import('../morphogenesis/schependomlaan/genome.js');
+  const { chapters, chapterText, partText } = await import('../morphogenesis/story.js');
+  const model = JSON.parse(readFileSync('morphogenesis/schependomlaan/model.json', 'utf8'));
+  const grown = grow(genome, model);
+  const told = chapters(grown.placed);
+  assert.deepEqual(told.map(c => c.name), ['The foundation', 'The ground floor', 'The first floor',
+    'The second floor', 'The third floor', 'The roof'], 'one unbroken chapter per floor, bottom up');
+  assert.equal(told.at(-1).to, grown.placed.length);
+  assert.equal(told.reduce((n, c) => n + c.exceptions, 0), grown.exceptions.length);
+  const words = [chapterText(told[0], 1, told.length), ...grown.placed.slice(0, 200).map(p => partText(p, values(genome)))];
+  const exception = grown.placed.find(p => p.by === 'exception');
+  assert.match(partText(exception, values(genome)).lines.join(' '), /written into the genome/);
+  const text = JSON.stringify(words);
+  assert.ok(!/[Ѐ-ӿ]/.test(text) && !/performance gap/i.test(text));
+  assert.ok(readFileSync('scripts/dev-server.mjs', 'utf8').includes("'/morphogenesis/story.js'"));
+  assert.ok(readFileSync('scripts/stamp-version.mjs', 'utf8').includes("'morphogenesis/story.js'"));
+});

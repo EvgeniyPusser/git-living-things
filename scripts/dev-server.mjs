@@ -585,6 +585,7 @@ const staticFiles = {
   '/morphogenesis/schependomlaan/genome.js': ['morphogenesis/schependomlaan/genome.js', 'text/javascript'],
   '/morphogenesis/schependomlaan/model.json': ['morphogenesis/schependomlaan/model.json', 'application/json'],
   '/morphogenesis/house3d.js': ['morphogenesis/house3d.js', 'text/javascript'],
+  '/morphogenesis/story.js': ['morphogenesis/story.js', 'text/javascript'],
   '/morphogenesis/schependomlaan/house.json': ['morphogenesis/schependomlaan/house.json', 'application/json'],
   '/morphogenesis/schependomlaan/house.bin.gz': ['morphogenesis/schependomlaan/house.bin.gz', 'application/octet-stream'],
   '/life-log.js': ['life-log.js', 'text/javascript'],
