@@ -74,7 +74,7 @@ jobs:
           test "$(stat -c %s "$name")" -gt 1000 || { echo "Backup is suspiciously small"; exit 1; }
           ls -l "$name"
           echo "NAME=$name" >> "$GITHUB_ENV"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ${{ env.NAME }}
           path: ${{ env.NAME }}
@@ -84,7 +84,7 @@ jobs:
   kids-pictures:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Check the secrets are set
         env:
           DB: ${{ secrets.SUPABASE_DB_URL }}
@@ -107,7 +107,7 @@ jobs:
                   and (w.picture_at > now() - interval '1 day' or w.updated > now() - interval '1 day')), '[]'),
               'waiting', (select count(*) from kids_works where status = 'published' and picture_state = 'face'))"
           ls -l pictures.json
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
       - name: Send the letter

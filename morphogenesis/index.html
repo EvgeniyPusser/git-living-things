@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>From gene to object · Living Things</title>
+<meta name="description" content="A real house grown from a short genome, with every number in the result traced to the rule, to the fitting on site, or to assembly tolerance.">
+<meta name="robots" content="index, follow">
+<style>
+  :root {
+    --paper: #fff; --ink: #11202b; --muted: #5a6b76; --line: #d8e0e4; --subtle: #f2f6f7;
+    --gene: #1f7a6a; --morpho: #c9742c; --noise: #8a93a8; --accent: #1f7a6a;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--subtle); color: var(--ink);
+    font: 16px/1.55 ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif; }
+  .wrap { max-width: 68rem; margin: 0 auto; padding: 1.5rem 1rem 4rem; }
+  h1 { font-size: 1.9rem; line-height: 1.15; margin: 0 0 .5rem; }
+  h2 { font-size: 1.15rem; margin: 0 0 .5rem; }
+  p { margin: 0 0 .8rem; max-width: 62ch; }
+  .muted { color: var(--muted); }
+  .panel { background: var(--paper); border: 1px solid var(--line); border-radius: .6rem;
+    padding: 1.1rem 1.2rem; margin-bottom: 1rem; }
+  .views { display: grid; grid-template-columns: 1fr; gap: .8rem; }
+  @media (min-width: 52rem) { .views { grid-template-columns: 1.3fr 1fr; } }
+  canvas { width: 100%; height: auto; display: block; background: var(--paper);
+    border: 1px solid var(--line); border-radius: .4rem; }
+  .shares { display: grid; gap: .55rem; margin: .4rem 0 0; }
+  .share-row { display: grid; grid-template-columns: 8.5rem 1fr 4.5rem; gap: .6rem; align-items: center; }
+  .bar { height: .85rem; background: var(--subtle); border-radius: .3rem; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; transition: width .12s linear; }
+  .bar i.gene { background: var(--gene); }
+  .bar i.morphogenesis { background: var(--morpho); }
+  .bar i.noise { background: var(--noise); }
+  .figure { font-variant-numeric: tabular-nums; text-align: right; font-weight: 650; }
+  .legend { display: flex; flex-wrap: wrap; gap: .4rem 1.1rem; font-size: .875rem; color: var(--muted); }
+  .legend span::before { content: ""; display: inline-block; width: .7rem; height: .7rem;
+    border-radius: .15rem; margin-right: .35rem; vertical-align: baseline; }
+  .legend .g::before { background: var(--gene); }
+  .legend .m::before { background: var(--morpho); }
+  .legend .e::before { background: #b3321f; }
+  table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+  th, td { text-align: left; padding: .45rem .5rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: var(--subtle); }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  ol.steps { margin: 0; padding-left: 1.4rem; display: grid; gap: .5rem; }
+  ol.steps li { padding-left: .2rem; }
+  ol.steps li.here { font-weight: 650; }
+  ol.steps li.here::after { content: " — we are here"; color: var(--accent); font-weight: 500; }
+  ol.steps li.ahead { color: var(--muted); }
+  .controls { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; margin-top: .8rem; }
+  button { font: inherit; padding: .4rem .9rem; border: 1px solid var(--line); border-radius: .35rem;
+    background: var(--paper); color: var(--ink); cursor: pointer; }
+  button:hover { border-color: var(--accent); color: var(--accent); }
+  .status { font-variant-numeric: tabular-nums; color: var(--muted); font-size: .9rem; }
+  .mono { font: .8125rem/1.5 ui-monospace, monospace; }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="muted"><a href="../">Living Things</a> · demonstration</p>
+  <h1>From gene to object</h1>
+  <p>A real house, read out of its own building model, grown again from a genome of a few dozen
+  numbers. Every number in the result is traced to one of three origins, and there is no fourth.</p>
+
+  <div class="panel">
+    <h2>The house</h2>
+    <p class="muted" id="about">Loading…</p>
+    <div class="views">
+      <div><canvas id="plan" width="900" height="560"></canvas><p class="muted mono">Plan</p></div>
+      <div><canvas id="section" width="700" height="560"></canvas><p class="muted mono">Section</p></div>
+    </div>
+    <div class="legend">
+      <span class="g">placed by the rule</span>
+      <span class="m">fitted to its neighbours</span>
+      <span class="e">exception: carried in the genome</span>
+    </div>
+    <div class="controls">
+      <button id="again" type="button">Grow it again</button>
+      <button id="rough" type="button">Grow it with assembly tolerance</button>
+      <span class="status" id="status"></span>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>Where the house came from</h2>
+    <div class="shares">
+      <div class="share-row"><span>From the gene</span><span class="bar"><i class="gene" id="bar-gene"></i></span><span class="figure" id="fig-gene">—</span></div>
+      <div class="share-row"><span>From morphogenesis</span><span class="bar"><i class="morphogenesis" id="bar-morphogenesis"></i></span><span class="figure" id="fig-morphogenesis">—</span></div>
+      <div class="share-row"><span>From noise</span><span class="bar"><i class="noise" id="bar-noise"></i></span><span class="figure" id="fig-noise">—</span></div>
+    </div>
+    <p class="muted" style="margin-top:.9rem">The gene says where a part belongs. Morphogenesis is what
+    the situation decided: the gap a part actually found, because the parts already standing carry
+    their own adjustments. Noise is assembly tolerance, and it is off unless you turn it on — the
+    reproduction is checked against the drawing without it.</p>
+    <p class="muted">One caution about the third share. These are counts of numbers, not amounts, and
+    assembly contributes one number per direction per part whatever the tolerance is. Doubling the
+    tolerance from 2.5 mm to 10 mm moves the share from 22.1% to 22.3%, and leaves the gene share
+    where it was — 36.9% against 37.1%. So the third share says how many numbers the site adds, not
+    how much the tolerance matters. The measurement that means something is the first two.</p>
+    <table id="numbers"></table>
+  </div>
+
+  <div class="panel">
+    <h2>How the house works — and why no figure is given</h2>
+    <p class="muted">The plan was to compute the coefficients twice, from the drawing and from the
+    house as it grew, and call the difference assembly deviation. The method works and is checked
+    against a hand calculation. This particular model will not yet support it, and the reason is
+    worth more than a number would be.</p>
+    <table id="work"></table>
+    <p class="muted" style="margin-top:.6rem">The house is drawn as overlapping segments: external
+    walls in pieces under a square metre, window frames spanning a whole facade. Boxes cannot be
+    added up without counting the same surface many times, and the building’s own computed areas
+    cover only a fraction of its skin. An envelope has to be assembled properly first.</p>
+    <p class="muted"><strong>Whatever that difference turns out to be, it is not a performance gap.</strong>
+    That one is calculation against measured consumption, and nothing about this house has been
+    measured. It would be assembly deviation: at most one candidate contributor to it.</p>
+  </div>
+
+  <div class="panel">
+    <h2>From a dead shell to a person</h2>
+    <ol class="steps" id="ladder"></ol>
+  </div>
+
+  <div class="panel">
+    <h2>Where the house comes from</h2>
+    <p class="muted">Dataset Schependomlaan, Nijmegen: collected at the Information Systems in the Built
+    Environment group of TU Eindhoven with Hendriks Bouw en Ontwikkeling, ROOT, TNO and RAAMAC.
+    Published under Creative Commons Attribution 4.0. The building model itself is not republished
+    here; only the numbers read out of it.</p>
+  </div>
+</div>
+<script type="module" src="./page.js"></script>
+</body>
+</html>

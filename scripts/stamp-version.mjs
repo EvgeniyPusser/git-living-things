@@ -10,7 +10,10 @@ import { pathToFileURL } from 'node:url';
 // house-model/vendor/three.min.js never changes, so its link stays unversioned.
 export const files = [
   'index.html', 'house-runtime.html', 'house-model/index.html', 'platform/index.html',
-  'app.js', 'locale.js', 'taxonomy.js', 'germ.js', 'genome.js', 'patterns.js', 'life-log.js', 'tutorial.js', 'research.js', 'examples.js', 'models.js', 'supabase-backend.js',
+  'app.js', 'locale.js', 'taxonomy.js', 'germ.js', 'genome.js', 'patterns.js', 'life-log.js',
+  'morphogenesis/page.js', 'morphogenesis/genes.js', 'morphogenesis/field.js',
+  'morphogenesis/ledger.js', 'morphogenesis/grow.js', 'morphogenesis/masonry.js',
+  'morphogenesis/thermal.js', 'morphogenesis/schependomlaan/genome.js', 'tutorial.js', 'research.js', 'examples.js', 'models.js', 'supabase-backend.js',
   'house-model/app.js', 'house-model/bridge.js', 'house-model/check.js', 'house-model/graph.js',
   'house-model/house3d.js', 'house-model/i18n.js', 'house-model/suggest.js', 'house-model/view.js', 'house-model/view3d.js'
 ];

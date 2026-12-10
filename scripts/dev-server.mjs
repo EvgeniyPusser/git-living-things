@@ -573,6 +573,17 @@ const staticFiles = {
   '/germ.js': ['germ.js', 'text/javascript'],
   '/genome.js': ['genome.js', 'text/javascript'],
   '/patterns.js': ['patterns.js', 'text/javascript'],
+  '/morphogenesis/': ['morphogenesis/index.html', 'text/html'],
+  '/morphogenesis/index.html': ['morphogenesis/index.html', 'text/html'],
+  '/morphogenesis/page.js': ['morphogenesis/page.js', 'text/javascript'],
+  '/morphogenesis/genes.js': ['morphogenesis/genes.js', 'text/javascript'],
+  '/morphogenesis/field.js': ['morphogenesis/field.js', 'text/javascript'],
+  '/morphogenesis/ledger.js': ['morphogenesis/ledger.js', 'text/javascript'],
+  '/morphogenesis/grow.js': ['morphogenesis/grow.js', 'text/javascript'],
+  '/morphogenesis/masonry.js': ['morphogenesis/masonry.js', 'text/javascript'],
+  '/morphogenesis/thermal.js': ['morphogenesis/thermal.js', 'text/javascript'],
+  '/morphogenesis/schependomlaan/genome.js': ['morphogenesis/schependomlaan/genome.js', 'text/javascript'],
+  '/morphogenesis/schependomlaan/model.json': ['morphogenesis/schependomlaan/model.json', 'application/json'],
   '/life-log.js': ['life-log.js', 'text/javascript'],
   '/tutorial.js': ['tutorial.js', 'text/javascript'],
   '/genome/houses/h-01/': ['genome/houses/h-01/index.html', 'text/html'],
@@ -639,7 +650,7 @@ const server = createServer(async (req, res) => {
   // The platform page keeps its styles and script inside the page (as Jenia made it), so it alone may run inline code.
   // GitHub Pages sends no such header; this only keeps the local server close to the portal's own rules.
   // The genome visualisations (genome/…) are copied pages with their own inline script too.
-  const inline = /^\/(platform|genome\/(houses|roads|walls)\/[\w-]+|atlas\/[\w-]+)\/(index\.html)?$/.test(new URL(req.url, 'http://localhost').pathname) ? " 'unsafe-inline'" : '';
+  const inline = /^\/(platform|genome\/(houses|roads|walls)\/[\w-]+|atlas\/[\w-]+|morphogenesis)\/(index\.html)?$/.test(new URL(req.url, 'http://localhost').pathname) ? " 'unsafe-inline'" : '';
   res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self'" + inline + "; style-src 'self'" + inline +
     "; frame-src 'self'; base-uri 'none'; frame-ancestors 'self'; form-action 'self'; object-src 'none'");
   try {

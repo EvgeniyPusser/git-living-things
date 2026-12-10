@@ -462,4 +462,5 @@ export const strings = {
   patternsFindings: 'What the first pass shows',
   patternsSolutionCount: 'solutions',
   patternsAllTasks: 'All tasks',
+  geneToObject: 'From gene to object: a real house grown from its genome',
 };

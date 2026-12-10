@@ -404,12 +404,13 @@ function patternsView(params) {
         '</td></tr>'), 'patterns-table'));
   const findings = panel('patternsFindings', '<ul class="compact-list">' +
     patternFindings.map(line => '<li>' + patternMark(line) + '</li>').join('') + '</ul>');
+  const demonstration = '<p class="notice"><a href="./morphogenesis/">' + tr('geneToObject') + '</a></p>';
   return layout(crumbs(tr('patternsTitle')) + '<div class="tight"><h1>' + tr('patternsTitle') + '</h1><p class="muted">' +
     tr('patternsFirstPass') + '</p><p>' + tr('patternsIntro') + '</p><p class="muted">' + tr('patternsModels') + '</p></div>' +
     panel('patternsObjects', objects) + jump +
     panel('patternsHow', '<p>' + tr('patternsHowText') + '</p>' + fields + '<p>' + patternMark(tr('patternsOpenMark')) +
       '</p><p>' + tr('patternsHonest') + '</p>') +
-    sections + (selected ? '' : singles + findings));
+    demonstration + sections + (selected ? '' : singles + findings));
 }
 async function showCatalog(params) {
   const domainKey = params.get('domain');
