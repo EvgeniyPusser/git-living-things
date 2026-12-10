@@ -6,8 +6,9 @@
 import { genome } from './schependomlaan/genome.js';
 import { values } from './genes.js';
 import { grow } from './grow.js';
-import { showHouse } from './house3d.js';
-import { chapters, chapterText, partText } from './story.js';
+import { showHouse, originColour } from './house3d.js';
+import { partText } from './story.js';
+import { plan, workWords, PREPARE_WORDS, monthOf, dayOf } from './schedule.js';
 
 const $ = id => document.getElementById(id);
 const COLOUR = { gene: '#1f7a6a', morphogenesis: '#c9742c', exception: '#b3321f' };
@@ -112,25 +113,78 @@ function envelopeFound(parts, gene) {
 
 // ---- The growing, told slowly --------------------------------------------------------------
 // One player drives everything at once: the house in 3D, the plan and the section, the three
-// shares and the words. It replays the result of grow() in the order the parts grew.
+// shares and the words. It follows the contractor's own schedule (schedule.js): month by month,
+// task by task, each part appearing when it was actually put in. The genome grows the parts in
+// that same order, so "placed against a part already standing" is true on the screen.
 
-const CHAPTER_SECONDS = 16;      // how long one floor takes at speed ×1
-const PAUSE_SECONDS = 3.2;       // the chapter's words stand alone before it grows
-const TICK_SECONDS = 1.1;        // a new part is told this often
+const MONTH_PAUSE = 2.6;         // a new month's words stand alone before it goes on (seconds at ×1)
+const TICK_SECONDS = 1.0;        // a newly made part is told this often
 const FINALE_SECONDS = 4;        // colours of origin give way to the architects' colours
 const SPEEDS = [0.25, 0.5, 1, 2, 4, 8];
+const TINT = {
+  Reinforcement: [70, 120, 190], Services: [140, 92, 200], 'Bringing in the utilities': [140, 92, 200],
+  Topping: [190, 190, 182], Pouring: [190, 190, 182], 'Raising the foundation': [190, 190, 182],
+  'Sealing the ground': [120, 96, 70]
+};
+const tintOf = name => TINT[Object.keys(TINT).find(key => name.startsWith(key))] || [190, 190, 182];
+const idOf = part => Number(String(part.id).replace('#', ''));
 
 const list = (node, lines) => { node.innerHTML = lines.map(line => '<li>' + line + '</li>').join(''); };
+const kindsLine = (ids) => {
+  const kinds = {};
+  for (const id of ids) {
+    const kind = state.kindById.get(id) || 'other part';
+    kinds[kind] = (kinds[kind] || 0) + 1;
+  }
+  const plural = { wall: 'walls', covering: 'finishes', slab: 'floor slabs', window: 'windows', door: 'doors',
+    beam: 'beams', railing: 'railings', column: 'columns', stair: 'stairs', member: 'members', 'other part': 'other parts' };
+  const single = { covering: 'finish', slab: 'floor slab' };
+  return Object.entries(kinds).sort((x, y) => y[1] - x[1])
+    .map(([kind, n]) => fmt(n) + ' ' + (n === 1 ? single[kind] || kind : plural[kind] || kind + 's')).join(', ');
+};
 
 let model = null;
 let gene = null;
 let house = null;
 let loading = null;
-const state = { grown: null, chapters: [], prefix: [], i: 0, playing: false, speed: 2, phase: 'idle',
-  hold: 0, tick: 0, finale: 0, chapter: -1, picked: null, byId: new Map() };
+let schedule = null;
+const state = { grown: null, plan: null, prefix: [], births: [], kindById: new Map(), byId: new Map(),
+  playing: false, speed: 3, phase: 'idle', task: 0, progress: 0, hold: 0, tick: 0, finale: 0,
+  month: '', picked: null, tinted: [], wantStart: false };
 
-function tallyAt(index) {
-  return state.prefix[Math.max(0, Math.min(index, state.prefix.length - 1))];
+function durationOf(task) {
+  const n = task.makes.length + task.readies.length + task.parts.length / 4;
+  return task.parts.length ? Math.min(7, 1.8 + n / 70) : 1.3;
+}
+
+// The time of growth is counted in tasks: task 12 half done is 12.5. A part made by a task buds
+// during it, in its turn among that task's parts.
+function setGrown(options = {}) {
+  state.plan = plan(schedule, model.elements.map(idOf));
+  state.grown = grow(genome, model, { ...options, order: state.plan.order });
+  const birth = new Map();
+  for (const task of state.plan.tasks) {
+    task.makes.forEach((id, rank) => birth.set(id, task.index + (rank / Math.max(1, task.makes.length)) * 0.8));
+  }
+  const end = state.plan.tasks.length - 0.5;
+  state.births = state.grown.placed.map(part => birth.has(idOf(part)) ? birth.get(idOf(part)) : end);
+  state.birth = birth;
+  const running = { gene: 0, morphogenesis: 0, noise: 0 };
+  state.prefix = [{ ...running }];
+  for (const part of state.grown.placed) {
+    for (const source of Object.keys(running)) running[source] += part.tally[source];
+    state.prefix.push({ ...running });
+  }
+  state.byId = new Map(state.grown.placed.map(part => [idOf(part), part]));
+  state.kindById = new Map(model.elements.map(e => [idOf(e), e.kind]));
+}
+
+const tallyAt = index => state.prefix[Math.max(0, Math.min(index, state.prefix.length - 1))];
+// how many parts have been made by time t (births are in order of growth)
+function madeBy(t) {
+  let lo = 0, hi = state.births.length;
+  while (lo < hi) { const mid = (lo + hi) >> 1; if (state.births[mid] <= t) lo = mid + 1; else hi = mid; }
+  return lo;
 }
 
 function drawUpTo(index, current) {
@@ -146,37 +200,66 @@ function tellPart(part, picked = false) {
   if (!part) { $('part').hidden = true; return; }
   const story = partText(part, gene);
   $('part').hidden = false;
-  $('part-title').textContent = (picked ? 'You picked ' : 'Now: ') + story.title;
+  $('part-title').textContent = (picked ? 'You picked ' : 'Just made: ') + story.title;
   list($('part-lines'), story.lines);
-  if (house) house.highlight(Number(String(part.id).replace('#', '')));
+  if (house) house.highlight(idOf(part));
 }
 
-function tellChapter(index) {
-  state.chapter = index;
-  const words = chapterText(state.chapters[index], index + 1, state.chapters.length);
-  $('chapter-title').textContent = words.title;
-  list($('chapter-lines'), words.lines);
+function tellMonth(task) {
+  const month = monthOf(task.start);
+  const tasks = state.plan.tasks.filter(t => monthOf(t.start) === month);
+  const made = tasks.reduce((n, t) => n + t.makes.length, 0);
+  $('chapter-title').textContent = month;
+  list($('chapter-lines'), [
+    fmt(tasks.length) + ' tasks on the contractor’s schedule this month, '
+      + (made ? fmt(made) + ' parts made.' : 'no part of the model made yet.'),
+    'In order: ' + [...new Set(tasks.map(t => t.name))].slice(0, 9).join(' · ')
+      + (new Set(tasks.map(t => t.name)).size > 9 ? ' …' : '') + '.'
+  ]);
+  $('task').hidden = true;
 }
 
-function setGrown(options = {}) {
-  state.grown = grow(genome, model, options);
-  state.chapters = chapters(state.grown.placed);
-  const running = { gene: 0, morphogenesis: 0, noise: 0 };
-  state.prefix = [{ ...running }];
-  for (const part of state.grown.placed) {
-    for (const source of Object.keys(running)) running[source] += part.tally[source];
-    state.prefix.push({ ...running });
+function tellTask(task) {
+  const day = dayOf(task.start, state.plan.tasks[0].start);
+  $('task').hidden = false;
+  $('task-date').textContent = day.label + ' · day ' + day.day + ' of the build';
+  $('task-title').textContent = task.name;
+  $('task-dutch').textContent = task.dutch === task.name ? '' : '“' + task.dutch + '” in the schedule';
+  const lines = [];
+  const worked = task.parts.filter(id => !task.makes.includes(id) && !task.readies.includes(id));
+  if (task.makes.length) lines.push('Makes ' + fmt(task.makes.length) + ' parts: ' + kindsLine(task.makes) + '.');
+  if (task.readies.length) lines.push('Makes ready the place of ' + fmt(task.readies.length) + ' parts: ' + kindsLine(task.readies) + '. ' + PREPARE_WORDS);
+  if (worked.length && task.kind !== 'finish') lines.push('Works on ' + fmt(worked.length) + ' parts already there or shuttered: ' + kindsLine(worked) + '.');
+  if (task.kind === 'finish') lines.push('The closing task lists every part of the house; it makes the ' + fmt(task.makes.length) + ' that nothing earlier made — mostly the finishes inside.');
+  const words = workWords(task.name);
+  if (words) lines.push(words);
+  if (!task.parts.length && !words) lines.push('No part of the model belongs to this task: it happens on the site, not in the drawing.');
+  list($('task-lines'), lines);
+  // the parts being worked on take the colour of the work; the last task's colour fades
+  if (house) {
+    if (state.tinted.length) house.tint(state.tinted, null);
+    state.tinted = task.kind === 'finish' ? [] : worked;
+    if (worked.length && task.kind !== 'finish') house.tint(worked, tintOf(task.name));
   }
-  state.byId = new Map(state.grown.placed.map(part => [Number(String(part.id).replace('#', '')), part]));
 }
 
 function start(options) {
   if (options) setGrown(options);
-  state.i = 0; state.chapter = -1; state.phase = 'pause'; state.hold = 0; state.tick = 0; state.finale = 0;
-  tellChapter(0);
+  Object.assign(state, { task: 0, progress: 0, phase: 'month', hold: 0, tick: 0, finale: 0, month: '', picked: null });
   tellPart(null);
-  if (house) { house.prepare(state.grown.placed); house.setNow(-1); house.setMix(0); house.highlight(null); }
+  if (house) {
+    const ready = new Map();
+    for (const [id, index] of state.plan.ready) ready.set(id, index);
+    const colour = new Map(state.grown.placed.map(part => [idOf(part), originColour(part)]));
+    house.prepare({ birth: state.birth, ready, colour, last: state.plan.tasks.length - 0.5 });
+    house.setNow(-1);
+    house.setMix(0);
+    house.highlight(null);
+    state.tinted = [];
+  }
   setLook(null);
+  state.month = monthOf(state.plan.tasks[0].start);
+  tellMonth(state.plan.tasks[0]);
   drawUpTo(0);
   play(true);
 }
@@ -187,27 +270,36 @@ function play(on) {
 }
 
 function setSpeed(step) {
-  const at = Math.max(0, Math.min(SPEEDS.length - 1, SPEEDS.indexOf(SPEEDS[state.speed]) + step));
-  state.speed = at;
-  const v = SPEEDS[at];
+  state.speed = Math.max(0, Math.min(SPEEDS.length - 1, state.speed + step));
+  const v = SPEEDS[state.speed];
   $('speed').textContent = 'speed ×' + (v === 0.25 ? '¼' : v === 0.5 ? '½' : v);
 }
 
 function finishGrowing() {
   state.phase = 'done';
-  state.i = state.grown.placed.length;
-  drawUpTo(state.i);
-  if (house) { house.setNow(1e9); house.setMix(1); house.natural(); }
+  drawUpTo(state.grown.placed.length);
+  if (house) {
+    if (state.tinted.length) house.tint(state.tinted, null);
+    state.tinted = [];
+    house.setNow(1e9); house.setMix(1); house.natural();
+  }
   tellPart(null);
+  $('task').hidden = true;
   const total = state.prefix.at(-1);
   const numbers = total.gene + total.morphogenesis + total.noise;
+  const tasks = state.plan.tasks;
+  const days = dayOf(tasks.at(-1).end || tasks.at(-1).start, tasks[0].start).day;
   $('chapter-title').textContent = 'The house stands.';
   list($('chapter-lines'), [
-    fmt(state.grown.placed.length) + ' parts grown out of ' + fmt(genome.length) + ' genes, floor by floor.',
+    fmt(tasks.length) + ' tasks over ' + fmt(days) + ' days, from ' + dayOf(tasks[0].start, tasks[0].start).label
+      + ' to ' + dayOf(tasks.at(-1).end || tasks.at(-1).start, tasks[0].start).label + '.',
+    fmt(state.grown.placed.length) + ' parts grown out of ' + fmt(genome.length) + ' genes, in the order they were put in.',
     fmt(numbers) + ' numbers in the object: ' + Math.round(total.gene / numbers * 100) + '% from the gene, '
       + Math.round(total.morphogenesis / numbers * 100) + '% fitted to what already stood'
       + (total.noise ? ', ' + Math.round(total.noise / numbers * 100) + '% slipped on site' : '') + '.',
-    fmt(state.grown.exceptions.length) + ' parts no rule could reach — almost all of them in the foundation.',
+    fmt(state.grown.exceptions.length) + ' parts no rule could reach: their places are written into the genome one by one.',
+    'Not in this model at all: the steel inside the concrete, the pipes and cables, the scaffolding. '
+      + 'An ordinary house is drawn as its shell.',
     'The colours of origin have given way to the architects’ own: the genome has become this object.'
   ]);
   setLook('natural');
@@ -219,23 +311,35 @@ function tick(now) {
   const dt = Math.min(0.1, (now - (last || now)) / 1000) * SPEEDS[state.speed];
   last = now;
   if (state.playing && state.grown) {
-    const n = state.grown.placed.length;
-    if (state.phase === 'pause') {
+    const tasks = state.plan.tasks;
+    if (state.phase === 'month') {
       state.hold += dt;
-      if (state.hold >= PAUSE_SECONDS) state.phase = 'grow';
-    } else if (state.phase === 'grow') {
-      const chapter = state.chapters[state.chapter];
-      const rate = Math.max(6, (chapter.to - chapter.from) / CHAPTER_SECONDS);
-      state.i = Math.min(chapter.to, state.i + rate * dt);
+      if (state.hold >= MONTH_PAUSE) { state.phase = 'task'; state.progress = 0; tellTask(tasks[state.task]); }
+    } else if (state.phase === 'task') {
+      const task = tasks[state.task];
+      state.progress = Math.min(1, state.progress + dt / durationOf(task));
+      const t = task.index + state.progress;
+      const made = madeBy(t);
       state.tick += dt;
-      const index = Math.floor(state.i);
-      const current = state.grown.placed[Math.max(0, index - 1)];
-      if (state.tick >= TICK_SECONDS && !state.picked) { state.tick = 0; tellPart(current); }
-      drawUpTo(index, current);
-      if (house) house.setNow(state.i, Math.max(4, rate * 0.9));
-      if (state.i >= chapter.to) {
-        if (state.chapter + 1 < state.chapters.length) { tellChapter(state.chapter + 1); state.phase = 'pause'; state.hold = 0; }
-        else { state.phase = 'finale'; state.finale = 0; if (house) house.setNow(n + 60, 30); }
+      if (state.tick >= TICK_SECONDS && !state.picked && task.makes.length && made > 0) {
+        state.tick = 0;
+        tellPart(state.grown.placed[made - 1]);
+      }
+      drawUpTo(made, made ? state.grown.placed[made - 1] : null);
+      if (house) house.setNow(t, 0.35);
+      if (state.progress >= 1) {
+        state.task += 1;
+        if (state.task >= tasks.length) {
+          state.phase = 'finale'; state.finale = 0;
+          if (house) { house.setNow(tasks.length + 1, 0.35); if (state.tinted.length) house.tint(state.tinted, null); state.tinted = []; }
+        } else if (monthOf(tasks[state.task].start) !== state.month) {
+          state.month = monthOf(tasks[state.task].start);
+          state.phase = 'month'; state.hold = 0;
+          tellMonth(tasks[state.task]);
+        } else {
+          state.progress = 0;
+          tellTask(tasks[state.task]);
+        }
       }
     } else if (state.phase === 'finale') {
       state.finale += dt;
@@ -270,7 +374,7 @@ async function ensureHouse() {
       house.highlight(id);
       $('part').hidden = false;
       $('part-title').textContent = 'You picked #' + id;
-      list($('part-lines'), ['This part is in the drawing, but our reader of the model skips its kind (pipework, loose equipment, parts without a size), so the genome did not grow it. It appears at the end, in grey.']);
+      list($('part-lines'), ['This part is in the drawing, but our reader of the model skips its kind (pipework, loose equipment, parts without a size), so the genome did not grow it. It is shown in grey, when the schedule puts it in.']);
     });
     return h;
   }).catch(error => {
@@ -317,11 +421,15 @@ function wire() {
 
 async function main() {
   wire();
-  model = await (await fetch('./schependomlaan/model.json')).json();
+  [model, schedule] = await Promise.all([
+    fetch('./schependomlaan/model.json').then(r => r.json()),
+    fetch('./schependomlaan/schedule.json').then(r => r.json())
+  ]);
   gene = values(genome);
   $('about').textContent = model.building.storeys + ' storeys, ' + fmt(model.elements.length)
     + ' parts read out of the building model, grown again from a genome of '
-    + fmt(genome.length) + ' genes.';
+    + fmt(genome.length) + ' genes, in the order of the contractor’s schedule: '
+    + fmt(schedule.tasks.length) + ' tasks.';
 
   const ladder = LADDER.map(([name, text], index) =>
     '<li class="' + (index + 1 === REACHED ? 'here' : index + 1 > REACHED ? 'ahead' : '') + '"><strong>'

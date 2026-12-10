@@ -97,6 +97,8 @@ function build(THREE, house) {
     geometry.setAttribute('centre', new THREE.BufferAttribute(centre, 3));
     geometry.setAttribute('ownerId', new THREE.BufferAttribute(Float32Array.from(owner), 1));
     geometry.setAttribute('birth', new THREE.BufferAttribute(new Float32Array(vTotal), 1));
+    geometry.setAttribute('ready', new THREE.BufferAttribute(new Float32Array(vTotal), 1));
+    geometry.setAttribute('tint', new THREE.BufferAttribute(new Float32Array(vTotal * 4), 4));
     geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(vTotal * 3), 3));
     geometry.setIndex(new THREE.BufferAttribute(idx, 1));
     const glass = rgba[3] < 255;
@@ -107,9 +109,17 @@ function build(THREE, house) {
     };
     const material = new THREE.MeshStandardMaterial(params);
     const mesh = new THREE.Mesh(geometry, material);
+    const runs = new Map();
+    for (let k = 0, from = 0; k <= owner.length; k += 1) {
+      if (k === owner.length || owner[k] !== owner[from]) {
+        if (!runs.has(owner[from])) runs.set(owner[from], []);
+        runs.get(owner[from]).push([from, k]);
+        from = k;
+      }
+    }
     mesh.castShadow = !glass;
     mesh.receiveShadow = true;
-    mesh.userData = { owner, natural: material, glass, params };
+    mesh.userData = { owner, runs, natural: material, glass, params };
     meshes.push(mesh);
   }
   return { meshes, centres };
@@ -124,24 +134,32 @@ function growingMaterial(THREE, params, shared, glass) {
     Object.assign(shader.uniforms, shared, own);
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>
-        attribute float birth; attribute vec3 centre; attribute float ownerId;
+        attribute float birth; attribute float ready; attribute vec3 centre; attribute float ownerId;
+        attribute vec4 tint;
         uniform float uNow; uniform float uSpan; uniform float uHi;
-        varying float vGlow;`)
+        varying float vGlow; varying float vGhost; varying vec4 vTint;`)
       .replace('#include <begin_vertex>', `
         vec3 transformed = vec3(position);
         float age = uNow - birth;
-        float s = clamp(age / uSpan, 0.0, 1.0);
-        s = s * s * (3.0 - 2.0 * s);
+        float grown = clamp(age / uSpan, 0.0, 1.0);
+        grown = grown * grown * (3.0 - 2.0 * grown);
+        // made ready before it was made (formwork, setting out): full size, in timber, no budding
+        float readied = (uNow >= ready && ready < birth) ? 1.0 : 0.0;
+        float s = max(grown, readied);
         transformed = centre + (transformed - centre) * s;
-        vGlow = age >= 0.0 ? 1.0 - s : 0.0;
-        if (abs(ownerId - uHi) < 0.5) vGlow = max(vGlow, 0.9);`);
+        vGhost = (readied > 0.5 && age < 0.0) ? 1.0 : 0.0;
+        vGlow = age >= 0.0 ? 1.0 - grown : 0.0;
+        if (abs(ownerId - uHi) < 0.5) vGlow = max(vGlow, 0.9);
+        vTint = tint;`);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
-        uniform float uMix; varying float vGlow;`)
+        uniform float uMix; varying float vGlow; varying float vGhost; varying vec4 vTint;`)
       .replace('#include <color_fragment>', `
         #if defined( USE_COLOR )
           diffuseColor.rgb = mix( vColor, diffuseColor.rgb, uMix );
         #endif
+        diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.62, 0.42, 0.2 ), vGhost * 0.85 );
+        diffuseColor.rgb = mix( diffuseColor.rgb, vTint.rgb, vTint.a );
         diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 1.0, 0.78, 0.45 ), vGlow * 0.8 );`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         totalEmissiveRadiance += vec3( 1.0, 0.55, 0.2 ) * vGlow * 0.55;`);
@@ -282,9 +300,9 @@ export async function showHouse(container, status) {
   let pinch = 0;
   let travelled = 0;
   const pickHandlers = [];
-  const letGo = e => { pointers.delete(e.pointerId); pinch = 0; resumeAt = performance.now() + 6000; };
+  const letGo = e => { pointers.delete(e.pointerId); pinch = 0; if (!spinning) resumeAt = performance.now() + 5000; };
   canvas.addEventListener('pointerdown', e => {
-    engaged = true; travelled = 0; pointers.set(e.pointerId, e); spinning = false; resumeAt = 0;
+    engaged = true; travelled = 0; pointers.set(e.pointerId, e);
     canvas.setPointerCapture(e.pointerId);
   });
   canvas.addEventListener('pointerup', e => {
@@ -297,6 +315,8 @@ export async function showHouse(container, status) {
     const last = pointers.get(e.pointerId);
     pointers.set(e.pointerId, e);
     travelled += Math.abs(e.clientX - last.clientX) + Math.abs(e.clientY - last.clientY);
+    if (travelled < 5) return;           // a click is not a drag: the house keeps turning
+    spinning = false; resumeAt = 0;
     if (pointers.size === 2) {
       const [a, b] = [...pointers.values()];
       const d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
@@ -350,37 +370,54 @@ export async function showHouse(container, status) {
     },
     // Ready the growing: each part gets its turn (its place in the order of growth) and its colour
     // of origin. Parts the genome did not grow come last, in grey.
-    prepare(placed) {
-      const turn = new Map();
-      const colour = new Map();
-      placed.forEach((part, index) => {
-        const id = Number(String(part.id).replace('#', ''));
-        turn.set(id, index);
-        colour.set(id, originColour(part).map(c => new THREE.Color().setRGB(c / 255, 0, 0).convertSRGBToLinear().r));
-      });
-      const last = placed.length + 40;
-      const grey = ORIGIN_RGB.unread.map(c => new THREE.Color().setRGB(c / 255, 0, 0).convertSRGBToLinear().r);
+    // Ready the growing. Each part gets the moment it is made (birth), the moment its place is made
+    // ready (ready, if earlier), and its colour of origin. Parts not given a birth come at the end, grey.
+    prepare({ birth, ready = new Map(), colour = new Map(), last = 1e6 }) {
+      const linear = rgb => rgb.map(c => new THREE.Color().setRGB(c / 255, 0, 0).convertSRGBToLinear().r);
+      const tints = new Map([...colour].map(([id, rgb]) => [id, linear(rgb)]));
+      const grey = linear(ORIGIN_RGB.unread);
       growing ||= new Map();
       for (const m of meshes) {
         const { owner, glass, params } = m.userData;
-        const birth = m.geometry.getAttribute('birth');
-        const tint = m.geometry.getAttribute('color');
+        const b = m.geometry.getAttribute('birth');
+        const r = m.geometry.getAttribute('ready');
+        const t = m.geometry.getAttribute('color');
+        const w = m.geometry.getAttribute('tint');
         for (let k = 0; k < owner.length; k += 1) {
-          birth.setX(k, turn.has(owner[k]) ? turn.get(owner[k]) : last);
-          tint.setXYZ(k, ...(colour.get(owner[k]) || grey));
+          const born = birth.has(owner[k]) ? birth.get(owner[k]) : last;
+          b.setX(k, born);
+          r.setX(k, ready.has(owner[k]) ? ready.get(owner[k]) : born);
+          t.setXYZ(k, ...(tints.get(owner[k]) || grey));
+          w.setXYZW(k, 0, 0, 0, 0);
         }
-        birth.needsUpdate = true;
-        tint.needsUpdate = true;
+        b.needsUpdate = r.needsUpdate = t.needsUpdate = w.needsUpdate = true;
         if (!growing.has(m)) growing.set(m, growingMaterial(THREE, params, shared, glass));
         m.material = growing.get(m);
         m.visible = true;
       }
-      return last;
+    },
+    // Colour the parts a piece of work is being done to (reinforcement, services, concrete);
+    // null clears them.
+    tint(ids, rgb, strength = 0.75) {
+      const c = rgb ? rgb.map(v => new THREE.Color().setRGB(v / 255, 0, 0).convertSRGBToLinear().r) : [0, 0, 0];
+      const a = rgb ? strength : 0;
+      for (const m of meshes) {
+        const w = m.geometry.getAttribute('tint');
+        let touched = false;
+        for (const id of ids) {
+          for (const [from, to] of m.userData.runs.get(id) || []) {
+            for (let k = from; k < to; k += 1) w.setXYZW(k, c[0], c[1], c[2], a);
+            touched = true;
+          }
+        }
+        if (touched) w.needsUpdate = true;
+      }
+      dirty = true;
     },
     // How far the growing has come (in parts) and how many parts are budding at once.
-    setNow(now, span = 12) {
+    setNow(now, span = 0.3) {
       shared.uNow.value = now;
-      shared.uSpan.value = Math.max(1, span);
+      shared.uSpan.value = Math.max(0.01, span);
       setShadows(false);
       dirty = true;
     },
@@ -391,7 +428,8 @@ export async function showHouse(container, status) {
     },
     // The whole house in its colours of origin, grown.
     origins(placed) {
-      api.prepare(placed);
+      api.prepare({ birth: new Map(placed.map(part => [Number(String(part.id).replace('#', '')), 0])),
+        colour: new Map(placed.map(part => [Number(String(part.id).replace('#', '')), originColour(part)])), last: 0 });
       api.setNow(1e9);
       api.setMix(0);
       setShadows(true);

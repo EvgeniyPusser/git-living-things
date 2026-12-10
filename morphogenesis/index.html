@@ -80,6 +80,16 @@
     margin-bottom: .8rem; }
   .part-title { font: 600 .9rem/1.4 ui-monospace, monospace; margin-bottom: .3rem; }
   .part-card ul.lines { margin: 0; font-size: .92rem; }
+  .task-card { border-left: 3px solid #4678be; background: #f1f5fb; padding: .55rem .8rem; border-radius: .3rem;
+    margin-bottom: .8rem; }
+  .task-date { margin: 0 0 .15rem; color: var(--muted); }
+  .task-title { margin: 0 0 .3rem; }
+  .task-card ul.lines { margin: 0; font-size: .92rem; }
+  .legend.work { margin-top: .4rem; }
+  .legend .f::before { background: #9e6b33; }
+  .legend .r::before { background: #4678be; }
+  .legend .s::before { background: #8c5cc8; }
+  .legend .c::before { background: #bebeb6; }
   .side { display: grid; gap: .6rem; align-content: start; }
   .mini p { margin: .2rem 0 0; }
   .small { font-size: .85rem; }
@@ -97,8 +107,10 @@
   <div class="panel">
     <h2>The house grows from its genome</h2>
     <p class="muted">Schependomlaan, Nijmegen: a housing block of 23.5 × 23.5 m and 15 m high, built by
-    Hendriks Bouw en Ontwikkeling to a design modelled by ROOT. Below, it is built again out of 29 genes,
-    part by part, floor by floor — slowly, so you can read what each part is and where its numbers came
+    Hendriks Bouw en Ontwikkeling to a design modelled by ROOT, between February and October 2015.
+    Below, it is built again out of 29 genes, in the order the contractor actually built it: the
+    101 tasks of their own schedule, from setting out the site to the last zinc gutter, each part
+    appearing when it was put in. Slowly, so you can read what each part is and where its numbers came
     from. Every wall, window and slab is the architects' own geometry; the sky, the sun, the lawn and the
     trees are ours.</p>
     <div class="stage" id="stage">
@@ -125,6 +137,11 @@
       <div class="story">
         <p class="chapter-title" id="chapter-title">Press <strong>Grow</strong> to watch the house being built again from its genome.</p>
         <ul class="lines" id="chapter-lines"></ul>
+        <div class="task-card" id="task" hidden>
+          <p class="task-date mono" id="task-date"></p>
+          <p class="task-title"><strong id="task-title"></strong> <span class="muted small" id="task-dutch"></span></p>
+          <ul class="lines" id="task-lines"></ul>
+        </div>
         <div class="part-card" id="part" hidden>
           <p class="part-title" id="part-title"></p>
           <ul class="lines" id="part-lines"></ul>
@@ -133,6 +150,12 @@
           <span class="g">the gene placed it</span>
           <span class="m">fitted to what already stands</span>
           <span class="e">no rule reached it: carried in the genome</span>
+        </div>
+        <div class="legend work">
+          <span class="f">made ready: set out, shuttered</span>
+          <span class="r">reinforcement</span>
+          <span class="s">services</span>
+          <span class="c">concrete</span>
         </div>
         <p class="muted small">Click any part of the house to read its story.</p>
       </div>
@@ -158,8 +181,8 @@
     reproduction is checked against the drawing without it.</p>
     <p class="muted">One caution about the third share. These are counts of numbers, not amounts, and
     assembly contributes one number per direction per part whatever the tolerance is. Doubling the
-    tolerance from 2.5 mm to 10 mm moves the share from 22.1% to 22.3%, and leaves the gene share
-    where it was — 36.9% against 37.1%. So the third share says how many numbers the site adds, not
+    tolerance from 2.5 mm to 10 mm moves the share from 22.2% to 22.3%, and leaves the gene share
+    where it was — 37.0% against 37.1%. So the third share says how many numbers the site adds, not
     how much the tolerance matters. The measurement that means something is the first two.</p>
     <table id="numbers"></table>
   </div>

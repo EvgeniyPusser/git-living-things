@@ -34,7 +34,7 @@ function random(seed) {
 
 const snap = (value, step) => Math.round(value / step) * step;
 
-export function grow(genome, model, { noise = 0, seed = 1 } = {}) {
+export function grow(genome, model, { noise = 0, seed = 1, order: sequence = null } = {}) {
   const gene = values(genome);
   const field = createField({
     centres: gene.centres, reach: gene.reach,
@@ -51,8 +51,17 @@ export function grow(genome, model, { noise = 0, seed = 1 } = {}) {
   }
 
   // Bottom-up, the way a building actually goes together: a part is placed once its neighbours stand.
-  const order = [...model.elements].sort((a, b) =>
-    a.placement.z - b.placement.z || a.placement.y - b.placement.y || a.placement.x - b.placement.x);
+  // Given a sequence (the contractor's schedule: a list of part ids), the parts grow in that order
+  // instead, and the parts it does not name follow, bottom-up.
+  const bottomUp = (a, b) =>
+    a.placement.z - b.placement.z || a.placement.y - b.placement.y || a.placement.x - b.placement.x;
+  let order = [...model.elements].sort(bottomUp);
+  if (sequence) {
+    const rank = new Map(sequence.map((id, index) => [id, index]));
+    const key = element => rank.get(Number(String(element.id).replace('#', '')));
+    order = [...order.filter(e => key(e) !== undefined).sort((a, b) => key(a) - key(b)),
+      ...order.filter(e => key(e) === undefined)];
+  }
 
   // How far the parts already standing have drifted, by axis. A new part is fitted to them, not to
   // the drawing, so the drift is what it has to absorb — and the level rule pulls it back.

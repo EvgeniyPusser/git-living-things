@@ -1,17 +1,6 @@
 // The words under the growing house: what is being built now, and where each part's numbers came from.
 // Everything said here is read off the grown result (grow.js) — nothing is a summary written by hand.
 
-// The slab levels of this house (genome: storeyHeight, read from the model: -400, 2600, 5600, 8900,
-// 11600 mm). A part belongs to the level its base stands on, with 50 mm to spare for the slab itself.
-const LEVELS = [
-  { name: 'The foundation', below: -450 },
-  { name: 'The ground floor', below: 2550 },
-  { name: 'The first floor', below: 5550 },
-  { name: 'The second floor', below: 8850 },
-  { name: 'The third floor', below: 11550 },
-  { name: 'The roof', below: Infinity }
-];
-
 const KIND = {
   wall: ['wall', 'walls'], covering: ['finish', 'finishes'], slab: ['floor slab', 'floor slabs'],
   window: ['window', 'windows'], door: ['door', 'doors'], beam: ['beam', 'beams'],
@@ -23,47 +12,6 @@ const mm = value => Math.round(value).toLocaleString('en-GB');
 const count = n => n.toLocaleString('en-GB');
 const AXIS = { x: 'along the length', y: 'across', z: 'in height' };
 const list = words => words.length < 2 ? words.join('') : words.slice(0, -1).join(', ') + ' and ' + words.at(-1);
-
-export function levelOf(part) {
-  return LEVELS.findIndex(level => part.placement.z < level.below);
-}
-
-// The grown parts, in the order they grew, cut into chapters by level. The order is bottom-up, so
-// each chapter is one unbroken run.
-export function chapters(placed) {
-  const out = [];
-  placed.forEach((part, index) => {
-    const level = levelOf(part);
-    if (!out.length || out.at(-1).level !== level) {
-      out.push({ level, name: LEVELS[level].name, from: index, to: index, kinds: {}, exceptions: 0,
-        tally: { gene: 0, morphogenesis: 0, noise: 0 } });
-    }
-    const chapter = out.at(-1);
-    chapter.to = index + 1;
-    chapter.kinds[part.kind] = (chapter.kinds[part.kind] || 0) + 1;
-    if (part.by === 'exception') chapter.exceptions += 1;
-    for (const source of Object.keys(chapter.tally)) chapter.tally[source] += part.tally[source];
-  });
-  return out;
-}
-
-export function chapterText(chapter, number, total) {
-  const parts = chapter.to - chapter.from;
-  const kinds = Object.entries(chapter.kinds).sort((a, b) => b[1] - a[1])
-    .map(([kind, n]) => count(n) + ' ' + kindName(kind, n));
-  const numbers = chapter.tally.gene + chapter.tally.morphogenesis + chapter.tally.noise;
-  const share = source => Math.round((chapter.tally[source] / numbers) * 100) + '%';
-  const lines = [
-    count(parts) + ' parts: ' + kinds.join(', ') + '.',
-    'Their ' + count(numbers) + ' numbers: ' + share('gene') + ' from the gene, ' + share('morphogenesis')
-      + ' fitted to what already stands' + (chapter.tally.noise ? ', ' + share('noise') + ' slipped on site' : '') + '.',
-    chapter.exceptions
-      ? count(chapter.exceptions) + (chapter.exceptions === 1 ? ' part' : ' parts')
-        + ' no rule could reach: written into the genome one by one.'
-      : 'Every part here was reached by a rule.'
-  ];
-  return { title: 'Chapter ' + number + ' of ' + total + ' · ' + chapter.name, lines };
-}
 
 // One part, told plainly: what it is, how it found its place, where its size came from.
 export function partText(part, gene) {

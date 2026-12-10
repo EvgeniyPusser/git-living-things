@@ -71,23 +71,41 @@ test('the house in 3D: served, stamped, loaded only on request, and light', asyn
   assert.ok(page.includes('Creative Commons Attribution 4.0'), 'the derived geometry needs its attribution');
 });
 
-test('the growing is told in chapters, floor by floor, from the grown result itself', async () => {
+test('the house grows in the order of the contractor’s own schedule', async () => {
   const { grow } = await import('../morphogenesis/grow.js');
   const { values } = await import('../morphogenesis/genes.js');
   const { genome } = await import('../morphogenesis/schependomlaan/genome.js');
-  const { chapters, chapterText, partText } = await import('../morphogenesis/story.js');
+  const { plan, kindOf, workWords } = await import('../morphogenesis/schedule.js');
+  const { partText } = await import('../morphogenesis/story.js');
   const model = JSON.parse(readFileSync('morphogenesis/schependomlaan/model.json', 'utf8'));
-  const grown = grow(genome, model);
-  const told = chapters(grown.placed);
-  assert.deepEqual(told.map(c => c.name), ['The foundation', 'The ground floor', 'The first floor',
-    'The second floor', 'The third floor', 'The roof'], 'one unbroken chapter per floor, bottom up');
-  assert.equal(told.at(-1).to, grown.placed.length);
-  assert.equal(told.reduce((n, c) => n + c.exceptions, 0), grown.exceptions.length);
-  const words = [chapterText(told[0], 1, told.length), ...grown.placed.slice(0, 200).map(p => partText(p, values(genome)))];
-  const exception = grown.placed.find(p => p.by === 'exception');
+  const schedule = JSON.parse(readFileSync('morphogenesis/schependomlaan/schedule.json', 'utf8'));
+  assert.equal(schedule.tasks.length, 101);
+  for (const task of schedule.tasks) {
+    assert.ok(!/[Ѐ-ӿ]/.test(task.name), 'Cyrillic in ' + task.name);
+    assert.notEqual(task.name, task.dutch, 'untranslated task ' + task.dutch);
+  }
+  const ids = model.elements.map(e => Number(e.id.slice(1)));
+  const p = plan(schedule, ids);
+  // a part is made once, and never before its place was made ready
+  const made = p.tasks.flatMap(t => t.makes);
+  assert.equal(new Set(made).size, made.length);
+  for (const [id, ready] of p.ready) assert.ok(ready < p.birth.get(id) || !p.birth.has(id));
+  // the lift pit walls: shuttered, then reinforced, then poured
+  const pit = name => p.tasks.find(t => t.name === name);
+  assert.equal(kindOf(pit('Formwork of the lift pit walls')), 'prepare');
+  assert.equal(kindOf(pit('Reinforcement of the lift pit walls')), 'work');
+  assert.equal(pit('Pouring the lift pit walls').makes.length, 17);
+  assert.match(workWords('Reinforcement'), /does not draw the steel/);
+  // the genome grows in that order, every part once
+  const grown = grow(genome, model, { order: p.order });
+  assert.equal(grown.placed.length, model.elements.length);
+  const rank = new Map(p.order.map((id, i) => [id, i]));
+  const scheduled = grown.placed.map(x => rank.get(Number(x.id.slice(1)))).filter(r => r !== undefined);
+  assert.ok(scheduled.every((r, i) => i === 0 || r > scheduled[i - 1]), 'grown out of the schedule order');
+  const exception = grown.placed.find(x => x.by === 'exception');
   assert.match(partText(exception, values(genome)).lines.join(' '), /written into the genome/);
-  const text = JSON.stringify(words);
-  assert.ok(!/[Ѐ-ӿ]/.test(text) && !/performance gap/i.test(text));
-  assert.ok(readFileSync('scripts/dev-server.mjs', 'utf8').includes("'/morphogenesis/story.js'"));
-  assert.ok(readFileSync('scripts/stamp-version.mjs', 'utf8').includes("'morphogenesis/story.js'"));
+  for (const file of ['schedule.js', 'schependomlaan/schedule.json', 'story.js']) {
+    assert.ok(readFileSync('scripts/dev-server.mjs', 'utf8').includes("'/morphogenesis/" + file + "'"), file);
+  }
+  assert.ok(readFileSync('scripts/stamp-version.mjs', 'utf8').includes("'morphogenesis/schedule.js'"));
 });
