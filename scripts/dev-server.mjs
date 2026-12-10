@@ -602,6 +602,8 @@ const staticFiles = {
   '/genome/walls/f-01/links.js': ['genome/walls/f-01/links.js', 'text/javascript'],
   '/genome/walls/f-01/genome.json': ['genome/walls/f-01/genome.json', 'application/json'],
   '/atlas/h-01/': ['atlas/h-01/index.html', 'text/html'],
+  '/bees/': ['bees/index.html', 'text/html'],
+  '/bees/index.html': ['bees/index.html', 'text/html'],
   '/atlas/h-01/index.html': ['atlas/h-01/index.html', 'text/html'],
   '/genome/roads/a58/': ['genome/roads/a58/index.html', 'text/html'],
   '/genome/roads/a58/index.html': ['genome/roads/a58/index.html', 'text/html'],
@@ -656,7 +658,7 @@ const server = createServer(async (req, res) => {
   // The platform page keeps its styles and script inside the page (as Jenia made it), so it alone may run inline code.
   // GitHub Pages sends no such header; this only keeps the local server close to the portal's own rules.
   // The genome visualisations (genome/…) are copied pages with their own inline script too.
-  const inline = /^\/(platform|genome\/(houses|roads|walls)\/[\w-]+|atlas\/[\w-]+|morphogenesis)\/(index\.html)?$/.test(new URL(req.url, 'http://localhost').pathname) ? " 'unsafe-inline'" : '';
+  const inline = /^\/(platform|genome\/(houses|roads|walls)\/[\w-]+|atlas\/[\w-]+|morphogenesis|bees)\/(index\.html)?$/.test(new URL(req.url, 'http://localhost').pathname) ? " 'unsafe-inline'" : '';
   res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self'" + inline + "; style-src 'self'" + inline +
     "; frame-src 'self'; base-uri 'none'; frame-ancestors 'self'; form-action 'self'; object-src 'none'");
   try {

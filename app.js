@@ -151,6 +151,7 @@ function frame(route) {
     '<nav class="primary-nav" aria-label="' + tr('portal') + '"><a href="#/"' + current('') + '>' + tr('home') +
     '</a><a href="#/guide"' + current('guide') + '>' + tr('guide') + '</a><a href="#/catalog"' + current('catalog') + '>' + tr('catalog') +
     '</a><a href="#/patterns"' + current('patterns') + '>' + tr('patterns') +
+    '</a><a href="./bees/">' + tr('droneBees') +
     '</a><a href="#/tests"' + current('tests') + '>' + tr('testRegistry') + '</a><a href="#/about"' + current('about') + '>' +
     tr('aboutTitle') + '</a><a href="' + attr(platformURL()) + '">' + tr('platformTitle') + '</a></nav>' +
     '<nav class="nav-end" aria-label="' + tr('accountSettings') + '">' +

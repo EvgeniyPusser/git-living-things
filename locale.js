@@ -298,6 +298,7 @@ export const strings = {
   genomeNone: 'No genome yet. We build it from the passport, explain it and show it to you.',
   genomeAhead: 'ahead',
   genomeGerm: 'What the germ and digital DNA are',
+  droneBees: 'Drone bees',
   atlasH01: 'Atlas of the living house: H-01 as a whole, its parts, organs and where real objects fit → open',
   genomeWallF01: 'Wall F-01 has its own genome, like a mitochondrion: proteins, modules, goals → open',
   landingTitle: 'You have entered the world of the future — the world of living things',

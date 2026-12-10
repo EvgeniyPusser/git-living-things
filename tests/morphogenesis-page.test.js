@@ -81,7 +81,7 @@ test('the house grows in the order of the contractor’s own schedule', async ()
   const schedule = JSON.parse(readFileSync('morphogenesis/schependomlaan/schedule.json', 'utf8'));
   assert.equal(schedule.tasks.length, 101);
   for (const task of schedule.tasks) {
-    assert.ok(!/[Ѐ-ӿ]/.test(task.name), 'Cyrillic in ' + task.name);
+    assert.ok(!(new RegExp('[' + String.fromCharCode(0x400) + '-' + String.fromCharCode(0x4FF) + ']')).test(task.name), 'Cyrillic in ' + task.name);
     assert.notEqual(task.name, task.dutch, 'untranslated task ' + task.dutch);
   }
   const ids = model.elements.map(e => Number(e.id.slice(1)));
