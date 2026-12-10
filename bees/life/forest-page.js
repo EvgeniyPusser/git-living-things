@@ -4,21 +4,55 @@ import { runPaired } from './experiment.js';
 import { lineChart, color } from './charts.js';
 
 const $ = id => document.getElementById(id);
-const ARMS = [
+const ALL_ARMS = [
   { key: 'base', name: 'DNA base, no mating' },
   { key: 'parent', name: 'Parent to child' },
   { key: 'none', name: 'No inheritance' },
   { key: 'fromHouses', name: 'DNA base from the houses', color: 'base', dash: true }
 ];
+const EXPERIMENTS = {
+  scored: { file: './forest-results.json', note: 'Each drone was scored by us: the share of the activity it marked truly, minus a small price for every false mark and a penalty for dying.' },
+  natural: { file: './forest-natural-results.json', note: 'No score of ours. A drone that flies over a real fragment and does not mark it dies. A false mark costs only an excavator trip. Offspring come only from the fragments the excavators actually removed by a drone’s marks. If a generation leaves no offspring at all, the line dies out and starts again from the factory drone.' }
+};
+let experiment = 'natural';
+const store = {};
+let ARMS = ALL_ARMS;
 const pct = x => (x * 100).toFixed(1);
 let results = null;
+const missing = {};
 let schedule = 'fast';
 
-function findings(d) {
+function naturalFindings(d) {
   const avg = (arr, a, b) => arr.slice(a, b).reduce((s, x) => s + x.mean, 0) / (b - a);
   const n = d.removedShare.base.length;
-  const gN = d.gap.baseVsNone, gP = d.gap.baseVsParent, gH = d.gap.baseVsFromHouses;
-  const runs = d.sizes ? '' : '';
+  const lines = [
+    'In the last five generations the excavators guided by the DNA base removed ' + pct(avg(d.removedShare.base, n - 5, n)) + '% of the activity, from parent to child '
+      + pct(avg(d.removedShare.parent, n - 5, n)) + '%, with no inheritance ' + pct(avg(d.removedShare.none, n - 5, n)) + '% (in the first five: '
+      + pct(avg(d.removedShare.base, 0, 5)) + ', ' + pct(avg(d.removedShare.parent, 0, 5)) + ' and ' + pct(avg(d.removedShare.none, 0, 5)) + '%).',
+    'Almost every drone dies of a miss sooner or later (' + Math.round(avg(d.missDeaths.base, 0, n) * 100) + '% with the base). What selection rewards is living longer before the first miss: the base’s drones lived '
+      + avg(d.lifeDays.base, 0, 5).toFixed(1) + ' days in the first five generations and ' + avg(d.lifeDays.base, n - 5, n).toFixed(1) + ' in the last five; with no inheritance '
+      + avg(d.lifeDays.none, 0, 5).toFixed(1) + ' and ' + avg(d.lifeDays.none, n - 5, n).toFixed(1) + '.',
+    'Lines that died out (a whole generation without offspring): ' + ARMS.map(a => a.name + ' ' + d.extinct[a.key].reduce((s, x) => s + x.mean, 0).toFixed(1)).join(', ') + ' per run, on average.',
+    d.winner.traits ? 'The winning rule ' + (d.winner.traits.sensors.includes('gamma') ? '<b>kept the gamma detector</b>' : 'dropped the gamma detector') + ': it flies at '
+      + d.winner.traits.altitude_m + ' m, ' + d.winner.traits.secondsPerCell + ' s a cell, marks at ' + d.winner.traits.threshold + ' standard deviations.' : 'The base kept no rule.',
+    'False marks per drone at the end: ' + avg(d.falseMarks.parent, n - 5, n).toFixed(0) + ' from parent to child, ' + avg(d.falseMarks.base, n - 5, n).toFixed(0)
+      + ' with the base. Nobody punished them; a drone that marks more misses less, and lives.'
+  ];
+  if (avg(d.removedShare.base, n - 5, n) < avg(d.removedShare.parent, n - 5, n)) {
+    lines.unshift('<b>Natural selection closed the trap of the first experiment — the detector stayed — but the DNA base as it is now lost to parent-to-child inheritance: '
+      + pct(avg(d.removedShare.base, n - 5, n)) + '% against ' + pct(avg(d.removedShare.parent, n - 5, n)) + '%.</b> '
+      + 'The base is still a shelf: it keeps any rule whose drone once left offspring and never tests it again, so a lucky rule rules for good. '
+      + 'Parent-to-child inheritance is tested by life every generation. What the base lacks are the tools of a collective mind: re-evaluation, '
+      + 'search for similar situations, mixing of parts, memory of deaths, judgement by the whole outcome.');
+  }
+  $('findings').innerHTML = lines.map(l => '<li>' + l + '</li>').join('');
+}
+
+function findings(d) {
+  if (experiment === 'natural') return naturalFindings(d);
+  const avg = (arr, a, b) => arr.slice(a, b).reduce((s, x) => s + x.mean, 0) / (b - a);
+  const n = d.removedShare.base.length;
+  const gN = d.gap.baseVsNone, gP = d.gap.baseVsParent;
   const lines = [
     'The excavators guided by the DNA base removed ' + pct(avg(d.removedShare.base, n - 5, n)) + '% of the activity in the last five generations, against '
       + pct(avg(d.removedShare.parent, n - 5, n)) + '% from parent to child and ' + pct(avg(d.removedShare.none, n - 5, n)) + '% with no inheritance.',
@@ -75,6 +109,10 @@ function pedigree(d) {
 }
 
 function draw() {
+  results = store[experiment];
+  $('experiment-note').textContent = EXPERIMENTS[experiment].note;
+  if (!results) { $('findings').innerHTML = '<li>' + (missing[experiment] || 'Loading…') + '</li>'; return; }
+  ARMS = ALL_ARMS.filter(a => results.arms.includes(a.key));
   const d = results.schedules[schedule];
   const s = (metric, a, sd) => ({ key: a.key, name: a.name, color: a.color, dash: a.dash, values: d[metric][a.key].map(x => x.mean),
     sd: sd && !a.dash ? d[metric][a.key].map(x => x.sd) : null });
@@ -86,6 +124,14 @@ function draw() {
   findings(d);
   recoveryTable(d);
   pedigree(d);
+}
+
+for (const b of document.querySelectorAll('[data-experiment]')) {
+  b.addEventListener('click', () => {
+    experiment = b.dataset.experiment;
+    document.querySelectorAll('[data-experiment]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    draw();
+  });
 }
 
 for (const b of document.querySelectorAll('[data-schedule]')) {
@@ -110,5 +156,7 @@ $('run-live').addEventListener('click', () => {
   }, 30);
 });
 
-fetch('./forest-results.json').then(r => r.json()).then(data => { results = data; draw(); })
-  .catch(error => { $('findings').innerHTML = '<li>Could not load the results: ' + error.message + '</li>'; });
+for (const [key, e] of Object.entries(EXPERIMENTS)) {
+  fetch(e.file).then(r => r.json()).then(data => { store[key] = data; if (key === experiment) draw(); })
+    .catch(error => { missing[key] = 'Could not load the results: ' + error.message; if (key === experiment) draw(); });
+}

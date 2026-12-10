@@ -36,10 +36,13 @@ export function runPaired({ world: worldName = 'house', arms: armNames, seedRule
         for (let d = 0; d < dronesPerHouse; d += 1) {
           const born = inh.newborn(bodyGen, conditions);
           const life = world.live(born.traits, bodyGen, site, random(seed * 7 + g * 101 + h * 13 + d * 3), { days });
-          inh.record(born.variantId, life, { drone: kind + ':' + g + ':' + h + ':' + d, house: g + ':' + h, lifeGen: g, bodyGen, conditions });
-          lives.push({ life, traits: born.traits, site });
+          lives.push({ life, traits: born.traits, site, born, ctx: { drone: kind + ':' + g + ':' + h + ':' + d, house: g + ':' + h, lifeGen: g, bodyGen, conditions } });
         }
       });
+      // A world whose worth is only known after the whole generation (offspring from what the excavators removed)
+      // credits each life first; then every life is recorded, in the order it was lived.
+      if (world.credit) world.credit(lives);
+      for (const l of lives) inh.record(l.born.variantId, l.life, l.ctx);
       inh.endGeneration(g);
       arms[kind].push({ lifeGen: g, bodyGen, ...world.summarize(lives) });
     }

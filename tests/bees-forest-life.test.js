@@ -72,3 +72,13 @@ test('mutation and universality behave', () => {
   assert.notDeepEqual(forestMutate(t, random(1), 1), t);
   assert.ok(forestUniversality({ ...t, sensors: ['gamma'], altitude_m: 1, threshold: 6 }) < forestUniversality(t));
 });
+
+test('natural selection: flying over a real fragment without marking it kills; a clean site never does', async () => {
+  const { forestLive: fl } = await import('../bees/life/forest-life.js');
+  const blind = { ...forestDefaultTraits(), sensors: ['camera'] };
+  let killed = 0;
+  for (let s = 1; s <= 10; s += 1) if (fl(blind, 1, site, random(s), { days: 20, lethalMiss: true }).death === 'missed a fragment') killed += 1;
+  assert.ok(killed >= 8, 'a drone without a detector dies of a miss: ' + killed + '/10');
+  const clean = { ...site, fragments: [] };
+  assert.notEqual(fl(blind, 1, clean, random(3), { days: 5, lethalMiss: true }).death, 'missed a fragment');
+});

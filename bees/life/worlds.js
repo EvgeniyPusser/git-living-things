@@ -94,6 +94,45 @@ export const WORLDS = {
   }
 };
 
+// Natural selection in the forest (spec 2026-12-10-drone-bee-natural-selection-design): no score of ours.
+// Missing a real fragment kills (forestLive with lethalMiss); a false mark costs nothing but an excavator trip;
+// offspring = the share of the site's activity the excavators actually removed by this drone's marks.
+WORLDS.forestNatural = {
+  ...WORLDS.forest,
+  name: 'forestNatural',
+  arms: ['base', 'parent', 'none'],
+  live(traits, bodyGen, site, rng, opts) {
+    return WORLDS.forest.live(traits, bodyGen, site, rng, { ...opts, lethalMiss: true });
+  },
+  credit(lives) {
+    const bySite = new Map();
+    for (const l of lives) { if (!bySite.has(l.site)) bySite.set(l.site, []); bySite.get(l.site).push(l); }
+    for (const group of bySite.values()) {
+      const site = group[0].site;
+      const owner = new Map();
+      for (const l of group) for (const m of l.life.marks) owner.set(m, l);
+      const total = site.fragments.reduce((s, f) => s + f.dose_uSv_h_at_1m, 0);
+      for (const l of group) l.life.offspring = 0;
+      const e = excavate(site, group.flatMap(l => l.life.marks), { tripsPerDay: TRIPS_PER_DAY, days: site.days });
+      for (const m of e.used) owner.get(m).life.offspring += total ? 10 * site.fragments[m.fragment].dose_uSv_h_at_1m / total : 0;
+    }
+  },
+  score: o => o.offspring || 0,
+  parentWeight: s => s,
+  acceptRule(mine) {
+    const left = mine.reduce((s, l) => s + l.score, 0) / mine.length;
+    return left > 0 ? { accept: true, why: 'its bearers left offspring (' + left.toFixed(2) + ')' }
+      : { accept: false, why: 'its bearers left no offspring' };
+  },
+  summarize(lives) {
+    const base = WORLDS.forest.summarize(lives);
+    return { ...base,
+      score: +mean(lives, l => l.life.offspring || 0).toFixed(3),
+      missDeaths: +mean(lives, l => l.life.death === 'missed a fragment' ? 1 : 0).toFixed(3),
+      extinct: lives.some(l => (l.life.offspring || 0) > 0) ? 0 : 1 };
+  }
+};
+
 // A rule learned in the houses, carried into the forest: what has a meaning in both (the reserve for the way home,
 // the healing reserve, the battery, the camera) is kept; the rest starts from the forest's default.
 export function translateHouseRule(houseTraits) {

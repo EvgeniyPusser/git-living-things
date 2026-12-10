@@ -28,5 +28,8 @@ test('every forest module is served, stamped and English; the life page links th
     assert.ok(!cyr.test(readFileSync(file, 'utf8')), file + ' holds Cyrillic');
   }
   assert.ok(server.includes("'/bees/life/forest-results.json'"));
+  assert.ok(server.includes("'/bees/life/forest-natural-results.json'"));
+  assert.ok(existsSync('bees/life/forest-natural-results.json'));
+  assert.match(readFileSync('bees/life/forest.html', 'utf8'), /data-experiment="natural"/);
   assert.match(readFileSync('bees/life/index.html', 'utf8'), /href="\.\/forest\.html"/);
 });

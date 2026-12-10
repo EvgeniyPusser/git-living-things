@@ -1,23 +1,24 @@
 // The grid of the drone-bee experiment: every schedule of changing conditions, many seeds, kinds of inheritance on
 // identical worlds. Writes bees/life/results.json (houses) or bees/life/forest-results.json (forest).
-// Usage: node scripts/drone-generations.mjs [house|forest] [seeds=10]
+// Usage: node scripts/drone-generations.mjs [house|forest|forestNatural] [seeds=10]
 import { readFileSync, writeFileSync } from 'node:fs';
 import { runPaired } from '../bees/life/experiment.js';
 import { WORLDS, translateHouseRule } from '../bees/life/worlds.js';
 
-const worldName = process.argv[2] === 'forest' ? 'forest' : 'house';
+const worldName = ['forest', 'forestNatural'].includes(process.argv[2]) ? process.argv[2] : 'house';
 const seeds = Number(process.argv[3] || 10);
 const world = WORLDS[worldName];
 const SCHEDULES = ['stable', 'drift', 'fast', 'shocks'];
 const ARMS = world.arms;
 const METRICS = worldName === 'house'
   ? ['foundShare', 'score', 'universality', 'crashes', 'lifeDays', 'energyPerFound_J']
-  : ['removedShare', 'foundShare', 'score', 'universality', 'falseMarks', 'wastedTrips', 'dose_uGy', 'radiationDeaths', 'crashes', 'lifeDays'];
+  : ['removedShare', 'foundShare', 'score', 'universality', 'falseMarks', 'wastedTrips', 'dose_uGy', 'radiationDeaths', 'crashes', 'lifeDays',
+    ...(worldName === 'forestNatural' ? ['missDeaths', 'extinct'] : [])];
 const SIZES = worldName === 'house' ? {} : { houses: 10, dronesPerHouse: 4, days: 30 };
 const started = Date.now();
 
 // The forest's fromHouses arm starts with the rules the houses' base accepted and kept as winners.
-const seedRules = worldName === 'forest'
+const seedRules = worldName === 'forest' && ARMS.includes('fromHouses')
   ? Object.values(JSON.parse(readFileSync('bees/life/results.json', 'utf8')).schedules)
     .map(s => s.winner.traits).filter(Boolean).map(translateHouseRule)
   : [];
@@ -55,6 +56,7 @@ for (const kind of SCHEDULES) {
   console.log(kind, 'done', Math.round((Date.now() - started) / 1000) + ' s');
 }
 out.seconds = Math.round((Date.now() - started) / 1000);
-const file = worldName === 'house' ? 'bees/life/results.json' : 'bees/life/forest-results.json';
+const file = { house: 'bees/life/results.json', forest: 'bees/life/forest-results.json',
+  forestNatural: 'bees/life/forest-natural-results.json' }[worldName];
 writeFileSync(file, JSON.stringify(out));
 console.log('written', file, 'in', out.seconds, 's');

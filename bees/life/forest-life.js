@@ -91,7 +91,9 @@ function gauss(rng) {
   return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
 }
 
-export function forestLive(traits, bodyGen, site, rng, { days = 60 } = {}) {
+// With lethalMiss (natural selection, spec 2026-12-10-drone-bee-natural-selection-design): a drone that was over the
+// cell where a fragment lies and did not mark it dies; turning away from such a cell counts as a miss too.
+export function forestLive(traits, bodyGen, site, rng, { days = 60, lethalMiss = false } = {}) {
   const body = bodyOf(traits, bodyGen);
   const { density, wind, roughness } = site.conditions;
   const size = site.cells.size_m;
@@ -102,6 +104,7 @@ export function forestLive(traits, bodyGen, site, rng, { days = 60 } = {}) {
   const propLife = PROPELLER_HOURS * (0.8 + rng() * 0.4);
   const marks = [];
   const markedCells = new Set();
+  const foundBy = new Set();        // fragments this drone has truly marked
   let order = sweep(site, traits.order, rng), pos = 0;
   let dose_Gy = 0, energy_J = 0, flights = 0, cycles = 0, propHours = 0, death = null, day = 0, lastHot = false;
 
@@ -120,9 +123,11 @@ export function forestLive(traits, bodyGen, site, rng, { days = 60 } = {}) {
         left -= cellSeconds;
         const x = (i + 0.5) * size, y = (j + 0.5) * size;
         const rate = doseRateAt(site, x, y, traits.altitude_m);
+        const here = lethalMiss ? fragmentsInCell(site, i, j) : [];
         if (lastHot && rng() < traits.avoidHot) {               // it turns away from the hot spot it just met
           dose_Gy += rate * (size / SPEED_M_S) / 3600 * 1e-6;
           lastHot = rate > HOT_uSv_h;
+          if (here.some(k => !foundBy.has(k))) { death = 'missed a fragment'; break; }
           continue;
         }
         dose_Gy += rate * cellSeconds / 3600 * 1e-6;
@@ -153,7 +158,9 @@ export function forestLive(traits, bodyGen, site, rng, { days = 60 } = {}) {
           marks.push({ fragment: near && near.d <= MATCH_M ? near.index : null, x: +mx.toFixed(2), y: +my.toFixed(2),
             error_m: +error.toFixed(2), estimate: +estimate.toFixed(2) });
           markedCells.add(key);
+          if (near && near.d <= MATCH_M) foundBy.add(near.index);
         }
+        if (lethalMiss && !detected && here.some(k => !foundBy.has(k))) { death = 'missed a fragment'; break; }
       }
       const flown = seconds - Math.max(0, left);
       energy_J += body.hover_W * flown;
@@ -172,6 +179,20 @@ export function forestLive(traits, bodyGen, site, rng, { days = 60 } = {}) {
     days: day, death: death || (day >= days ? 'old age' : null) };
 }
 
+const inCellCache = new WeakMap();
+function fragmentsInCell(site, i, j) {
+  if (!inCellCache.has(site)) {
+    const map = new Map();
+    site.fragments.forEach((f, k) => {
+      const key = Math.min(site.cells.w - 1, Math.floor(f.x / site.cells.size_m)) + ',' + Math.min(site.cells.h - 1, Math.floor(f.y / site.cells.size_m));
+      if (!map.has(key)) map.set(key, []);
+      map.get(key).push(k);
+    });
+    inCellCache.set(site, map);
+  }
+  return inCellCache.get(site).get(i + ',' + j) || [];
+}
+
 function nearestFragment(site, x, y) {
   let best = null;
   site.fragments.forEach((f, index) => {
@@ -188,6 +209,7 @@ export function excavate(site, marks, { tripsPerDay = 6, days = 60 } = {}) {
   const total = site.fragments.reduce((s, f) => s + f.dose_uSv_h_at_1m, 0);
   const removed = [];
   let wastedTrips = 0, searchMinutes = 0, removedActivity = 0;
+  const used = [];
   const queue = [...marks].sort((a, b) => b.estimate - a.estimate);
   for (const m of queue) {
     if (trips < 1) break;
@@ -198,7 +220,8 @@ export function excavate(site, marks, { tripsPerDay = 6, days = 60 } = {}) {
     trips -= Math.floor(searchMinutes / 60) - before;                      // every hour of searching costs a trip
     if (m.fragment === null) { wastedTrips += 1; continue; }
     removed.push(m.fragment);
+    used.push(m);
     removedActivity += site.fragments[m.fragment].dose_uSv_h_at_1m;
   }
-  return { removed, removedActivity, removedShare: total ? removedActivity / total : 0, wastedTrips, searchMinutes: Math.round(searchMinutes) };
+  return { removed, used, removedActivity, removedShare: total ? removedActivity / total : 0, wastedTrips, searchMinutes: Math.round(searchMinutes) };
 }

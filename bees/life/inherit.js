@@ -41,7 +41,8 @@ export function createInheritance(kind, rng, { mutationRate = 0.15, world = WORL
   function choose(bodyGen, conditions) {
     if (kind === 'parent' && lastGeneration.length) {
       const lowest = Math.min(...lastGeneration.map(l => l.score));
-      const weights = lastGeneration.map(l => l.score - lowest + 1);
+      const weights = lastGeneration.map(l => world.parentWeight ? world.parentWeight(l.score) : l.score - lowest + 1);
+      if (!weights.some(w => w > 0)) return null;          // nobody left offspring: the line dies out
       let r = rng() * weights.reduce((a, b) => a + b, 0);
       for (let i = 0; i < weights.length; i += 1) { r -= weights[i]; if (r <= 0) return lastGeneration[i].id; }
       return lastGeneration.at(-1).id;
@@ -94,7 +95,8 @@ export function createInheritance(kind, rng, { mutationRate = 0.15, world = WORL
           const v = variants.get(id);
           const mean = mine.reduce((s, l) => s + l.score, 0) / mine.length;
           let accept = false, why;
-          if (!ctl.length) why = 'no control drone flew in the same houses';
+          if (world.acceptRule) ({ accept, why } = world.acceptRule(mine));
+          else if (!ctl.length) why = 'no control drone flew in the same houses';
           else {
             const ctlMean = ctl.reduce((s, c) => s + c.score, 0) / ctl.length;
             const crash = mine.filter(l => l.crashed).length / mine.length;

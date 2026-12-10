@@ -612,6 +612,7 @@ const staticFiles = {
   '/bees/life/results.json': ['bees/life/results.json', 'application/json'],
   '/bees/life/forest.html': ['bees/life/forest.html', 'text/html'],
   '/bees/life/forest-results.json': ['bees/life/forest-results.json', 'application/json'],
+  '/bees/life/forest-natural-results.json': ['bees/life/forest-natural-results.json', 'application/json'],
   '/bees/life/forest-page.js': ['bees/life/forest-page.js', 'text/javascript'],
   '/bees/life/charts.js': ['bees/life/charts.js', 'text/javascript'],
   '/bees/life/worlds.js': ['bees/life/worlds.js', 'text/javascript'],
