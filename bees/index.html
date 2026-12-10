@@ -45,6 +45,30 @@
   .cards span { display:block; color:var(--soft); font-size:14px; }
   .bounds { margin-top:14px; padding:12px 14px; border-radius:8px; border:1px dashed var(--pink); max-width:78ch; }
   .next { margin-top:10px; padding-left:1.2rem; }
+  .birth { display:grid; grid-template-columns:minmax(0,320px) minmax(0,1fr); gap:24px; align-items:start; margin-top:14px; }
+  .birth svg { width:100%; height:auto; display:block; background:var(--card); border:1px solid var(--line); border-radius:10px; }
+  .birth [data-slot] { opacity:.13; transition:opacity .5s ease; }
+  .birth [data-slot].on { opacity:1; }
+  .birth .part { fill:var(--moss); stroke:var(--moss); }
+  .birth .arm { stroke:var(--moss); stroke-width:14; stroke-linecap:round; fill:none; }
+  .birth .prop { fill:none; stroke:var(--moss); stroke-width:3; stroke-dasharray:6 5; }
+  .birth .used .part, .birth .used.part { fill:var(--honey); stroke:var(--honey); }
+  .birth .used .arm, .birth .used.arm { stroke:var(--honey); }
+  .birth .used.prop { stroke:var(--honey); }
+  .birth .now { filter:drop-shadow(0 0 6px var(--pink)); }
+  .birth .label { font:600 13px system-ui,sans-serif; fill:var(--bg); }
+  .birth-buttons { display:flex; flex-wrap:wrap; gap:8px; margin:10px 0; }
+  .birth-buttons button { font:inherit; padding:8px 14px; border-radius:6px; border:1px solid var(--line); background:var(--card); color:var(--ink); cursor:pointer; }
+  .birth-buttons button:hover { border-color:var(--honey); }
+  #birth-step { font-weight:650; min-height:1.5em; margin:8px 0 4px; }
+  #birth-why { color:var(--soft); min-height:3em; margin:0 0 10px; }
+  .facts { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:10px; margin:6px 0 8px; }
+  .facts div { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:8px 10px; }
+  .facts b { display:block; font-size:20px; }
+  .facts span { color:var(--soft); font-size:13px; }
+  .key { display:flex; flex-wrap:wrap; gap:6px 16px; font-size:13px; color:var(--soft); }
+  .key i { display:inline-block; width:12px; height:12px; border-radius:3px; margin-right:5px; vertical-align:-1px; }
+  @media (max-width:760px) { .birth { grid-template-columns:minmax(0,1fr); } .birth svg { max-width:320px; } .facts { grid-template-columns:repeat(2, minmax(0,1fr)); } }
   footer { margin-top:40px; color:var(--soft); font-size:14px; border-top:1px solid var(--line); padding-top:14px; }
   @media (max-width:760px) { .groups { grid-template-columns:minmax(0,1fr); } td.layer { white-space:normal; } table { font-size:14px; } th, td { padding:7px 4px; } }
 </style>
@@ -106,6 +130,54 @@
       </g>
       <text class="backt" x="478" y="266" text-anchor="middle">a newborn's genome is assembled from the base, for the body it has</text>
     </svg>
+  </div>
+
+  <h2>Birth of a drone bee</h2>
+  <p class="muted">The hive reads a newborn's genome — DB-01, thirty genes on the body of a real open nano-drone,
+  the Bitcraze Crazyflie 2.1 — and builds its body slot by slot. The gene says what each slot needs; what the hive
+  has decides what is fitted: a used part from a dead drone goes in first if its wear is within the gene's limit.
+  Built from new parts, the bare body is the drone of the datasheet: 29 g and 7 minutes of flight.</p>
+  <div class="birth" id="birth">
+    <svg viewBox="0 0 400 400" role="img" aria-labelledby="birth-title">
+      <title id="birth-title">A drone bee seen from above, its parts appearing as the hive fits them</title>
+      <g data-slot="frame" data-n="1"><path class="arm" d="M95 95 L305 305 M305 95 L95 305"></path>
+        <rect class="part" x="160" y="160" width="80" height="80" rx="8"></rect></g>
+      <circle class="part" data-slot="motor" data-n="1" cx="95" cy="95" r="17"></circle>
+      <circle class="part" data-slot="motor" data-n="2" cx="305" cy="95" r="17"></circle>
+      <circle class="part" data-slot="motor" data-n="3" cx="305" cy="305" r="17"></circle>
+      <circle class="part" data-slot="motor" data-n="4" cx="95" cy="305" r="17"></circle>
+      <circle class="prop" data-slot="propeller" data-n="1" cx="95" cy="95" r="62"></circle>
+      <circle class="prop" data-slot="propeller" data-n="2" cx="305" cy="95" r="62"></circle>
+      <circle class="prop" data-slot="propeller" data-n="3" cx="305" cy="305" r="62"></circle>
+      <circle class="prop" data-slot="propeller" data-n="4" cx="95" cy="305" r="62"></circle>
+      <g data-slot="ai_deck" data-n="1"><rect class="part" x="176" y="118" width="48" height="74" rx="5"></rect>
+        <text class="label" x="200" y="160" text-anchor="middle">AI</text></g>
+      <g data-slot="healing_reserve" data-n="1"><circle class="part" cx="200" cy="262" r="11"></circle></g>
+      <g data-slot="battery" data-n="1"><rect class="part" x="172" y="196" width="56" height="44" rx="4"></rect>
+        <text class="label" x="200" y="223" text-anchor="middle">LiPo</text></g>
+    </svg>
+    <div>
+      <div class="birth-buttons">
+        <button id="born-new" type="button">Born from new parts</button>
+        <button id="born-hive" type="button">Born from what the hive has</button>
+      </div>
+      <p id="birth-step" aria-live="polite"></p>
+      <p id="birth-why"></p>
+      <div id="birth-result" hidden>
+        <div class="facts">
+          <div><b id="birth-mass"></b><span>mass</span></div>
+          <div><b id="birth-lift"></b><span>lift margin</span></div>
+          <div><b id="birth-flight"></b><span>flight time</span></div>
+          <div><b id="birth-payload"></b><span>payload left</span></div>
+        </div>
+        <p class="muted" id="birth-shares"></p>
+      </div>
+      <p class="key"><span><i style="background:var(--moss)"></i>new part, as the gene says</span>
+        <span><i style="background:var(--honey)"></i>used part from the hive</span></p>
+      <p class="muted">Its extra organs — the micro-brain and the healing reserve — make it heavier than the bare
+      Crazyflie, so it flies less. Masses of single parts the maker does not publish are marked in the genome;
+      the motor mass is our estimate. The stock of the dead drones is a demonstration.</p>
+    </div>
   </div>
 
   <h2>Real today, and invented</h2>
@@ -186,5 +258,6 @@ const apply = () => { document.documentElement.dataset.theme = theme; button.tex
 button.onclick = () => { theme = theme === 'dark' ? 'light' : 'dark'; store.set('lt-theme', theme); apply(); };
 apply();
 </script>
+<script type="module" src="./birth.js"></script>
 </body>
 </html>

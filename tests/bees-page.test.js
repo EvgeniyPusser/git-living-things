@@ -34,3 +34,20 @@ test('the section is served locally and reachable from the portal menu', () => {
   assert.ok(readFileSync('app.js', 'utf8').includes('./bees/'));
   assert.ok(readFileSync('locale.js', 'utf8').includes('droneBees:'));
 });
+
+test('the birth of a drone bee is on the page, served, stamped, in English', () => {
+  const page = readFileSync('bees/index.html', 'utf8');
+  assert.match(page, /id="birth"/);
+  assert.match(page, /Born from new parts/);
+  assert.match(page, /Born from what the hive has/);
+  assert.match(page, /<script type="module" src="\.\/birth\.js">/);
+  const server = readFileSync('scripts/dev-server.mjs', 'utf8');
+  const stamp = readFileSync('scripts/stamp-version.mjs', 'utf8');
+  for (const file of ['bees/birth.js', 'bees/assemble.js', 'bees/body.js', 'bees/db-01/genome.js']) {
+    assert.ok(server.includes("'/" + file + "'"), file + ' is not served');
+    assert.ok(stamp.includes("'" + file + "'"), file + ' is not stamped');
+    const cyr = new RegExp('[' + String.fromCharCode(0x400) + '-' + String.fromCharCode(0x4FF) + ']');
+    assert.ok(!cyr.test(readFileSync(file, 'utf8')), file + ' holds Cyrillic');
+  }
+  assert.ok(stamp.includes("'bees/index.html'"), 'the page is stamped so a new birth.js is not cached');
+});
