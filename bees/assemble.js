@@ -7,17 +7,7 @@
 // (morphogenesis/ledger.js refuses a fourth).
 import { values } from '../morphogenesis/genes.js';
 import { createLedger } from '../morphogenesis/ledger.js';
-
-// A small deterministic generator, so a birth can be repeated exactly (Mulberry32, as in morphogenesis/grow.js).
-function random(seed) {
-  let state = seed >>> 0;
-  return () => {
-    state = (state + 0x6D2B79F5) >>> 0;
-    let t = Math.imul(state ^ (state >>> 15), 1 | state);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+import { random } from './random.js';
 
 // A hive that has only new parts: exactly what the genome asks for.
 export function newStock(genome) {
