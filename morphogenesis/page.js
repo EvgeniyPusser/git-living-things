@@ -6,6 +6,7 @@
 import { genome } from './schependomlaan/genome.js';
 import { values } from './genes.js';
 import { grow } from './grow.js';
+import { showHouse } from './house3d.js';
 
 const $ = id => document.getElementById(id);
 const COLOUR = { gene: '#1f7a6a', morphogenesis: '#c9742c', exception: '#b3321f' };
@@ -100,6 +101,36 @@ function envelopeFound(parts, gene) {
   return { area, count, withoutLayers, floorArea: gene.floorArea };
 }
 
+// The house in three dimensions, loaded only when asked for.
+let house = null;
+let lastGrown = null;
+const look = which => {
+  $('look-natural').setAttribute('aria-pressed', String(which === 'natural'));
+  $('look-origins').setAttribute('aria-pressed', String(which === 'origins'));
+  if (which === 'natural') { house.natural(); $('look-note').textContent = ''; return; }
+  if (!lastGrown) { $('look-note').textContent = 'the house is still growing below — a moment'; return; }
+  house.origins(lastGrown.placed);
+  $('look-note').textContent = 'each part from green (its numbers came from the gene) to orange (fitted to its neighbours) · red: carried in the genome · grey: not grown · glass hidden';
+};
+$('show3d').addEventListener('click', async () => {
+  $('show3d').disabled = true;
+  try {
+    house = await showHouse($('stage'), text => { $('stage-status').textContent = text; });
+    $('start').remove();
+    const hint = document.createElement('span');
+    hint.className = 'hint';
+    hint.textContent = 'drag to turn · click, then scroll to come closer · pinch on a phone';
+    $('stage').appendChild(hint);
+    $('looks').hidden = false;
+  } catch (error) {
+    $('stage-status').textContent = 'Could not show the house: ' + error.message;
+    $('show3d').disabled = false;
+    console.error(error);
+  }
+});
+$('look-natural').addEventListener('click', () => house && look('natural'));
+$('look-origins').addEventListener('click', () => house && look('origins'));
+
 async function main() {
   const model = await (await fetch('./schependomlaan/model.json')).json();
   const gene = values(genome);
@@ -138,6 +169,8 @@ async function main() {
   }
 
   function finish(grown, summary) {
+    lastGrown = grown;
+    if (house && $('look-origins').getAttribute('aria-pressed') === 'true') house.origins(grown.placed);
     const object = summary.total;
     table($('numbers'), [
       ['Genes written', fmt(genome.length), 'the genome as a person reads it'],

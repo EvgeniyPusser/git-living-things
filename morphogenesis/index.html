@@ -55,6 +55,17 @@
   .status { font-variant-numeric: tabular-nums; color: var(--muted); font-size: .9rem; }
   .mono { font: .8125rem/1.5 ui-monospace, monospace; }
   a { color: var(--accent); }
+  .stage { position: relative; border-radius: .5rem; overflow: hidden; min-height: 20rem;
+    background: linear-gradient(#bcd6e6 0%, #e4eef2 58%, #eef2ea 100%); }
+  .stage canvas { border: 0; border-radius: 0; background: transparent; cursor: grab; }
+  .stage .start { position: absolute; inset: 0; display: grid; place-content: center; gap: .6rem;
+    text-align: center; padding: 1rem; }
+  .stage .start button { font-size: 1.05rem; padding: .65rem 1.3rem; background: var(--paper);
+    box-shadow: 0 .3rem 1.2rem rgba(17, 32, 43, .14); }
+  .stage .hint { position: absolute; left: .7rem; bottom: .5rem; font-size: .8rem; color: #2c3d48;
+    background: rgba(255, 255, 255, .7); padding: .1rem .5rem; border-radius: .3rem; }
+  [hidden] { display: none !important; }
+  button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); font-weight: 600; }
 </style>
 </head>
 <body>
@@ -63,6 +74,24 @@
   <h1>From gene to object</h1>
   <p>A real house, read out of its own building model, grown again from a genome of a few dozen
   numbers. Every number in the result is traced to one of three origins, and there is no fourth.</p>
+
+  <div class="panel">
+    <h2>The house as it was drawn</h2>
+    <p class="muted">Schependomlaan, Nijmegen: a housing block of 23.5 × 23.5 m and 15 m high, built by
+    Hendriks Bouw en Ontwikkeling to a design modelled by ROOT. Every wall, window, door and slab below is
+    the architects' own geometry, in their own surface colours. The sky, the sun, the lawn and the trees are ours.</p>
+    <div class="stage" id="stage">
+      <div class="start" id="start">
+        <button id="show3d" type="button">Show the house in 3D</button>
+        <span class="muted mono" id="stage-status">under 1 MB</span>
+      </div>
+    </div>
+    <div class="controls" id="looks" hidden>
+      <button id="look-natural" type="button" aria-pressed="true">As built</button>
+      <button id="look-origins" type="button" aria-pressed="false">Where each part came from</button>
+      <span class="status" id="look-note"></span>
+    </div>
+  </div>
 
   <div class="panel">
     <h2>The house</h2>
@@ -127,8 +156,9 @@
     <h2>Where the house comes from</h2>
     <p class="muted">Dataset Schependomlaan, Nijmegen: collected at the Information Systems in the Built
     Environment group of TU Eindhoven with Hendriks Bouw en Ontwikkeling, ROOT, TNO and RAAMAC.
-    Published under Creative Commons Attribution 4.0. The building model itself is not republished
-    here; only the numbers read out of it.</p>
+    Published under Creative Commons Attribution 4.0. The three-dimensional house above is derived
+    from the design model: its geometry was converted to a lighter form, and pipework and loose
+    equipment were left out. The model file itself is not republished here.</p>
   </div>
 </div>
 <script type="module" src="./page.js"></script>

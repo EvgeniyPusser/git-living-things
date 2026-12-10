@@ -51,3 +51,22 @@ test('the page credits the dataset and its licence, as the licence requires', ()
   assert.match(page, /Creative Commons Attribution 4\.0/);
   assert.match(page, /TU Eindhoven/);
 });
+
+test('the house in 3D: served, stamped, loaded only on request, and light', async () => {
+  const { statSync } = await import('node:fs');
+  const { gunzipSync } = await import('node:zlib');
+  const server = readFileSync('scripts/dev-server.mjs', 'utf8');
+  for (const file of ['house3d.js', 'schependomlaan/house.json', 'schependomlaan/house.bin.gz']) {
+    assert.ok(server.includes("'/morphogenesis/" + file + "'"), file + ' is not served locally');
+  }
+  assert.ok(readFileSync('scripts/stamp-version.mjs', 'utf8').includes("'morphogenesis/house3d.js'"));
+  assert.ok(page.includes('id="show3d"'), 'the button that loads the house is missing');
+  assert.ok(!/fetch\([^)]*house\.(json|bin)/.test(script), 'page.js must not fetch the house before it is asked for');
+  const transferred = statSync('morphogenesis/schependomlaan/house.bin.gz').size
+    + statSync('morphogenesis/schependomlaan/house.json').size / 4;   // json is gzipped by the server, ~1/5
+  assert.ok(transferred < 1e6, 'the house weighs ' + Math.round(transferred / 1e3) + ' kB, more than 1 MB');
+  const meta = JSON.parse(readFileSync('morphogenesis/schependomlaan/house.json', 'utf8'));
+  const bin = gunzipSync(readFileSync('morphogenesis/schependomlaan/house.bin.gz'));
+  assert.equal(bin.length, meta.vertices * 6 + meta.indices * 2, 'house.bin.gz does not match house.json');
+  assert.ok(page.includes('Creative Commons Attribution 4.0'), 'the derived geometry needs its attribution');
+});
