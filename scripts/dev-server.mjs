@@ -610,6 +610,13 @@ const staticFiles = {
   '/bees/life/': ['bees/life/index.html', 'text/html'],
   '/bees/life/index.html': ['bees/life/index.html', 'text/html'],
   '/bees/life/results.json': ['bees/life/results.json', 'application/json'],
+  '/bees/life/forest.html': ['bees/life/forest.html', 'text/html'],
+  '/bees/life/forest-results.json': ['bees/life/forest-results.json', 'application/json'],
+  '/bees/life/forest-page.js': ['bees/life/forest-page.js', 'text/javascript'],
+  '/bees/life/charts.js': ['bees/life/charts.js', 'text/javascript'],
+  '/bees/life/worlds.js': ['bees/life/worlds.js', 'text/javascript'],
+  '/bees/life/forest.js': ['bees/life/forest.js', 'text/javascript'],
+  '/bees/life/forest-life.js': ['bees/life/forest-life.js', 'text/javascript'],
   '/bees/life/page.js': ['bees/life/page.js', 'text/javascript'],
   '/bees/life/experiment.js': ['bees/life/experiment.js', 'text/javascript'],
   '/bees/life/world.js': ['bees/life/world.js', 'text/javascript'],
@@ -672,7 +679,9 @@ const server = createServer(async (req, res) => {
   // The platform page keeps its styles and script inside the page (as Jenia made it), so it alone may run inline code.
   // GitHub Pages sends no such header; this only keeps the local server close to the portal's own rules.
   // The genome visualisations (genome/…) are copied pages with their own inline script too.
-  const inline = /^\/(platform|genome\/(houses|roads|walls)\/[\w-]+|atlas\/[\w-]+|morphogenesis|bees|bees\/life)\/(index\.html)?$/.test(new URL(req.url, 'http://localhost').pathname) ? " 'unsafe-inline'" : '';
+  const pathname = new URL(req.url, 'http://localhost').pathname;
+  const inline = /^\/(platform|genome\/(houses|roads|walls)\/[\w-]+|atlas\/[\w-]+|morphogenesis|bees|bees\/life)\/(index\.html)?$/.test(pathname)
+    || pathname === '/bees/life/forest.html' ? " 'unsafe-inline'" : '';
   res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self'" + inline + "; style-src 'self'" + inline +
     "; frame-src 'self'; base-uri 'none'; frame-ancestors 'self'; form-action 'self'; object-src 'none'");
   try {

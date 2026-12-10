@@ -51,7 +51,7 @@ export function universality(traits) {
 //   1 — DB-01, the Crazyflie;
 //   2 — a 40% bigger battery, 3 g heavier [INVENTED];
 //   3 — the same plus motors with 25% more thrust, 1 g heavier each [INVENTED].
-export function bodyGenome(bodyGen, traits) {
+export function bodyGenome(bodyGen, traits, sensors = SENSORS) {
   return DB01.map(gene => {
     if (gene.key === 'slots') {
       const slots = gene.value.map(s => {
@@ -64,12 +64,12 @@ export function bodyGenome(bodyGen, traits) {
         return s;
       });
       for (const name of traits.sensors) {
-        if (SENSORS[name].mass_g > 0) slots.push({ slot: 'sensor_' + name, part: name + ' sensor', count: 1, mass_g: SENSORS[name].mass_g, source: '[INVENTED]' });
+        if (sensors[name].mass_g > 0) slots.push({ slot: 'sensor_' + name, part: name + ' sensor', count: 1, mass_g: sensors[name].mass_g, source: '[INVENTED]' });
       }
       return { ...gene, value: slots };
     }
     if (gene.key === 'assemblyOrder') {
-      const extra = traits.sensors.filter(n => SENSORS[n].mass_g > 0).map(n => 'sensor_' + n);
+      const extra = traits.sensors.filter(n => sensors[n].mass_g > 0).map(n => 'sensor_' + n);
       return { ...gene, value: [...gene.value.slice(0, -1), ...extra, 'battery'] };
     }
     if (gene.key === 'batteryCapacity_mAh') return { ...gene, value: Math.round(gene.value * (bodyGen >= 2 ? 1.4 : 1) * traits.batteryScale) };

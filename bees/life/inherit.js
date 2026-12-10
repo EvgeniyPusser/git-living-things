@@ -7,20 +7,19 @@
 // In all three every newborn then varies by the same mutation at the same rate. Only memory differs.
 // Every variant has a pedigree: where it came from, what it was tested against, whether it was kept and why,
 // who took it, where it helped and where it harmed.
-import { defaultTraits, mutate } from './traits.js';
+// The world (worlds.js) supplies the default traits, the mutation, the score of a life and how near two conditions are.
+//   fromHouses — the base, started with rules accepted in the houses and carried into the forest.
+import { WORLDS, houseScore } from './worlds.js';
 
-// What a life was worth [INVENTED weights, fixed before any run].
-export function score(o) {
-  return o.found - 0.5 * o.missed - 0.25 * o.falseAlarms - (o.death === 'crash' || o.death === 'propeller' ? 3 : 0);
-}
+export const score = houseScore;
 
 const MARGIN = 0.5;          // must beat the control by this much on average [INVENTED, as in living-car]
 const CRASH_MARGIN = 0.15;   // and crash no more than this share above the control [INVENTED]
 
-const near = (a, b) => Math.abs(a.humidity - b.humidity) + Math.abs(a.temperature - b.temperature) / 25
-  + Math.abs(a.dust - b.dust) / 2 + Math.abs(a.wind - b.wind) / 2;
-
-export function createInheritance(kind, rng, { mutationRate = 0.15 } = {}) {
+export function createInheritance(kind, rng, { mutationRate = 0.15, world = WORLDS.house, seed = [] } = {}) {
+  const { defaultTraits, mutate, near } = world;
+  const score = world.score;
+  const isBase = kind === 'base' || kind === 'fromHouses';
   const variants = new Map();       // id -> { traits, origin, tests, adopters, helped, harmed, lives: [...] }
   let next = 1;
   let generation = [];              // lives recorded in this generation: { id, score, crashed, house, conditions, bodyGen }
@@ -47,13 +46,21 @@ export function createInheritance(kind, rng, { mutationRate = 0.15 } = {}) {
       for (let i = 0; i < weights.length; i += 1) { r -= weights[i]; if (r <= 0) return lastGeneration[i].id; }
       return lastGeneration.at(-1).id;
     }
-    if (kind === 'base' && accepted.length) {
+    if (isBase && accepted.length) {
       // Any drone, any generation: prefer rules proven on this body; else take the best from any body.
       const sameBody = accepted.filter(id => variants.get(id).origin.bodyGen === bodyGen);
       const pool = sameBody.length ? sameBody : accepted;
       return pool.reduce((best, id) => meanScore(variants.get(id), conditions) > meanScore(variants.get(best), conditions) ? id : best, pool[0]);
     }
     return null;
+  }
+
+  // Rules carried in from another world start in the base as accepted, with their own pedigree.
+  for (const traits of seed) {
+    const id = add(traits, { kind: 'from the houses', parent: null, bodyGen: 1, drone: 'house base', house: null, lifeGen: null, conditions: null });
+    variants.get(id).tests.push({ lifeGen: null, against: 'the factory control in the houses', result: null, accepted: true,
+      why: 'accepted in the houses and carried into this world' });
+    accepted.push(id);
   }
 
   return {
@@ -78,7 +85,7 @@ export function createInheritance(kind, rng, { mutationRate = 0.15 } = {}) {
       controls.push({ score: score(outcome), crashed: outcome.death === 'crash' || outcome.death === 'propeller', house });
     },
     endGeneration(lifeGen) {
-      if (kind === 'base') {
+      if (isBase) {
         const ids = [...new Set(generation.map(l => l.id))];
         for (const id of ids) {
           const mine = generation.filter(l => l.id === id);
@@ -113,7 +120,7 @@ export function createInheritance(kind, rng, { mutationRate = 0.15 } = {}) {
       return v && { origin: { ...v.origin }, tests: v.tests.map(t => ({ ...t })), adopters: v.adopters, helped: v.helped, harmed: v.harmed };
     },
     best(conditions) {
-      const pool = kind === 'base' ? accepted : [...variants.keys()];
+      const pool = isBase ? accepted : [...variants.keys()];
       if (!pool.length) return null;
       return pool.reduce((b, id) => meanScore(variants.get(id), conditions) > meanScore(variants.get(b), conditions) ? id : b, pool[0]);
     },

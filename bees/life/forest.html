@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The radioactive forest · Drone bees · Living Things</title>
+<meta name="description" content="Drone bees find and mark radioactive fragments in a forest; excavators collect them. Four kinds of inheritance on identical forests, three bodies, real dose rates and detector numbers. Results as they came out.">
+<meta name="robots" content="index, follow">
+<style>
+  :root { color-scheme:light; --bg:#dff1f7; --ink:#06222e; --soft:#4a6a76; --line:#9cc3d1; --card:#f4fbfd; --grid:#d3e6ee;
+    --base:#f47230; --parent:#257de0; --none:#00b894; --pink:#d0105f; --water:#2a7fd0; }
+  [data-theme="dark"] { color-scheme:dark; --bg:#06222e; --ink:#e4f3f8; --soft:#9dbdc8; --line:#2b5566; --card:#0c3040; --grid:#173f50;
+    --base:#e76624; --parent:#338ced; --none:#00a888; --pink:#ff5c98; --water:#64b4ff; }
+  * { box-sizing:border-box; min-width:0; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif; overflow-x:hidden; }
+  header { position:sticky; top:0; z-index:5; background:var(--bg); border-bottom:1px solid var(--line); display:flex; gap:12px; align-items:center; padding:10px max(4vw,16px); flex-wrap:wrap; }
+  header b { flex:1; } header a { color:var(--soft); font-size:14px; }
+  header button { background:var(--card); color:var(--ink); border:1px solid var(--line); border-radius:4px; padding:6px 12px; font:inherit; font-size:14px; cursor:pointer; }
+  a { color:var(--water); }
+  main { max-width:1080px; margin:0 auto; padding:20px max(4vw,16px) 48px; }
+  h1 { font-size:clamp(28px,4vw,44px); line-height:1.08; margin:8px 0 10px; letter-spacing:-.02em; }
+  h2 { font-size:clamp(20px,2.3vw,26px); margin:36px 0 8px; }
+  .lead { max-width:70ch; font-size:17px; margin:0 0 8px; }
+  .muted { color:var(--soft); font-size:14px; max-width:78ch; }
+  .tabs { display:flex; flex-wrap:wrap; gap:6px; margin:14px 0 6px; }
+  .tabs button { font:600 14px system-ui,sans-serif; padding:8px 12px; border-radius:7px; border:1px solid var(--line); background:transparent; color:var(--ink); cursor:pointer; }
+  .tabs button[aria-pressed="true"] { background:var(--ink); color:var(--bg); border-color:var(--ink); }
+  .panel { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; margin-top:12px; position:relative; }
+  .chart svg { width:100%; height:auto; display:block; overflow:visible; }
+  .chart .gridline { stroke:var(--grid); stroke-width:1; }
+  .chart .axis { fill:var(--soft); font:12px system-ui,sans-serif; }
+  .chart .bodyline { stroke:var(--soft); stroke-width:1; stroke-dasharray:4 4; }
+  .chart .series { fill:none; stroke-width:2; stroke-linejoin:round; stroke-linecap:round; }
+  .chart .band { opacity:.14; stroke:none; }
+  .chart .label { font:600 12px system-ui,sans-serif; fill:var(--ink); }
+  .chart .zero { stroke:var(--soft); stroke-width:1; }
+  .legend { display:flex; flex-wrap:wrap; gap:6px 16px; font-size:13px; color:var(--soft); margin:4px 0 8px; }
+  .legend i { display:inline-block; width:14px; height:3px; border-radius:2px; vertical-align:middle; margin-right:6px; }
+  .tip { position:absolute; pointer-events:none; background:var(--bg); border:1px solid var(--line); border-radius:6px; padding:6px 9px; font-size:13px; line-height:1.4; display:none; white-space:nowrap; box-shadow:0 2px 10px rgba(0,0,0,.12); }
+  .findings { margin:10px 0 0; padding-left:1.2rem; display:grid; gap:6px; max-width:80ch; }
+  table { border-collapse:collapse; width:100%; font-size:14px; }
+  th, td { padding:7px 6px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
+  th { color:var(--soft); font-weight:600; }
+  td.num { text-align:right; font-variant-numeric:tabular-nums; }
+  .scroll { overflow-x:auto; }
+  .ped { font-size:14px; }
+  .ped code { font-size:13px; }
+  .live { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+  .live button { font:inherit; padding:8px 14px; border-radius:6px; border:1px solid var(--line); background:var(--card); color:var(--ink); cursor:pointer; }
+  .limits { padding-left:1.2rem; max-width:80ch; display:grid; gap:4px; font-size:14px; color:var(--soft); }
+  details summary { cursor:pointer; color:var(--soft); font-size:14px; margin-top:8px; }
+</style>
+</head>
+<body>
+<header>
+  <b>Living Things</b>
+  <a href="./">Life in the houses</a>
+  <a href="../">Drone bees</a>
+  <button id="theme" type="button">Dark</button>
+</header>
+<main>
+  <p class="muted">Drone bees · the second experiment</p>
+  <h1>The radioactive forest</h1>
+  <p class="lead">Drone bees fly over a contaminated forest and mark fragments of radioactive debris; remote excavators
+  drive to the marks and collect them. The forest changes — leaves, wind, background, new ground every generation.
+  Four kinds of inheritance live on identical forests: the DNA base without mating, from parent to child, none, and the
+  DNA base that arrives with what it learned in the houses.</p>
+  <p class="muted">The drones carry a real 2.2-gram PIN-diode detector that counts 5 pulses a minute per microsievert an
+  hour. Over a few microsieverts of background, a fragment shows as a handful of extra pulses: flying low and slow tells
+  it apart, flying high and fast does not, and every mistake sends an excavator out for nothing. One excavator trip per
+  site per day, the same for every kind. Thirty life generations; the body changes at 10 and 20.</p>
+
+  <div class="tabs" role="group" aria-label="How the conditions change">
+    <button type="button" data-schedule="stable" aria-pressed="false">Stable</button>
+    <button type="button" data-schedule="drift" aria-pressed="false">Slow drift</button>
+    <button type="button" data-schedule="fast" aria-pressed="true">Fast change</button>
+    <button type="button" data-schedule="shocks" aria-pressed="false">Sudden shocks</button>
+  </div>
+
+  <h2>What came out</h2>
+  <ul class="findings" id="findings"></ul>
+
+  <h2>Activity removed from the forest, by life generation</h2>
+  <div class="legend" id="legend"></div>
+  <div class="panel chart" id="chart-removed"></div>
+  <p class="muted">Share of the fragments' total activity the excavators took away, guided by each kind's marks;
+  averaged over the runs, with one standard deviation shaded for the three kinds drawn solid.</p>
+
+  <h2>Dose taken by a drone in its life</h2>
+  <div class="panel chart" id="chart-dose"></div>
+  <p class="muted">Microgray per drone over its whole life. A drone's electronics fail somewhere between 30 and 100 Gy
+  (Holbert &amp; Clark 2016) — about a million times more than this. In this forest radiation does not kill a drone:
+  what makes it hard is counting a few pulses against the background.</p>
+
+  <h2>Generalists or specialists</h2>
+  <div class="panel chart" id="chart-universality"></div>
+  <p class="muted">1 = both sensors, middle height, middle threshold; 0 = one sensor at an extreme height and threshold.</p>
+
+  <h2>Coming back after a change</h2>
+  <div class="panel scroll"><table id="recovery"></table></div>
+
+  <h2>The winning rule and its pedigree</h2>
+  <div class="panel ped" id="pedigree"></div>
+
+  <h2>Run it yourself</h2>
+  <div class="panel">
+    <div class="live"><button id="run-live" type="button">Run a small experiment</button>
+      <span class="muted" id="live-status">4 sites, 3 drones each, 8 generations — several seconds, a new random seed each time.</span></div>
+    <div class="chart" id="chart-live"></div>
+  </div>
+
+  <h2>What is real and what is not</h2>
+  <ul class="limits">
+    <li>Real: the detector (BG51: 2.2 g, 5 pulses a minute per µSv/h); dose rates of the Chornobyl zone (up to 4.65 and 12.8 µSv/h in a drone survey, up to about 170 µSv/h in part of the Red Forest, over 1 mSv/h at one spot); the electronics limit of 30–100 Gy; the body and battery of the Crazyflie; remote excavators were used in clean-up at Fukushima.</li>
+    <li>Invented and fixed before any run: the size of a site, how many fragments and how strong, the forest's density, wind and roughness, the camera's chance, the error of a mark, crash hazards among trees, one excavator trip a day, the score, the margins, the mutation rate, the two later bodies.</li>
+    <li>A simulation of rules, not of flight or of the excavators' work.</li>
+  </ul>
+</main>
+<script>
+const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } },
+  set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
+let theme = store.get('lt-theme') || 'light';
+const button = document.getElementById('theme');
+const apply = () => { document.documentElement.dataset.theme = theme; button.textContent = theme === 'dark' ? 'Light' : 'Dark'; };
+button.onclick = () => { theme = theme === 'dark' ? 'light' : 'dark'; store.set('lt-theme', theme); apply(); };
+apply();
+</script>
+<script type="module" src="./forest-page.js"></script>
+</body>
+</html>
