@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Drone bees · Living Things</title>
+<meta name="description" content="A living species of machine: drone bees are born in a hive, live in a swarm, heal themselves and pass on what they learned, without mating. Real data, invented mechanisms marked as invented.">
+<meta name="robots" content="index, follow">
+<style>
+  :root { color-scheme:light; --bg:#dff1f7; --ink:#06222e; --soft:#4a6a76; --line:#9cc3d1; --card:#f4fbfd; --pink:#d0105f; --moss:#2b7444; --honey:#b7791f; --water:#2a7fd0; }
+  [data-theme="dark"] { color-scheme:dark; --bg:#06222e; --ink:#e4f3f8; --soft:#9dbdc8; --line:#2b5566; --card:#0c3040; --pink:#ff5c98; --moss:#6fd08f; --honey:#f0b74a; --water:#64b4ff; }
+  * { box-sizing:border-box; min-width:0; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif; overflow-x:hidden; }
+  header { position:sticky; top:0; z-index:5; background:var(--bg); border-bottom:1px solid var(--line); display:flex; gap:12px; align-items:center; padding:10px max(4vw,16px); flex-wrap:wrap; }
+  header b { flex:1; } header a { color:var(--soft); font-size:14px; }
+  header button { background:var(--card); color:var(--ink); border:1px solid var(--line); border-radius:4px; padding:6px 12px; font:inherit; font-size:14px; cursor:pointer; }
+  a { color:var(--water); }
+  main { max-width:1120px; margin:0 auto; padding:20px max(4vw,16px) 48px; }
+  h1 { font-size:clamp(30px,4.4vw,48px); line-height:1.06; letter-spacing:-.02em; margin:8px 0 10px; }
+  h2 { font-size:clamp(21px,2.4vw,28px); letter-spacing:-.01em; margin:40px 0 8px; }
+  h3 { font-size:17px; margin:0 0 4px; }
+  .lead { max-width:68ch; margin:0; font-size:18px; }
+  .muted { color:var(--soft); font-size:14px; max-width:78ch; }
+  .fig { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px; margin-top:20px; }
+  .fig svg { width:100%; height:auto; display:block; color:var(--ink); }
+  .node rect { fill:var(--bg); stroke:var(--line); stroke-width:2; }
+  .node.base rect { stroke:var(--honey); stroke-width:3; }
+  .n { font:700 19px system-ui,sans-serif; fill:var(--ink); }
+  .s { font:14px system-ui,sans-serif; fill:var(--soft); }
+  .arrow { stroke:var(--soft); stroke-width:2; fill:none; }
+  .back { stroke:var(--honey); stroke-width:2.5; fill:none; stroke-dasharray:7 5; }
+  .backt { font:600 14px system-ui,sans-serif; fill:var(--honey); }
+  .scroll { overflow-x:auto; }
+  table { border-collapse:collapse; width:100%; font-size:15px; }
+  th, td { padding:9px 8px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
+  th { font-size:14px; color:var(--soft); font-weight:600; }
+  td.layer { font-weight:650; white-space:nowrap; }
+  td.real { border-left:3px solid var(--moss); }
+  td.inv { border-left:3px solid var(--pink); }
+  .groups { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:18px; margin-top:14px; }
+  .group { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px 18px; }
+  .group h3 { color:var(--honey); }
+  .cards { list-style:none; padding:0; margin:8px 0 0; display:grid; gap:10px; }
+  .cards a { font-weight:650; }
+  .cards span { display:block; color:var(--soft); font-size:14px; }
+  .bounds { margin-top:14px; padding:12px 14px; border-radius:8px; border:1px dashed var(--pink); max-width:78ch; }
+  .next { margin-top:10px; padding-left:1.2rem; }
+  footer { margin-top:40px; color:var(--soft); font-size:14px; border-top:1px solid var(--line); padding-top:14px; }
+  @media (max-width:760px) { .groups { grid-template-columns:minmax(0,1fr); } td.layer { white-space:normal; } table { font-size:14px; } th, td { padding:7px 4px; } }
+</style>
+</head>
+<body>
+<header>
+  <b>Living Things</b>
+  <a href="../">Portal</a>
+  <a href="../#/patterns">Patterns</a>
+  <button id="theme" type="button">Dark</button>
+</header>
+<main>
+  <p class="muted">Living Things · a species of the future</p>
+  <h1>Drone bees</h1>
+  <p class="lead">A living species of machine: born in a hive, lives in a swarm, heals itself, and passes on
+  what it learned — without mating.</p>
+  <p class="muted">A house lives a hundred years; a small drone wears out in hundreds of flights. That makes the
+  drone the place where generations of living objects can be watched and measured.
+  Every drone bee is a small persona of its own, with its own genome and its own micro-brain. What is shared is the
+  DNA base, through which any genome can take from any other what helped. Everything below is real data, except
+  the mechanisms marked <em>invented</em>.</p>
+
+  <div class="fig">
+    <svg viewBox="0 0 960 300" role="img" aria-labelledby="species-title species-desc">
+      <title id="species-title">The species of drone bees</title>
+      <desc id="species-desc">Four levels: the individual drone bee, the swarm, the migrating hive and the DNA base of all generations. Arrows run from each level to the next; a dashed arrow runs from the DNA base back to the newborn individual.</desc>
+      <defs>
+        <marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+          <path d="M0 0 L10 5 L0 10 z" fill="currentColor"></path>
+        </marker>
+      </defs>
+      <g class="node"><rect x="10" y="40" width="200" height="130" rx="12"></rect>
+        <text class="n" x="110" y="80" text-anchor="middle">Individual</text>
+        <text class="s" x="110" y="106" text-anchor="middle">its own genome</text>
+        <text class="s" x="110" y="126" text-anchor="middle">and micro-brain;</text>
+        <text class="s" x="110" y="146" text-anchor="middle">wears, heals, adapts</text></g>
+      <g class="node"><rect x="255" y="40" width="200" height="130" rx="12"></rect>
+        <text class="n" x="355" y="80" text-anchor="middle">Swarm</text>
+        <text class="s" x="355" y="106" text-anchor="middle">the living ones today:</text>
+        <text class="s" x="355" y="126" text-anchor="middle">share the work,</text>
+        <text class="s" x="355" y="146" text-anchor="middle">relieve, warn</text></g>
+      <g class="node"><rect x="500" y="40" width="200" height="130" rx="12"></rect>
+        <text class="n" x="600" y="80" text-anchor="middle">Migrating hive</text>
+        <text class="s" x="600" y="106" text-anchor="middle">feeds, heals, bears,</text>
+        <text class="s" x="600" y="126" text-anchor="middle">takes in the dead,</text>
+        <text class="s" x="600" y="146" text-anchor="middle">moves away from danger</text></g>
+      <g class="node base"><rect x="745" y="40" width="205" height="130" rx="12"></rect>
+        <text class="n" x="847" y="80" text-anchor="middle">DNA base</text>
+        <text class="s" x="847" y="106" text-anchor="middle">all generations:</text>
+        <text class="s" x="847" y="126" text-anchor="middle">from any genome</text>
+        <text class="s" x="847" y="146" text-anchor="middle">to any, no mating</text></g>
+      <g style="color:var(--soft)">
+        <path class="arrow" d="M212 105 H251" marker-end="url(#tip)"></path>
+        <path class="arrow" d="M457 105 H496" marker-end="url(#tip)"></path>
+        <path class="arrow" d="M702 105 H741" marker-end="url(#tip)"></path>
+      </g>
+      <g style="color:var(--honey)">
+        <path class="back" d="M847 172 V240 H110 V174" marker-end="url(#tip)"></path>
+      </g>
+      <text class="backt" x="478" y="266" text-anchor="middle">a newborn's genome is assembled from the base, for the body it has</text>
+    </svg>
+  </div>
+
+  <h2>Real today, and invented</h2>
+  <p class="muted">Every number in the cards has a source. What does not exist yet is marked [INVENTED] there,
+  and open questions [OPEN].</p>
+  <div class="scroll">
+    <table>
+      <thead><tr><th scope="col">Layer</th><th scope="col">Real today</th><th scope="col">Invented</th></tr></thead>
+      <tbody>
+        <tr><td class="layer">Body and wear</td><td class="real">Battery ageing to end of life (NASA); a drone propeller run to failure in about 40 h; why small drones crash (NASA ASRS, NTSB)</td><td class="inv">The drone keeps its own wear account in flight</td></tr>
+        <tr><td class="layer">Micro-brain</td><td class="real">A whole navigation network on a 27 g drone at 64 mW on average</td><td class="inv">A ladder of goals: hold in the air, do the work, spare itself, give its experience</td></tr>
+        <tr><td class="layer">Healing</td><td class="real">A soft robot heals a 12 mm cut at room temperature; a wing-like lattice heals with heat; a quadrotor flies on after losing a rotor</td><td class="inv">Propellers that close their own cracks from a reserve refilled at the hive</td></tr>
+        <tr><td class="layer">Adaptation</td><td class="real">Vibration tracks propeller wear; battery life depends on payload</td><td class="inv">Limits of load and range that follow the body, day by day</td></tr>
+        <tr><td class="layer">Swarm</td><td class="real">1,024 robots organise themselves by local rules and fix their own mistakes</td><td class="inv">Work shared by measured wear; relief in the air; an alarm that sends the swarm away</td></tr>
+        <tr><td class="layer">Feeding</td><td class="real">Docks swap a drone's battery in under 25 s with no person present</td><td class="inv">A second food: the healing substance</td></tr>
+        <tr><td class="layer">Birth</td><td class="real">Not found: a hive that builds a drone</td><td class="inv">The hive builds newborns in hours and gives each a genome from the base</td></tr>
+        <tr><td class="layer">Death</td><td class="real">Recovery targets for lithium and battery metals in EU law</td><td class="inv">Coming home to die; the dead drone's parts and life record kept</td></tr>
+        <tr><td class="layer">Migrating hive</td><td class="real">A dock mounted on a vehicle, −30 °C to 50 °C</td><td class="inv">A hive that senses danger, decides to leave, and moves in modules</td></tr>
+        <tr><td class="layer">Generations</td><td class="real">Our own first test: sharing tested experience helped identical simulated cars a little</td><td class="inv">Inheritance from any drone of any generation, without mating</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>The ten cards</h2>
+  <p class="muted">Each card: the living analogue, the human work it replaces, the property of the new object,
+  what exists today, what we invent, and the challenge to inventors.</p>
+  <div class="groups">
+    <section class="group" aria-labelledby="g-ind">
+      <h3 id="g-ind">The individual</h3>
+      <ul class="cards">
+        <li><a href="https://github.com/EvgeniyPusser/git-living-things/blob/main/docs/atlas/drone-bee/body-and-wear.md">The body and how it wears out</a><span>Battery, propellers, crashes: the measured clock of its life.</span></li>
+        <li><a href="https://github.com/EvgeniyPusser/git-living-things/blob/main/docs/atlas/drone-bee/micro-brain.md">A small brain of its own</a><span>Tens of milliwatts, and a ladder of goals.</span></li>
+        <li><a href="https://github.com/EvgeniyPusser/git-living-things/blob/main/docs/atlas/drone-bee/self-healing.md">It heals its own wounds</a><span>A bee cannot mend its wing; the drone bee can mend its propeller.</span></li>
+        <li><a href="https://github.com/EvgeniyPusser/git-living-things/blob/main/docs/atlas/drone-bee/adaptation.md">It changes how it lives as its body changes</a><span>An old forager carries less and flies closer to home.</span></li>
+      </ul>
+    </section>
+    <section class="group" aria-labelledby="g-swarm">
+      <h3 id="g-swarm">The swarm</h3>
+      <ul class="cards">
+        <li><a href="https://github.com/EvgeniyPusser/git-living-things/blob/main/docs/atlas/drone-bee/swarm.md">The swarm</a><span>No central pilot: work by wear, relief in the air, a shared alarm.</span></li>
+      </ul>
+    </section>
+    <section class="group" aria-labelledby="g-hive">
+      <h3 id="g-hive">The hive</h3>
+      <ul class="cards">
+        <li><a href="https://github.com/EvgeniyPusser/git-living-things/blob/main/docs/atlas/drone-bee/feeding.md">Feeding at the hive</a><span>Energy, and a reserve for healing.</span></li>
+        <li><a href="https://github.com/EvgeniyPusser/git-living-things/blob/main/docs/atlas/drone-bee/birth.md">Birth in the hive</a><span>The birth cell of a Living Things object, made fast enough to test.</span></li>
+        <li><a href="https://github.com/EvgeniyPusser/git-living-things/blob/main/docs/atlas/drone-bee/death-and-recycling.md">Death and recycling</a><span>Nothing thrown away; nothing learned lost.</span></li>
+        <li><a href="https://github.com/EvgeniyPusser/git-living-things/blob/main/docs/atlas/drone-bee/migrating-hive.md">The migrating hive</a><span>Leaves before the danger arrives — like absconding bees and army-ant bivouacs.</span></li>
+      </ul>
+    </section>
+    <section class="group" aria-labelledby="g-gen">
+      <h3 id="g-gen">Generations</h3>
+      <ul class="cards">
+        <li><a href="https://github.com/EvgeniyPusser/git-living-things/blob/main/docs/atlas/drone-bee/dna-base.md">The DNA base: inheritance without mating</a><span>Each drone its own genome; the base lets any take from any.</span></li>
+      </ul>
+    </section>
+  </div>
+
+  <p class="bounds"><strong>One boundary.</strong> The drone bees are a civil species. The hive escapes danger —
+  fire, flood, storm, shelling — and warns; it never fights.</p>
+
+  <h2>What comes next</h2>
+  <ol class="next">
+    <li>The genome of the drone bee, from these cards, on the frame every Living Things object shares.</li>
+    <li>The life and generations, calculated on the real data above: living drone bees with the DNA base against
+    ordinary drones, generation after generation — and whether the gap between them grows.</li>
+  </ol>
+
+  <footer>Concept: Living Things. Everything marked [INVENTED] does not exist yet. Sources are given in each card.</footer>
+</main>
+<script>
+const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } },
+  set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
+let theme = store.get('lt-theme') || 'light';
+const button = document.getElementById('theme');
+const apply = () => { document.documentElement.dataset.theme = theme; button.textContent = theme === 'dark' ? 'Light' : 'Dark'; };
+button.onclick = () => { theme = theme === 'dark' ? 'light' : 'dark'; store.set('lt-theme', theme); apply(); };
+apply();
+</script>
+</body>
+</html>
