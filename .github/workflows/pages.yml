@@ -41,8 +41,13 @@ jobs:
       - name: Add version to script and style links
         run: node scripts/stamp-version.mjs "${GITHUB_SHA::8}"
       - uses: actions/configure-pages@v6
+      # Each attempt uploads its site under its own name. On 11 December 2026 a re-run failed with
+      # "Multiple artifacts named github-pages were unexpectedly found": the first attempt's site was still there.
       - uses: actions/upload-pages-artifact@v5
         with:
           path: .
+          name: github-pages-${{ github.run_attempt }}
       - id: deployment
         uses: actions/deploy-pages@v5
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
