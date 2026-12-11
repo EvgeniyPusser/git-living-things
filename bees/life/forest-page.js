@@ -8,7 +8,9 @@ const ALL_ARMS = [
   { key: 'base', name: 'DNA base, no mating' },
   { key: 'parent', name: 'Parent to child' },
   { key: 'none', name: 'No inheritance' },
-  { key: 'fromHouses', name: 'DNA base from the houses', color: 'base', dash: true }
+  { key: 'fromHouses', name: 'DNA base from the houses', color: 'base', dash: true },
+  { key: 'firmware', name: 'Firmware updates (today)' },
+  { key: 'factory', name: 'Factory program', dash: true }
 ];
 const EXPERIMENTS = {
   scored: { file: './forest-results.json', note: 'Each drone was scored by us: the share of the activity it marked truly, minus a small price for every false mark and a penalty for dying.' },
@@ -22,10 +24,17 @@ let results = null;
 const missing = {};
 let schedule = 'fast';
 
+function todayLine(d, avg, n) {
+  if (!d.removedShare.firmware) return [];
+  const f = k => pct(avg(d.removedShare[k], n - 5, n));
+  return ['<b>Against how fleets learn today:</b> in the last five generations the DNA base removed ' + f('base') + '% of the activity, firmware updates by engineers '
+    + f('firmware') + '%, the unchanging factory program ' + f('factory') + '%.'];
+}
+
 function naturalFindings(d) {
   const avg = (arr, a, b) => arr.slice(a, b).reduce((s, x) => s + x.mean, 0) / (b - a);
   const n = d.removedShare.base.length;
-  const lines = [
+  const lines = [...todayLine(d, avg, n),
     'In the last five generations the excavators guided by the DNA base removed ' + pct(avg(d.removedShare.base, n - 5, n)) + '% of the activity, from parent to child '
       + pct(avg(d.removedShare.parent, n - 5, n)) + '%, with no inheritance ' + pct(avg(d.removedShare.none, n - 5, n)) + '% (in the first five: '
       + pct(avg(d.removedShare.base, 0, 5)) + ', ' + pct(avg(d.removedShare.parent, 0, 5)) + ' and ' + pct(avg(d.removedShare.none, 0, 5)) + '%).',
@@ -53,7 +62,7 @@ function findings(d) {
   const avg = (arr, a, b) => arr.slice(a, b).reduce((s, x) => s + x.mean, 0) / (b - a);
   const n = d.removedShare.base.length;
   const gN = d.gap.baseVsNone, gP = d.gap.baseVsParent;
-  const lines = [
+  const lines = [...todayLine(d, avg, n),
     'The excavators guided by the DNA base removed ' + pct(avg(d.removedShare.base, n - 5, n)) + '% of the activity in the last five generations, against '
       + pct(avg(d.removedShare.parent, n - 5, n)) + '% from parent to child and ' + pct(avg(d.removedShare.none, n - 5, n)) + '% with no inheritance.',
     'The base’s lead over no inheritance went from ' + pct(avg(gN, 0, 5)) + ' points in the first five generations to ' + pct(avg(gN, n - 5, n))
@@ -115,7 +124,7 @@ function draw() {
   ARMS = ALL_ARMS.filter(a => results.arms.includes(a.key));
   const d = results.schedules[schedule];
   const s = (metric, a, sd) => ({ key: a.key, name: a.name, color: a.color, dash: a.dash, values: d[metric][a.key].map(x => x.mean),
-    sd: sd && !a.dash ? d[metric][a.key].map(x => x.sd) : null });
+    sd: sd && !a.dash && ['base', 'parent', 'none'].includes(a.key) ? d[metric][a.key].map(x => x.sd) : null });
   $('legend').innerHTML = ARMS.map(a => '<span><i style="background:' + color(a.color || a.key) + (a.dash ? ';opacity:.6' : '') + '"></i>' + a.name + (a.dash ? ' (dashed)' : '') + '</span>').join('');
   lineChart($('chart-removed'), ARMS.map(a => s('removedShare', a, true)), { min: 0, max: 1, format: v => Math.round(v * 100) + '%', bodyGen: d.bodyGen });
   const doses = ARMS.flatMap(a => d.dose_uGy[a.key].map(x => x.mean));

@@ -9,6 +9,9 @@
 // who took it, where it helped and where it harmed.
 // The world (worlds.js) supplies the default traits, the mutation, the score of a life and how near two conditions are.
 //   fromHouses — the base, started with rules accepted in the houses and carried into the forest.
+//   firmware   — how fleets learn today: one current setting for all, with the same variation as everyone; after each
+//                generation the engineers take the setting with the best result on the fleet's real goal and send it to all.
+//   factory    — the factory program, the same every generation, no variation at all.
 import { WORLDS, houseScore } from './worlds.js';
 
 export const score = houseScore;
@@ -20,6 +23,8 @@ export function createInheritance(kind, rng, { mutationRate = 0.15, world = WORL
   const { defaultTraits, mutate, near } = world;
   const score = world.score;
   const isBase = kind === 'base' || kind === 'fromHouses';
+  let firmware = null;              // for firmware: the id of the setting sent to all
+  const rate = kind === 'factory' ? 0 : mutationRate;
   const variants = new Map();       // id -> { traits, origin, tests, adopters, helped, harmed, lives: [...] }
   let next = 1;
   let generation = [];              // lives recorded in this generation: { id, score, crashed, house, conditions, bodyGen }
@@ -47,6 +52,7 @@ export function createInheritance(kind, rng, { mutationRate = 0.15, world = WORL
       for (let i = 0; i < weights.length; i += 1) { r -= weights[i]; if (r <= 0) return lastGeneration[i].id; }
       return lastGeneration.at(-1).id;
     }
+    if (kind === 'firmware') return firmware;
     if (isBase && accepted.length) {
       // Any drone, any generation: prefer rules proven on this body; else take the best from any body.
       const sameBody = accepted.filter(id => variants.get(id).origin.bodyGen === bodyGen);
@@ -69,7 +75,7 @@ export function createInheritance(kind, rng, { mutationRate = 0.15, world = WORL
       const parentId = choose(bodyGen, conditions);
       const from = parentId ? variants.get(parentId).traits : defaultTraits();
       if (parentId) variants.get(parentId).adopters += 1;
-      const traits = mutate(from, rng, mutationRate);
+      const traits = mutate(from, rng, rate);
       const id = add(traits, { kind: parentId ? 'inherited' : 'factory', parent: parentId, bodyGen,
         drone: null, house: null, lifeGen: null, conditions });
       return { traits, variantId: id };
@@ -80,7 +86,7 @@ export function createInheritance(kind, rng, { mutationRate = 0.15, world = WORL
       const s = score(outcome);
       const crashed = outcome.death === 'crash' || outcome.death === 'propeller';
       v.lives.push({ score: s, crashed, house, conditions, lifeGen });
-      generation.push({ id: variantId, score: s, crashed, house, conditions, bodyGen });
+      generation.push({ id: variantId, score: s, crashed, house, conditions, bodyGen, outcome });
     },
     recordControl(outcome, { house }) {
       controls.push({ score: score(outcome), crashed: outcome.death === 'crash' || outcome.death === 'propeller', house });
@@ -113,6 +119,16 @@ export function createInheritance(kind, rng, { mutationRate = 0.15, world = WORL
           if (accept && !accepted.includes(id)) accepted.push(id);
         }
       }
+      if (kind === 'firmware' && generation.length) {
+        const goal = world.fleetGoal || world.score;
+        const byId = new Map();
+        for (const l of generation) { if (!byId.has(l.id)) byId.set(l.id, []); byId.get(l.id).push(goal(l.outcome)); }
+        let best = null, bestValue = -Infinity;
+        for (const [id, xs] of byId) { const m = xs.reduce((a, b) => a + b, 0) / xs.length; if (m > bestValue) { bestValue = m; best = id; } }
+        firmware = best;
+        variants.get(best).tests.push({ lifeGen, against: 'the rest of the fleet, by the engineers', result: +bestValue.toFixed(3), accepted: true,
+          why: 'best result on the fleet\u2019s goal in this generation: sent to all' });
+      }
       lastGeneration = generation;
       generation = [];
       controls = [];
@@ -122,7 +138,7 @@ export function createInheritance(kind, rng, { mutationRate = 0.15, world = WORL
       return v && { origin: { ...v.origin }, tests: v.tests.map(t => ({ ...t })), adopters: v.adopters, helped: v.helped, harmed: v.harmed };
     },
     best(conditions) {
-      const pool = isBase ? accepted : [...variants.keys()];
+      const pool = isBase ? accepted : kind === 'firmware' && firmware ? [firmware] : [...variants.keys()];
       if (!pool.length) return null;
       return pool.reduce((b, id) => meanScore(variants.get(id), conditions) > meanScore(variants.get(b), conditions) ? id : b, pool[0]);
     },

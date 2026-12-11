@@ -10,7 +10,7 @@ const small = { houses: 4, dronesPerHouse: 3, lifeGens: 6, bodyGenAt: [0, 2, 4],
 
 test('the house experiment gives exactly what it gave before one engine served two worlds', () => {
   const before = JSON.parse(readFileSync('tests/fixtures/house-small-before-refactor.json', 'utf8'));
-  const now = runPaired({ schedule: { kind: 'shocks', seed: 2 }, seed: 5, ...small });
+  const now = runPaired({ schedule: { kind: 'shocks', seed: 2 }, seed: 5, ...small, arms: ['base', 'parent', 'none'] });
   assert.deepEqual(now.arms, before.arms);
   assert.deepEqual(now.gap, before.gap);
   assert.deepEqual(now.recovery, before.recovery);
@@ -21,7 +21,7 @@ test('the forest: four arms on identical sites, a seed repeats', () => {
   const a = runPaired({ world: 'forest', schedule: { kind: 'drift', seed: 1 }, seed: 3, ...small, days: 10 });
   const b = runPaired({ world: 'forest', schedule: { kind: 'drift', seed: 1 }, seed: 3, ...small, days: 10 });
   assert.deepEqual(a, b);
-  assert.deepEqual(Object.keys(a.arms).sort(), ['base', 'fromHouses', 'none', 'parent']);
+  assert.deepEqual(Object.keys(a.arms).sort(), ['base', 'factory', 'firmware', 'fromHouses', 'none', 'parent']);
   for (const k of Object.keys(a.arms)) assert.equal(a.worldHash[k], a.worldHash.base);
   for (const g of a.arms.base) for (const v of [g.removedShare, g.falseMarks, g.dose_uGy]) assert.ok(Number.isFinite(v));
 });

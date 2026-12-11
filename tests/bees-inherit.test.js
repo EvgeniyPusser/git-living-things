@@ -64,3 +64,14 @@ test('the same seed gives the same pedigree; score punishes crashes and false al
   assert.ok(score(good) > score(poor));
   assert.ok(score({ ...good, death: 'crash' }) < score(good));
 });
+
+test('firmware sends the best setting of the last generation to all; factory never varies', () => {
+  const fw = createInheritance('firmware', random(5), { mutationRate: 0 });
+  const a = fw.newborn(1, calm), b = fw.newborn(1, calm);
+  fw.record(a.variantId, poor, ctx('d1', 'h1'));
+  fw.record(b.variantId, good, ctx('d2', 'h1'));
+  fw.endGeneration(0);
+  assert.equal(fw.pedigree(fw.newborn(1, calm).variantId).origin.parent, b.variantId);
+  const fac = createInheritance('factory', random(6), { mutationRate: 1 });
+  for (let i = 0; i < 5; i += 1) assert.deepEqual(fac.newborn(1, calm).traits, defaultTraits());
+});
