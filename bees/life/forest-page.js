@@ -10,7 +10,8 @@ const ALL_ARMS = [
   { key: 'none', name: 'No inheritance' },
   { key: 'fromHouses', name: 'DNA base from the houses', color: 'base', dash: true },
   { key: 'firmware', name: 'Firmware updates (today)' },
-  { key: 'factory', name: 'Factory program', dash: true }
+  { key: 'factory', name: 'Factory program', dash: true },
+  { key: 'egregor', name: 'Egregor (Cloud DNA)' }
 ];
 const EXPERIMENTS = {
   scored: { file: './forest-results.json', note: 'Each drone was scored by us: the share of the activity it marked truly, minus a small price for every false mark and a penalty for dying.' },
@@ -28,7 +29,8 @@ function todayLine(d, avg, n) {
   if (!d.removedShare.firmware) return [];
   const f = k => pct(avg(d.removedShare[k], n - 5, n));
   return ['<b>Against how fleets learn today:</b> in the last five generations the DNA base removed ' + f('base') + '% of the activity, firmware updates by engineers '
-    + f('firmware') + '%, the unchanging factory program ' + f('factory') + '%.'];
+    + f('firmware') + '%, the unchanging factory program ' + f('factory') + '%'
+    + (d.removedShare.egregor ? ', <b>the egregor of Cloud DNA ' + f('egregor') + '%</b>' : '') + '.'];
 }
 
 function naturalFindings(d) {
@@ -124,7 +126,7 @@ function draw() {
   ARMS = ALL_ARMS.filter(a => results.arms.includes(a.key));
   const d = results.schedules[schedule];
   const s = (metric, a, sd) => ({ key: a.key, name: a.name, color: a.color, dash: a.dash, values: d[metric][a.key].map(x => x.mean),
-    sd: sd && !a.dash && ['base', 'parent', 'none'].includes(a.key) ? d[metric][a.key].map(x => x.sd) : null });
+    sd: sd && !a.dash && ['base', 'parent', 'none', 'egregor'].includes(a.key) ? d[metric][a.key].map(x => x.sd) : null });
   $('legend').innerHTML = ARMS.map(a => '<span><i style="background:' + color(a.color || a.key) + (a.dash ? ';opacity:.6' : '') + '"></i>' + a.name + (a.dash ? ' (dashed)' : '') + '</span>').join('');
   lineChart($('chart-removed'), ARMS.map(a => s('removedShare', a, true)), { min: 0, max: 1, format: v => Math.round(v * 100) + '%', bodyGen: d.bodyGen });
   const doses = ARMS.flatMap(a => d.dose_uGy[a.key].map(x => x.mean));

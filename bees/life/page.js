@@ -9,7 +9,8 @@ const ALL_ARMS = [
   { key: 'parent', name: 'Parent to child' },
   { key: 'none', name: 'No inheritance' },
   { key: 'firmware', name: 'Firmware updates (today)' },
-  { key: 'factory', name: 'Factory program', dash: true }
+  { key: 'factory', name: 'Factory program', dash: true },
+  { key: 'egregor', name: 'Egregor (Cloud DNA)' }
 ];
 let ARMS = ALL_ARMS;
 const pct = x => (x * 100).toFixed(1);
@@ -35,7 +36,8 @@ function findings(d) {
   if (d.foundShare.firmware) {
     const f = (k, a, b) => pct(avg(d.foundShare[k], a, b));
     lines.unshift('<b>Against how fleets learn today:</b> in the last five generations the DNA base found ' + f('base', n - 5, n)
-      + '% of the faults, firmware updates by engineers ' + f('firmware', n - 5, n) + '%, the unchanging factory program ' + f('factory', n - 5, n) + '%.');
+      + '% of the faults, firmware updates by engineers ' + f('firmware', n - 5, n) + '%, the unchanging factory program ' + f('factory', n - 5, n) + '%'
+      + (d.foundShare.egregor ? ', <b>the egregor of Cloud DNA ' + f('egregor', n - 5, n) + '%</b>' : '') + '.');
   }
   const r = d.recovery;
   if (r.base.shocks) lines.push('After a big change of conditions, the found share came back in ' + r.base.meanGenerations
@@ -77,11 +79,12 @@ function draw() {
   const pick = (metric, key) => d[metric][key].map(x => x.mean);
   const sd = (metric, key) => d[metric][key].map(x => x.sd);
   $('legend').innerHTML = ARMS.map(a => '<span><i style="background:' + color(a.key) + '"></i>' + a.name + (a.dash ? ' (dashed)' : '') + '</span>').join('');
-  lineChart($('chart-found'), ARMS.map(a => ({ key: a.key, name: a.name, dash: a.dash, values: pick('foundShare', a.key), sd: ['base', 'parent', 'none'].includes(a.key) ? sd('foundShare', a.key) : null })),
+  lineChart($('chart-found'), ARMS.map(a => ({ key: a.key, name: a.name, dash: a.dash, values: pick('foundShare', a.key), sd: ['base', 'parent', 'none', 'egregor'].includes(a.key) ? sd('foundShare', a.key) : null })),
     { min: 0, max: 1, format: v => Math.round(v * 100) + '%', bodyGen: d.bodyGen });
   const gaps = [{ key: 'none', name: 'Base − none', values: d.gap.baseVsNone.map(g => g.mean) },
     { key: 'parent', name: 'Base − parent', values: d.gap.baseVsParent.map(g => g.mean) },
-    ...(d.gap.baseVsFirmware ? [{ key: 'firmware', name: 'Base − firmware', values: d.gap.baseVsFirmware.map(g => g.mean) }] : [])];
+    ...(d.gap.baseVsFirmware ? [{ key: 'firmware', name: 'Base − firmware', values: d.gap.baseVsFirmware.map(g => g.mean) }] : []),
+    ...(d.foundShare.egregor ? [{ key: 'egregor', name: 'Egregor − firmware', values: d.foundShare.egregor.map((g, i) => g.mean - d.foundShare.firmware[i].mean) }] : [])];
   const lo = Math.min(0, ...gaps.flatMap(g => g.values)), hi = Math.max(...gaps.flatMap(g => g.values));
   lineChart($('chart-gap'), gaps, { min: Math.floor(lo * 20) / 20, max: Math.ceil(hi * 20) / 20, format: v => (v * 100).toFixed(0) + ' pt', bodyGen: d.bodyGen, zero: true });
   lineChart($('chart-universality'), ARMS.map(a => ({ key: a.key, name: a.name, dash: a.dash, values: pick('universality', a.key) })),

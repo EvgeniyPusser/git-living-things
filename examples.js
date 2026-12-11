@@ -136,8 +136,8 @@ export const examples = {
       ['All three factors, X first', '305 / 500', '384 / 500']
     ],
     outcome: 'The benefit of retaining reserves reverses under other conditions, so the rule passport should retain the scenario settings and action priority.',
-    links: [['Open the V3 simulator', 'https://evgeniypusser.github.io/living-things-v3/'],
-      ['Protocol and results', 'https://evgeniypusser.github.io/living-things-v3/results.html']]
+    links: [['Open the V3 simulator', 'https://recovery.living-things.org/'],
+      ['Protocol and results', 'https://recovery.living-things.org/results.html']]
   },
   house: concept({
     domain: 'buildings', title: 'Future living building',

@@ -13,6 +13,7 @@
 //                generation the engineers take the setting with the best result on the fleet's real goal and send it to all.
 //   factory    — the factory program, the same every generation, no variation at all.
 import { WORLDS, houseScore } from './worlds.js';
+import { createEgregor } from '../../cloud-dna/egregor.js';
 
 export const score = houseScore;
 
@@ -20,6 +21,7 @@ const MARGIN = 0.5;          // must beat the control by this much on average [I
 const CRASH_MARGIN = 0.15;   // and crash no more than this share above the control [INVENTED]
 
 export function createInheritance(kind, rng, { mutationRate = 0.15, world = WORLDS.house, seed = [] } = {}) {
+  if (kind === 'egregor') return createEgregor({ world, rng, mutationRate });   // Cloud DNA, step 1
   const { defaultTraits, mutate, near } = world;
   const score = world.score;
   const isBase = kind === 'base' || kind === 'fromHouses';

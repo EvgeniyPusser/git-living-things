@@ -26,7 +26,7 @@ const TRIPS_PER_DAY = 1;   // excavator trips per site per day, the same in ever
 export const WORLDS = {
   house: {
     name: 'house',
-    arms: ['base', 'parent', 'none', 'firmware', 'factory'],
+    arms: ['base', 'parent', 'none', 'firmware', 'factory', 'egregor'],
     fleetGoal: o => o.found - o.missed,
     conditionsAt, makeSite: makeHouse, defaultTraits, mutate, universality, live, score: houseScore,
     near: (a, b) => Math.abs(a.humidity - b.humidity) + Math.abs(a.temperature - b.temperature) / 25
@@ -50,7 +50,7 @@ export const WORLDS = {
 
   forest: {
     name: 'forest',
-    arms: ['base', 'parent', 'none', 'fromHouses', 'firmware', 'factory'],
+    arms: ['base', 'parent', 'none', 'fromHouses', 'firmware', 'factory', 'egregor'],
     fleetGoal: o => o.foundActivityShare || 0,
     conditionsAt: forestConditionsAt, makeSite, defaultTraits: forestDefaultTraits, mutate: forestMutate,
     universality: forestUniversality,
@@ -102,7 +102,7 @@ export const WORLDS = {
 WORLDS.forestNatural = {
   ...WORLDS.forest,
   name: 'forestNatural',
-  arms: ['base', 'parent', 'none', 'firmware', 'factory'],
+  arms: ['base', 'parent', 'none', 'firmware', 'factory', 'egregor'],
   fleetGoal: o => o.offspring || 0,
   live(traits, bodyGen, site, rng, opts) {
     return WORLDS.forest.live(traits, bodyGen, site, rng, { ...opts, lethalMiss: true });

@@ -21,7 +21,7 @@ test('the forest: four arms on identical sites, a seed repeats', () => {
   const a = runPaired({ world: 'forest', schedule: { kind: 'drift', seed: 1 }, seed: 3, ...small, days: 10 });
   const b = runPaired({ world: 'forest', schedule: { kind: 'drift', seed: 1 }, seed: 3, ...small, days: 10 });
   assert.deepEqual(a, b);
-  assert.deepEqual(Object.keys(a.arms).sort(), ['base', 'factory', 'firmware', 'fromHouses', 'none', 'parent']);
+  assert.deepEqual(Object.keys(a.arms).sort(), ['base', 'egregor', 'factory', 'firmware', 'fromHouses', 'none', 'parent']);
   for (const k of Object.keys(a.arms)) assert.equal(a.worldHash[k], a.worldHash.base);
   for (const g of a.arms.base) for (const v of [g.removedShare, g.falseMarks, g.dose_uGy]) assert.ok(Number.isFinite(v));
 });

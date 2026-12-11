@@ -1,4 +1,17 @@
 const pages = 'https://evgeniypusser.github.io/';
+// Repositories that have their own address on living-things.org. Their github.io links redirect over plain http,
+// which browsers flag as a security error (seen 2026-12-11), so the portal links to the clean https address.
+const clean = {
+  'living-building-morphogenesis-v2/': 'https://morphogenesis.living-things.org/',
+  'living-things-sim/': 'https://sim.living-things.org/',
+  'living-things-v3/': 'https://recovery.living-things.org/',
+  'living-building-assembly/': 'https://assembly.living-things.org/',
+  'traffic-engine/': 'https://traffic.living-things.org/'
+};
+const site = path => {
+  const repo = Object.keys(clean).find(r => path.startsWith(r));
+  return repo ? clean[repo] + path.slice(repo.length) : pages + path;
+};
 const code = 'https://github.com/EvgeniyPusser/';
 const thermalPaper = code + 'living-things-sim/blob/main/paper/';
 export const urbanPrototype = './buildings/urban-graph.html';
@@ -31,8 +44,8 @@ export const domainResearch = {
       examples: ['house'],
       description: 'Compare how the same rules form different structures and how their shape changes after damage.',
       links: [
-        ['researchDemo', pages + 'living-building-morphogenesis-v2/'],
-        ['researchFirstVersion', pages + 'living-building-morphogenesis/'],
+        ['researchDemo', site('living-building-morphogenesis-v2/')],
+        ['researchFirstVersion', site('living-building-morphogenesis/')],
         ['researchManuscript', '/research/manuscripts/morphogenesis.pdf']
       ]
     },
@@ -40,14 +53,14 @@ export const domainResearch = {
       title: ['Living Building Assembly', 'Living Building Assembly'],
       examples: ['house', 'facade'],
       description: 'Follow the 3D model through building assembly, sensor monitoring and a repair scenario.',
-      links: [['researchDemo', pages + 'living-building-assembly/']]
+      links: [['researchDemo', site('living-building-assembly/')]]
     },
     {
       title: 'Thermal resilience and control transfer',
       examples: ['house'],
       description: 'Model how a building cools during a heating failure and see when another building’s operating experience helps.',
       links: [
-        ['researchCalculator', [pages + 'living-things-sim/calc/stend.html', pages + 'living-things-sim/calc/bench.html']],
+        ['researchCalculator', [site('living-things-sim/calc/stend.html'), site('living-things-sim/calc/bench.html')]],
         ['researchSourceSelection', thermalPaper + 'short.md'],
         ['researchDataset', 'https://zenodo.org/records/23012010'],
         ['researchInheritance', thermalPaper + 'paper_v2.md'],
@@ -59,8 +72,8 @@ export const domainResearch = {
       examples: ['house', 'facade', 'buildings'],
       description: 'Compare repair strategies and examine how resource reserves and alternative load paths affect functional recovery.',
       links: [
-        ['researchStand', pages + 'living-things-v3/'],
-        ['researchResults', pages + 'living-things-v3/results.html'],
+        ['researchStand', site('living-things-v3/')],
+        ['researchResults', site('living-things-v3/results.html')],
         ['researchV3Commentary', '/research/v3/commentary.pdf'],
         ['researchRegeneration', '/research/regeneration/manuscript.docx'],
         ['researchInstructions', '/research/regeneration/README.md']
@@ -89,7 +102,7 @@ export const domainResearch = {
     title: ['Living Car', 'Living Car'],
     description: 'Compare two vehicle learning modes by simulated damage, loading and recovery energy.',
     links: [
-      ['researchDemo', pages + 'living-car/'],
+      ['researchDemo', site('living-car/')],
       ['researchResults', '/research/car/population.md'],
       ['researchCode', code + 'living-car']
     ]
@@ -225,7 +238,7 @@ export const testRegistry = {
   morphogenesis: {
     label: 'Building · morphogenesis',
     example: 'house', status: 'testComputed',
-    sources: [['testOpenBench', pages + 'living-building-morphogenesis-v2/']],
+    sources: [['testOpenBench', site('living-building-morphogenesis-v2/')]],
     tests: [
       ['MOR-01', 'Formation on different soils',
         'Zones, soil and load fields, material stocks.',
@@ -241,7 +254,7 @@ export const testRegistry = {
   thermal: {
     label: 'Building · thermal control',
     example: 'house', status: 'testComputed',
-    sources: [['testOpenBench', [pages + 'living-things-sim/calc/stend.html', pages + 'living-things-sim/calc/bench.html']],
+    sources: [['testOpenBench', [site('living-things-sim/calc/stend.html'), site('living-things-sim/calc/bench.html')]],
       ['researchResults', thermalPaper + 'short.md']],
     tests: [
       ['THM-01', 'Cooling and thermal recovery',
@@ -255,7 +268,7 @@ export const testRegistry = {
   structure: {
     label: 'Structures · recovery',
     example: 'other', status: 'testComputed',
-    sources: [['testOpenBench', pages + 'living-things-v3/'], ['researchResults', pages + 'living-things-v3/results.html'],
+    sources: [['testOpenBench', site('living-things-v3/')], ['researchResults', site('living-things-v3/results.html')],
       ['researchInstructions', '/research/regeneration/README.md']],
     tests: [
       ['STR-01', 'Loss of a member and its load path',
@@ -269,7 +282,7 @@ export const testRegistry = {
   car: {
     label: 'Car',
     example: 'transport', status: 'testComputed',
-    sources: [['testOpenBench', pages + 'living-car/'], ['researchResults', '/research/car/population.md']],
+    sources: [['testOpenBench', site('living-car/')], ['researchResults', '/research/car/population.md']],
     tests: [
       ['CAR-01', 'Damage, contact force and recovery energy',
         'Assembly model and matched loading scenarios.',

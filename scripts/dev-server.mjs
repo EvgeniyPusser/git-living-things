@@ -607,6 +607,7 @@ const staticFiles = {
   '/bees/birth.js': ['bees/birth.js', 'text/javascript'],
   '/bees/assemble.js': ['bees/assemble.js', 'text/javascript'],
   '/bees/random.js': ['bees/random.js', 'text/javascript'],
+  '/cloud-dna/egregor.js': ['cloud-dna/egregor.js', 'text/javascript'],
   '/bees/life/': ['bees/life/index.html', 'text/html'],
   '/bees/life/index.html': ['bees/life/index.html', 'text/html'],
   '/bees/life/results.json': ['bees/life/results.json', 'application/json'],

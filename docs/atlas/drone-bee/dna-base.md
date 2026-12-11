@@ -45,7 +45,8 @@ across generations with different bodies.
 
 - **Each drone its own genome.** No shared genome; the base is shared memory, not a shared body [INVENTED].
 - **From any to any, without mating.** A newborn's genome is assembled from the base — what helped bodies like its own, from any drone of any generation [INVENTED].
-- **Only what was tested.** A rule enters the base only after it helped in a controlled test, and is dropped if it stops helping [INVENTED: the test rule is taken from the Living Car experiment].
+- **Only what was tested.** A rule enters the base only after it helped in a controlled test [INVENTED: the test rule is taken from the Living Car experiment].
+- **Nothing forgotten, everything judged again.** The first base kept a tested rule for good, and in our experiments that was its weakness: it lost to firmware updates, which choose again every generation. The egregor of Cloud DNA (step 1) keeps every life forever, gene by gene, judges every gene again each generation on everyone who carried it, gives newer lives more weight, and so stops giving out what stopped helping [INVENTED: the model is ours; see the Life and generations page for how it did].
 - **Experience, not only genes.** The base keeps life records — wear, wounds, jobs, dangers — as well as genomes [INVENTED].
 
 ## 6. Challenge to inventors
