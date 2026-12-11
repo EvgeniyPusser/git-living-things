@@ -44,7 +44,6 @@ export const strings = {
   factoriesWorld: 'Factories and materials of the world: what already exists (collected from open publications, not checked by the companies; almost all figures are the companies\' own)',
   researchBackground: 'Paper on the Living Things concept',
   researchDemo: 'Open the model',
-  researchFirstVersion: 'First version',
   researchManuscript: 'Manuscript',
   researchCalculator: 'Open calculator',
   researchSourceSelection: 'Study on source building selection',

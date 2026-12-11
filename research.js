@@ -6,7 +6,8 @@ const clean = {
   'living-things-sim/': 'https://sim.living-things.org/',
   'living-things-v3/': 'https://recovery.living-things.org/',
   'living-building-assembly/': 'https://assembly.living-things.org/',
-  'traffic-engine/': 'https://traffic.living-things.org/'
+  'traffic-engine/': 'https://traffic.living-things.org/',
+  'living-car/': 'https://car.living-things.org/'
 };
 const site = path => {
   const repo = Object.keys(clean).find(r => path.startsWith(r));
@@ -45,7 +46,6 @@ export const domainResearch = {
       description: 'Compare how the same rules form different structures and how their shape changes after damage.',
       links: [
         ['researchDemo', site('living-building-morphogenesis-v2/')],
-        ['researchFirstVersion', site('living-building-morphogenesis/')],
         ['researchManuscript', '/research/manuscripts/morphogenesis.pdf']
       ]
     },

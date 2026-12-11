@@ -68,7 +68,7 @@ export const examples = {
       ['Adaptation and repair energy, J', '225.2', '202.3']
     ],
     outcome: 'The collective regime reduced damage and energy use, while increasing peak force. These values come from simulation.',
-    links: [['Open Living Car', 'https://evgeniypusser.github.io/living-car/'],
+    links: [['Open Living Car', 'https://car.living-things.org/'],
       ['Simulation report', '/research/car/population.md']]
   },
   aviation: {
